@@ -933,3 +933,14 @@ _Rejected:_ refusing a `QUIZ.md` whose key is for an earlier state of the batch 
 the quiz is their commit); a setting where every commit of code asks a quiz or a `Bypass-Quiz` reason, whoever wrote
 it (the human, 2026-11-18, for good: a dev who codes by hand has no reviewer to write one, and without the hook it
 stops nothing); a red CI job for agent commits with neither quiz nor reason (CI shows them, the human judges).
+
+## 95. `next` and `brief` install the hooks a clone lacks (2026-11-18)
+
+In the field case of decision 94 the deploy was left half done, and nobody knows whether the hooks were there: without
+them a commit runs no gate at all, and `next` only named the hooks out of date and sent to `doctor`. An agent that
+skips AGENTS.md still runs `next` or `brief` when the dev asks where the batch stands, so both now write each hook
+missing a command of the kit, as `install-hook` does, keep `QUIZ.md` out of git, and print what they wrote. A hook they
+cannot write, a shared `core.hooksPath` or a hook manager's, keeps the line to add, never an edit; a `.git` an agent's
+sandbox keeps read-only gets a NOTE that the human runs `install-hook`.
+_Rejected:_ `audit` installing them too (CI and the reviewer run it, where writing hooks has no place); writing into a
+shared `core.hooksPath` (it runs in every repo of the machine).

@@ -9,7 +9,6 @@ Why: the gate only knows an agent batch from what the agent writes. A commit wit
 drift and size.
 
 Leads:
-- `cordee next`, `brief` and `audit` install the hooks when missing, and say so.
 - CI sums up the commits with code and no `Quiz:` trailer nor `Bypass-Quiz` (roadmap, "Then"), so a missing gate shows.
   It shows them, it never fails the job (the human's choice, 2026-11-18).
 - README says what holds with a model that does not follow AGENTS.md: the hooks and CI, not the quiz.

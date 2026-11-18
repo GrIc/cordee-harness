@@ -66,12 +66,12 @@ def read_message(message_file):
         return "".join(line for line in file if not line.startswith("#"))
 
 
-def install():
+def install(names=None):
     """The quiz checks each commit; when tokens are on in cordee/config.yml, the token ledger notes each commit and is
-    shared at each push."""
+    shared at each push. Given names, only the hooks of those names are written."""
     os.makedirs(git("rev-parse", "--git-path", "cordee"), exist_ok=True)
     exclude("/QUIZ.md")
-    done = [install_one(name, line) for name, line, _ in active_hooks()]
+    done = [install_one(name, line) for name, line, _ in active_hooks() if names is None or name in names]
     if tokens_on():
         print("The token ledger notes what agents spend on each module, never who:"
               " git config cordee.ledger false stops it.")

@@ -951,15 +951,36 @@ test_next_leads_a_batch_to_its_quiz() {
   says 'step 6: the batch changed since the quiz'
 }
 
-test_next_points_to_doctor_for_hooks_out_of_date() {
+# An agent that skips AGENTS.md still runs next or brief: they put the gate in place when the clone lacks it.
+test_next_and_brief_install_the_hooks_missing() {
+  hooks=$(git rev-parse --git-path hooks)
+  exclude=$(git rev-parse --git-path info/exclude)
   succeeds bash cordee/bin/cordee next
-  lacks 'doctor'
-  echo '[ ! -f cordee/bin/ledger ] || bash cordee/bin/ledger record' > "$(git rev-parse --git-path hooks)/post-commit"
+  lacks 'Installed'
+  rm "$hooks/commit-msg" "$exclude"
   succeeds bash cordee/bin/cordee next
-  says 'NOTE hooks out of date: post-commit. bash cordee/bin/cordee doctor says what to do.'
+  says "Installed $hooks/commit-msg."
+  lacks 'post-commit'
+  grep -qx '/QUIZ.md' "$exclude"
+  echo '[ ! -f cordee/bin/ledger ] || bash cordee/bin/ledger record' > "$hooks/post-commit"
+  succeeds bash cordee/bin/cordee brief
+  says "Your post-commit hook is $hooks/post-commit"
+  lacks 'commit-msg'
+  rm "$hooks/post-commit"
   echo 'tokens: true' > cordee/config.yml
   succeeds bash cordee/bin/cordee next
-  says 'NOTE hooks out of date: post-commit, pre-push. bash cordee/bin/cordee doctor says what to do.'
+  says "Installed $hooks/post-commit."
+  says "Installed $hooks/pre-push."
+  says 'git config cordee.ledger false stops it.'
+  rm "$hooks/pre-push"
+  chmod a-w "$hooks"
+  succeeds bash cordee/bin/cordee next
+  says "NOTE $hooks/pre-push cannot be written from here: the human runs bash cordee/bin/cordee install-hook."
+  chmod u+w "$hooks"
+  git config core.hooksPath "$tmp/hooks"
+  succeeds bash cordee/bin/cordee next
+  says "Your commit-msg hook is $tmp/hooks/commit-msg"
+  [ ! -e "$tmp/hooks" ]
 }
 
 test_next_sends_size_to_step_5_and_skips_a_quiz_not_asked() {

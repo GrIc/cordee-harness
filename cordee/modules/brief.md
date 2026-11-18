@@ -23,8 +23,10 @@ batch, read from git rather than remembered.
   missing or older than the last commit; the audit's findings, drift as step 3 and the others as step 5; step 6 while a
   batch that asks a quiz, without `Bypass-Quiz`, has a quiz missing, malformed or older than the batch; else step 7, the
   handoff. It lists the untracked files, which never block: [test_next_leads_a_batch_to_its_quiz](/test/run),
-  [test_next_sends_size_to_step_5_and_skips_a_quiz_not_asked](/test/run). It names in one line the hooks that do not run
-  a command of the kit, and sends to `doctor`: [test_next_points_to_doctor_for_hooks_out_of_date](/test/run).
+  [test_next_sends_size_to_step_5_and_skips_a_quiz_not_asked](/test/run). `next` and `brief` both keep `QUIZ.md` out of
+  git and write each hook that does not run a command of the kit, as `install-hook` does: they print what they wrote,
+  the line to add to a hook they cannot write, or, when `.git` is read-only, that the human runs `install-hook`:
+  [test_next_and_brief_install_the_hooks_missing](/test/run).
 - `discover [<folder>]` sums the tracked files below a folder, the whole repo without one, by the folders it holds,
   the 15 largest: files of code, those a contract governs with their modules, files of prose, and the three most
   common kinds; then the prose in the folder itself. It is where an agent starts in a repo that lived before the

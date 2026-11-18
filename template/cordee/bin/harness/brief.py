@@ -12,6 +12,7 @@ from harness.checks import check, quiz_form
 from harness.contracts import config, governs
 from harness.doctor import missing
 from harness.git import commit_or, empty_tree, exists, git, lines, me, try_git
+from harness.hooks import exclude, install
 from harness.journal import committed
 
 # The defaults of cordee/config.yml's review-wait-hours and abandoned-days: a pushed branch waits for a review once its
@@ -29,6 +30,7 @@ def brief(module):
     if module:
         for line in newcomer(address, module):
             print(line)
+    install_missing_hooks()
 
 
 def waiting(address):
@@ -85,17 +87,26 @@ def newcomer(address, module):
 
 
 def next_step():
-    """The step of COMPILE left for the batch, read from its state in git, then the hooks out of date and the untracked
+    """The step of COMPILE left for the batch, read from its state in git, then the hooks it installed and the untracked
     files, which never block."""
     committed()
     print(step_left())
-    # A hook out of date fails without a word: the quiz stays after its commit, or the ledger notes nothing.
-    stale = dict.fromkeys(name for name, _ in missing(git("rev-parse", "--git-path", "hooks")))
-    if stale:
-        print(f"NOTE hooks out of date: {', '.join(stale)}. bash cordee/bin/cordee doctor says what to do.")
+    install_missing_hooks()
     untracked = lines(git("ls-files", "--others", "--exclude-standard"))
     if untracked:
         print(f"Untracked, stage those of the batch: {', '.join(untracked)}.")
+
+
+def install_missing_hooks():
+    """Without the hooks a clone commits with no quiz nor drift check, whatever the agent was told; with hooks out of
+    date the quiz stays after its commit, or the ledger notes nothing. An agent's sandbox may keep .git read-only."""
+    try:
+        exclude("/QUIZ.md")
+        names = {name for name, _ in missing(git("rev-parse", "--git-path", "hooks"))}
+        if names:
+            install(names)
+    except OSError as error:
+        print(f"NOTE {error.filename} cannot be written from here: the human runs bash cordee/bin/cordee install-hook.")
 
 
 def step_left():
