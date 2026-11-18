@@ -912,3 +912,13 @@ contract of the code a batch is about to change).
 _Rejected:_ every contract written at deploy (tokens spent on code nobody touches, and notes that age unread); a
 refusal for code in no module (the harness helps, it never locks, and code whose tests say its intent needs none);
 a summary written by a model inside the script (no LLM in the harness).
+
+## 93. Cordee is the repo's method, and no other method's skill starts on its own (2026-11-18)
+
+With the BMAD skills installed, a dev answered "ok, go" after `cordee next` named the next roadmap item: the agent
+started `bmad-build`, found no `_bmad/` and offered to set BMad up, before the dev said they wanted none and it read the
+workflow (field, 2026-11-18). A skill's listing comes with every session and its description matches a bare "go"; the
+kit block never said which method the repo follows. It now says so in one house rule, and that a bare "go" means the
+next step of the workflow.
+_Rejected:_ a list of methods to remove at deploy (skills often live in the dev's home, out of the repo's reach, and
+the dev may use them elsewhere); a ban on every skill (a skill for a library or a file format helps a batch).

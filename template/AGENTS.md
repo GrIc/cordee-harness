@@ -32,6 +32,8 @@ Be lazy with effort, never with thought.
 
 ### House rules
 
+- Cordee is this repo's method: start no skill, plugin or workflow of another (BMAD, Superpowers, spec-kit) unless the
+  human names it. A bare "go" means the next step of `cordee/WORKFLOW.md`.
 - One topic, one place; elsewhere, link. The order of the work lives only in `cordee/roadmap.md`.
 - Reuse before building: the platform, then the framework, then a maintained library whose license and weight you
   checked; your own code last.
