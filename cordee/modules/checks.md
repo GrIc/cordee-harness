@@ -15,7 +15,9 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   [test_an_agent_co_author_marks_an_agent_batch](/test/run), [test_human_drift_warns_and_commits](/test/run),
   [test_over_max_lines_blocks_an_agent_warns_a_human](/test/run). A batch whose quiz key holds its fingerprint is an
   agent batch too, whatever the message says, and the hook adds `Agent-Assisted: yes` to it:
-  [test_a_quiz_written_for_the_batch_marks_an_agent_batch](/test/run). `agent-emails` in `cordee/config.yml` replaces
+  [test_a_quiz_written_for_the_batch_marks_an_agent_batch](/test/run). A `QUIZ.md` with no key at all stops any commit
+  that changes files, since only `cordee key` writes one, until the human deletes it:
+  [test_a_quiz_without_a_key_stops_the_commit](/test/run). `agent-emails` in `cordee/config.yml` replaces
   the kit's addresses, and a batch that removes one is still judged by its parent's list:
   [test_the_config_lists_the_agent_emails](/test/run).
 - `Bypass-Quiz: <reason>` lets an agent batch pass without a quiz, at high risk too, and the trailer stays as the

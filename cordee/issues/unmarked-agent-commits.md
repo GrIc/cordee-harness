@@ -10,9 +10,8 @@ drift and size.
 
 Leads:
 - `cordee next`, `brief` and `audit` install the hooks when missing, and say so.
-- A `QUIZ.md` staged or at the root with no key for the staged tree is refused: it is not a Cordee quiz.
 - CI sums up the commits with code and no `Quiz:` trailer nor `Bypass-Quiz` (roadmap, "Then"), so a missing gate shows.
-- A setting where every commit of code asks a quiz or a `Bypass-Quiz: <reason>`, for teams that want it.
+  It shows them, it never fails the job (the human's choice, 2026-11-18).
 - README says what holds with a model that does not follow AGENTS.md: the hooks and CI, not the quiz.
 
 Where: `template/cordee/bin/harness/hooks.py`, `brief.py`, the CI files of the template.

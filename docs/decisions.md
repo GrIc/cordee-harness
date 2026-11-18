@@ -922,3 +922,14 @@ kit block never said which method the repo follows. It now says so in one house 
 next step of the workflow.
 _Rejected:_ a list of methods to remove at deploy (skills often live in the dev's home, out of the repo's reach, and
 the dev may use them elsewhere); a ban on every skill (a skill for a library or a file format helps a batch).
+
+## 94. A QUIZ.md without a key stops the commit, and no setting quizzes every commit (2026-11-18)
+
+In the field, an agent that ignored the workflow wrote a quiz of its own when the dev asked for one, and the dev
+committed it as their own (Kilo Code on Gemma 4 26B, 2026-11-18). Only `cordee key` writes a key, so a `QUIZ.md` with
+no key at all was written outside the workflow: the hook stops any commit that changes files while it is there, and
+says to ask for the workflow's quiz or to delete it.
+_Rejected:_ refusing a `QUIZ.md` whose key is for an earlier state of the batch (decision 61: the human's own fix after
+the quiz is their commit); a setting where every commit of code asks a quiz or a `Bypass-Quiz` reason, whoever wrote
+it (the human, 2026-11-18, for good: a dev who codes by hand has no reviewer to write one, and without the hook it
+stops nothing); a red CI job for agent commits with neither quiz nor reason (CI shows them, the human judges).

@@ -60,6 +60,7 @@ it states what the batch does and carries any `Spec-Unchanged(<module>): <reason
 | `QUIZ.md: question <n> has 0/2 boxes ticked. Tick one.` | A question has zero or multiple boxes ticked. | Tick a single `- [x]` box per question and save `QUIZ.md`. |
 | `Question <n> is wrong: read the hint in QUIZ.md.` | A quiz answer does not match the key. | Read the hint block in `QUIZ.md` and the lines `See` cites, fix your box, and commit again (or type `quiz feedback`). |
 | `QUIZ.md cites <c> of <t> hunks of code; at high risk...` | In a `risk: high` module, `audit` requires `See` lines to cover every changed code hunk. | Ask the reviewer agent to update `QUIZ.md` so every hunk is cited. |
+| `QUIZ.md has no key, so no reviewer wrote it for this batch` | A `QUIZ.md` is there, but no reviewer sent its key with `cordee key`: your agent wrote a quiz of its own, outside the workflow. | Ask your agent for the quiz of `cordee/WORKFLOW.md`, or delete `QUIZ.md` to commit the batch as your own. |
 | `Bypass-Quiz needs a reason after the colon` | `Bypass-Quiz:` was added without a reason. | Write a reason after the colon (`Bypass-Quiz: <reason>`) to skip the quiz while keeping drift and size checks. |
 | `ERROR ...` | A malformed contract, `cordee/config.yml` setting, or `Spec-Unchanged` module name. | Stops both human and agent commits; follow the fix printed in the error message. |
 

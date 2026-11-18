@@ -1780,6 +1780,15 @@ test_a_quiz_written_for_the_batch_marks_an_agent_batch() {
   lacks 'Agent-Assisted: yes is added'
 }
 
+test_a_quiz_without_a_key_stops_the_commit() {
+  batch
+  printf '# Quiz\n\n## 1. What changed?\n\n- [x] The search\n' > QUIZ.md
+  fails git commit -qm 'Change search'
+  says 'QUIZ.md has no key'
+  rm QUIZ.md
+  succeeds git commit -qm 'Change search'
+}
+
 test_the_config_lists_the_agent_emails() {
   printf 'agent-emails:\n  - agent+bot@example.test\n' > cordee/config.yml
   git add -A

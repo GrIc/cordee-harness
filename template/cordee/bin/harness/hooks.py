@@ -42,6 +42,10 @@ def hook(message_file):
         sys.exit(1)
     # A reword, an amend of a quizzed commit, or an amend that changes no file leaves nothing to quiz on.
     asked = not quizzed and batch.changed and (batch.level != "none" or os.path.isfile(quiz.QUIZ))
+    # Only cordee key writes a key: a QUIZ.md without one comes from an agent that did not follow the workflow.
+    if asked and os.path.isfile(quiz.QUIZ) and not os.path.isfile(key):
+        sys.exit("QUIZ.md has no key, so no reviewer wrote it for this batch: ask your agent for the quiz of"
+                 " cordee/WORKFLOW.md, or delete QUIZ.md to commit the batch as your own.")
     if not is_agent(message, batch.emails) or not asked:
         return
     if re.search(r"^Bypass-Quiz:[^\S\n]*\S", message, re.M):
