@@ -799,6 +799,42 @@ test_range_checks_each_commit() {
   says 'Warnings only'
 }
 
+test_range_sums_up_the_quiz_of_each_commit() {
+  start=$(git rev-parse HEAD)
+  echo two >> src/search/a.py
+  echo 'More.' >> cordee/modules/search.md
+  git add -A
+  git commit -q --no-verify -m 'Quizzed' -m 'Agent-Assisted: yes' -m 'Quiz: 3/3'
+  echo three >> src/search/a.py
+  echo 'More.' >> cordee/modules/search.md
+  git add -A
+  git commit -q --no-verify -m 'Bypassed' -m 'Agent-Assisted: yes' -m 'Bypass-Quiz: a typo'
+  echo four >> src/search/a.py
+  echo 'More.' >> cordee/modules/search.md
+  git add -A
+  git commit -q --no-verify -m 'Agent without quiz' -m 'Agent-Assisted: yes'
+  echo five >> src/search/a.py
+  echo 'More.' >> cordee/modules/search.md
+  git add -A
+  git commit -q --no-verify -m 'By hand'
+  # An agent commit with neither quiz nor reason shows, the job stays green.
+  succeeds bash cordee/bin/cordee audit --range "$start..HEAD"
+  says "QUIZ of 4 commits that would ask one: 1 quizzed, 1 bypassed with a reason, 1 the human's own, 1 an agent's"
+  says "Agent without quiz: an agent's with neither quiz nor reason"
+  says "By hand: the human's own"
+  lacks 'Quizzed: '
+  lacks 'Bypassed: '
+  printf 'risk: none\n' > cordee/config.yml
+  git add -A
+  git commit -q --no-verify -m 'Risk none' -m 'Agent-Assisted: yes'
+  start=$(git rev-parse HEAD)
+  echo two >> src/import/a.py
+  git add -A
+  git commit -q --no-verify -m 'At risk none' -m 'Agent-Assisted: yes' -m 'Spec-Unchanged(import): a fix'
+  succeeds bash cordee/bin/cordee audit --range "$start..HEAD"
+  lacks 'QUIZ'
+}
+
 test_range_ignores_commits_before_adoption() {
   new_repo new
   echo start > README.md

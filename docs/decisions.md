@@ -944,3 +944,14 @@ cannot write, a shared `core.hooksPath` or a hook manager's, keeps the line to a
 sandbox keeps read-only gets a NOTE that the human runs `install-hook`.
 _Rejected:_ `audit` installing them too (CI and the reviewer run it, where writing hooks has no place); writing into a
 shared `core.hooksPath` (it runs in every repo of the machine).
+
+## 96. CI sums up the quiz of the commits it audits, and never fails on it (2026-11-19)
+
+In the field case of decision 94, an agent that skipped the workflow committed as the human, and CI said nothing:
+it replays drift and size only. `audit --range` now ends with a line that counts the commits that would ask a quiz,
+by their trailers (quizzed, bypassed with a reason, the human's own, an agent's with neither, as `--no-verify` leaves
+it), then names those with no quiz. A long run of "the human's own" on a team that codes with agents is the sign the
+reviewer of the merge request looks for.
+_Rejected:_ a red job for a commit with no quiz (decision 94: the human judges); a quiz of its own in CI (no reviewer
+there); the forges' own summary pages (GitHub's step summary, GitLab's reports), one format per forge for a few lines
+the job log already shows.

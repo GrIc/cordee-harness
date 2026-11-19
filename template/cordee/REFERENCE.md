@@ -177,7 +177,7 @@ Tracks what each product module costs in tokens per month, never per developer:
 
 | Command | Description |
 |---|---|
-| `bash cordee/bin/cordee audit [--message <file> \| --message - \| --range <base>..<tip>]` | Run drift, link, size, quiz form, and markdown ratio checks on the staged batch or a commit range; `-` saves the message read on standard input at `.git/cordee/message` first. |
+| `bash cordee/bin/cordee audit [--message <file> \| --message - \| --range <base>..<tip>]` | Run drift, link, size, quiz form, and markdown ratio checks on the staged batch or a commit range, whose quiz trailers it sums up; `-` saves the message read on standard input at `.git/cordee/message` first. |
 | `bash cordee/bin/cordee brief [<module>]` | Show waiting quizzes in other worktrees, teammate branches waiting for review, and first-time module info. |
 | `bash cordee/bin/cordee next` | Print the next step of `COMPILE` from git state, plus stale hooks and untracked files. |
 | `bash cordee/bin/cordee discover [<folder>]` | Sum the tracked code by folder, with how much a contract governs and the prose beside it, to map a repo that lived before the harness ([guide/discover.md](guide/discover.md)). |

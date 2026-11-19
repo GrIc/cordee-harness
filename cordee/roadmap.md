@@ -33,8 +33,6 @@
 - Shared lessons: a check that several repos adopt from their quiz feedback becomes a pinned component each repo
   pulls through mise.
 - Measure the harness: the same tasks with and without Cordee, to keep only what changes the result.
-- CI sums up a merge request from its commits' trailers (quizzed, bypassed with a reason, the human's own, an agent's
-  with neither quiz nor reason, as `--no-verify` leaves it), with no quiz of its own.
 - A relay quiz: the dev who takes over a module answers the quiz of its last batches.
 - [Hunks that only change comments count as code in the quiz](issues/comment-only-hunks.md).
 - A queue of slow decisions: a reversible one is taken as provisional with a review date, its age shown by `brief`.

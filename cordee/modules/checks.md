@@ -92,13 +92,15 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   [test_audit_checks_the_quiz_before_the_human](/test/run), [test_a_learn_quiz_is_graded_without_a_commit](/test/run).
   With Codex in `workspace-write`, once `bash cordee/bin/cordee` and `git add -A` are approved for good, a batch asks
   no other approval from the first read to the handoff: checked by hand, with Codex.
-- CI replays drift and size on each new commit, never the quiz: [test_range_checks_each_commit](/test/run). It skips
-  the commits made before the harness came, not the one that removes it:
-  [test_range_ignores_commits_before_adoption](/test/run),
-  [test_range_checks_the_commit_that_removes_the_harness](/test/run). On
-  GitLab, those of each push, and for a new branch those the default branch lacks: checked by hand on a GitLab
-  project. The hook checks nothing when it finishes a merge or a cherry-pick, whose commits were checked when first
-  made: [test_a_cherry_pick_asks_no_new_quiz](/test/run); when amending a quizzed commit (`Quiz:` in the message and no
+- CI replays drift and size on each new commit, never the quiz: [test_range_checks_each_commit](/test/run). It then
+  sums up the commits that would ask a quiz by their trailers (quizzed, bypassed with a reason, the human's own, an
+  agent's with neither) and names those with no quiz, so that a missing gate shows; the sum never fails the job:
+  [test_range_sums_up_the_quiz_of_each_commit](/test/run). It skips the commits made before the harness came, not the
+  one that removes it: [test_range_ignores_commits_before_adoption](/test/run),
+  [test_range_checks_the_commit_that_removes_the_harness](/test/run). On GitLab, those of each push, and for a new
+  branch those the default branch lacks: checked by hand on a GitLab project. The hook checks nothing when it finishes
+  a merge or a cherry-pick, whose commits were checked when first made:
+  [test_a_cherry_pick_asks_no_new_quiz](/test/run); when amending a quizzed commit (`Quiz:` in the message and no
   `QUIZ.md`), it checks drift and size against `HEAD^` and asks no new quiz:
   [test_amending_a_quizzed_commit_checks_against_its_parent](/test/run).
 - Guidance starts with `NOTE` and never fails `audit` or a commit: the markdown ratio, which leaves out the kit's

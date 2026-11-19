@@ -1,5 +1,6 @@
 """The checks of a change, as the hook, audit and CI run them, and the guidance audit adds."""
 import os
+import re
 import sys
 from types import SimpleNamespace
 
@@ -9,6 +10,10 @@ from harness.drift import drift
 from harness.git import AGENT_EMAILS, commit_or, empty_tree, exists, git, is_agent, lines, try_git
 from harness.journal import committed
 from harness.size import PROSE_OR_GIT, not_code, size
+
+
+QUIZ_STATES = {"quizzed": "quizzed", "bypassed": "bypassed with a reason", "own": "the human's own",
+               "neither": "an agent's with neither quiz nor reason"}
 
 
 def audit_staged(message_file=None):
@@ -54,17 +59,46 @@ def audit_range(span):
     else:
         commits = [git("rev-parse", tip)]
     status = 0
+    counts = {state: 0 for state in QUIZ_STATES}
+    unquizzed = []
     for commit in commits:
         # Commits from before the harness was adopted are not its business; the one that removes it is.
         if not exists(f"{commit}:cordee/bin/cordee") and not exists(f"{commit}^:cordee/bin/cordee"):
             continue
         message = git("log", "-1", "--format=%B", commit)
-        if report(check(commit_or(f"{commit}^", empty_tree()), commit, message), message):
-            print("OK   " + git("log", "-1", "--format=%h %s", commit))
+        title = git("log", "-1", "--format=%h %s", commit)
+        batch = check(commit_or(f"{commit}^", empty_tree()), commit, message)
+        if report(batch, message):
+            print("OK   " + title)
         else:
-            print("FAIL " + git("log", "-1", "--format=%h %s", commit))
+            print("FAIL " + title)
             status = 1
+        state = quiz_state(batch, message)
+        if state:
+            counts[state] += 1
+            if state in ("own", "neither"):
+                unquizzed.append(f"  {title}: {QUIZ_STATES[state]}")
+    # Shown, never failed: the human judges a commit without a quiz (decision 96).
+    if any(counts.values()):
+        total = sum(counts.values())
+        print(f"QUIZ of {total} commit{'s' if total > 1 else ''} that would ask one: "
+              + ", ".join(f"{count} {QUIZ_STATES[state]}" for state, count in counts.items() if count))
+        for line in unquizzed:
+            print(line)
     return status
+
+
+def quiz_state(batch, message):
+    """What a commit's trailers say of its quiz, None when the hook would ask none."""
+    if batch.level == "none":
+        return None
+    if re.search(r"^Quiz:[^\S\n]*[0-9]+/[0-9]+", message, re.M):
+        return "quizzed"
+    if not is_agent(message, batch.emails):
+        return "own"
+    if re.search(r"^Bypass-Quiz:[^\S\n]*\S", message, re.M):
+        return "bypassed"
+    return "neither"
 
 
 def check(base, tree, message):
