@@ -1,0 +1,6 @@
+v1	2026-12	cockpit	reviewer	claude-sonnet-5-5	5	9	1913	97958	14414
+v1	2026-12	quiz	reviewer	claude-sonnet-5-5	4	9	1912	97957	14413
+v1	2026-12	cockpit	writer	claude-opus-5-5	13	27	7385	430587	21047
+v1	2026-12	quiz	writer	claude-opus-5-5	12	27	7385	430586	21046
+v1	2026-12	cockpit	writer	claude-sonnet-5-5	6	11	2161	98991	9252
+v1	2026-12	quiz	writer	claude-sonnet-5-5	5	11	2160	98990	9251

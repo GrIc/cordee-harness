@@ -1,0 +1,3 @@
+v1	2026-12	cockpit	agent:general-purpose	claude-sonnet-5-5	13	28	5768	290398	30735
+v1	2026-12	cockpit	reviewer	claude-sonnet-5-5	10	20	3766	164196	14850
+v1	2026-12	cockpit	writer	claude-sonnet-5-5	35	80	14599	871437	56196

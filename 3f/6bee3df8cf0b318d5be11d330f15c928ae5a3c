@@ -1,0 +1,10 @@
+v1	2026-12	brief	agent:general-purpose	claude-opus-5-5	93	188	79406	9695681	396540
+v1	2026-12	brief	agent:general-purpose	claude-sonnet-5-5	70	150	65209	3531595	447152
+v1	2026-12	brief	agent:web-fetch	claude-haiku-5-5	10	22	17858	129842	116768
+v1	2026-12	brief	reviewer	claude-opus-5-5	217	436	242735	16244382	949748
+v1	2026-12	brief	reviewer	claude-sonnet-5-5	63	132	55439	2705165	566773
+v1	2026-12	brief	reviewer	claude-sonnet-5-6	8	16	7478	298506	49168
+v1	2026-12	brief	writer	Gemini 4 Neon (High)	89	868223	134356	9796533	0
+v1	2026-12	brief	writer	Orchestrator (Neon)	33	565439	60323	5100443	0
+v1	2026-12	brief	writer	claude-opus-5-5	947	1944	1021074	150202709	4452864
+v1	2026-12	brief	writer	claude-opus-5-6	13	26	14465	923748	89905

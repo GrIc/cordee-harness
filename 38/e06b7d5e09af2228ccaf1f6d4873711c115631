@@ -1,0 +1,10 @@
+v1	2026-12	brief	agent:general-purpose	claude-opus-5-5	259	530	736175	34573473	2681657
+v1	2026-12	checks	agent:general-purpose	claude-opus-5-5	9	18	25681	1206051	93546
+v1	2026-12	brief	reviewer	claude-sonnet-5-5	6	12	3755	236531	55744
+v1	2026-12	checks	reviewer	claude-sonnet-5-5	0	0	131	8251	1945
+v1	2026-12	brief	reviewer	flash	18	94396	15872	981909	0
+v1	2026-12	checks	reviewer	flash	1	3293	554	34253	0
+v1	2026-12	brief	writer	Gemini 4 Neon (High)	28	645363	36174	4412905	0
+v1	2026-12	checks	writer	Gemini 4 Neon (High)	1	22513	1262	153939	0
+v1	2026-12	brief	writer	claude-opus-5-5	63	131	161806	9110940	558754
+v1	2026-12	checks	writer	claude-opus-5-5	2	5	5644	317823	19491

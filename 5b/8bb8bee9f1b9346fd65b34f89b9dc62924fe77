@@ -1,0 +1,12 @@
+v1	2026-12	brief	reviewer	claude-sonnet-5-5	0	0	69	2408	527
+v1	2026-12	checks	reviewer	claude-sonnet-5-5	2	4	1108	39009	8530
+v1	2026-12	contracts	reviewer	claude-sonnet-5-5	0	0	68	2408	527
+v1	2026-12	quiz	reviewer	claude-sonnet-5-5	5	10	2490	87649	19167
+v1	2026-12	brief	writer	claude-opus-5-5	1	2	1017	71435	2039
+v1	2026-12	checks	writer	claude-opus-5-5	15	32	16482	1157252	33023
+v1	2026-12	contracts	writer	claude-opus-5-5	1	2	1017	71435	2038
+v1	2026-12	quiz	writer	claude-opus-5-5	35	72	37033	2600245	74201
+v1	2026-12	brief	writer	claude-sonnet-5-5	0	1	71	3423	314
+v1	2026-12	checks	writer	claude-sonnet-5-5	3	6	1141	55446	5086
+v1	2026-12	contracts	writer	claude-sonnet-5-5	0	0	70	3422	314
+v1	2026-12	quiz	writer	claude-sonnet-5-5	7	13	2563	124583	11428

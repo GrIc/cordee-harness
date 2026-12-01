@@ -1,0 +1,4 @@
+v1	2026-12	brief	reviewer	claude-sonnet-5-5	8	17	3933	405818	33996
+v1	2026-12	checks	reviewer	claude-sonnet-5-5	7	15	3441	355091	29746
+v1	2026-12	brief	writer	claude-opus-5-5	22	46	11450	1718204	61614
+v1	2026-12	checks	writer	claude-opus-5-5	20	40	10019	1503429	53913
