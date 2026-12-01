@@ -1,0 +1,4 @@
+v1	2026-12	checks	reviewer	claude-sonnet-5-5	3	6	1269	56798	10305
+v1	2026-12	contracts	reviewer	claude-sonnet-5-5	5	10	2257	100973	18321
+v1	2026-12	checks	writer	claude-sonnet-5-5	13	27	6292	394889	21290
+v1	2026-12	contracts	writer	claude-sonnet-5-5	23	49	11187	702025	37849

@@ -1,0 +1,6 @@
+v1	2026-12	checks	reviewer	claude-sonnet-5-5	1	2	681	24001	4664
+v1	2026-12	quiz	reviewer	claude-sonnet-5-5	7	14	3926	138468	26910
+v1	2026-12	checks	writer	claude-opus-5-5	6	12	3605	260237	10139
+v1	2026-12	quiz	writer	claude-opus-5-5	34	72	20798	1501366	58497
+v1	2026-12	checks	writer	claude-sonnet-5-5	2	4	663	33957	3014
+v1	2026-12	quiz	writer	claude-sonnet-5-5	10	20	3824	195905	17386

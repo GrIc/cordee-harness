@@ -1,0 +1,6 @@
+v1	2026-12	checks	agent:general-purpose	claude-opus-5-5	10	22	5773	389106	24634
+v1	2026-12	contracts	agent:general-purpose	claude-opus-5-5	0	0	24	1598	101
+v1	2026-12	quiz	agent:general-purpose	claude-opus-5-5	13	28	7408	499367	31615
+v1	2026-12	checks	writer	claude-opus-5-5	27	55	14580	1582763	64047
+v1	2026-12	contracts	writer	claude-opus-5-5	0	0	60	6500	263
+v1	2026-12	quiz	writer	claude-opus-5-5	34	71	18712	2031267	82196
