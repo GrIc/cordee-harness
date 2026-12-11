@@ -225,9 +225,11 @@ test_deploy_copies_what_is_missing_and_lists_the_rest() {
   succeeds bash "$kit/template/cordee/bin/cordee" deploy https://example.test/kit v9.9.9
   cd ..
   says 'with the CI file for github.'
-  says '  AGENTS.md'
+  says "Added what Cordee needs to the repo's own AGENTS.md, .claude/settings.json."
   lacks '  CLAUDE.md'
-  [ "$(cat AGENTS.md)" = '# Ours' ]
+  says 'hooks: '
+  [ "$(head -1 AGENTS.md)" = '# Ours' ]
+  grep -qF '<!-- cordee -->' AGENTS.md
   cmp -s CLAUDE.md "$kit/template/CLAUDE.md"
   [ -f .github/workflows/cordee.yml ] && [ ! -e .gitlab-ci.yml ]
   [ "$(head -1 cordee/README.md)" = 'Deployed from https://example.test/kit v9.9.9.' ]
@@ -254,6 +256,71 @@ test_deploy_copies_what_is_missing_and_lists_the_rest() {
   [ "$(head -1 cordee/README.md)" = 'Deployed from https://example.test/kit v10.0.0.' ]
   grep -qF '# Our map' cordee/README.md
   [ "$(cat cordee/config.yml)" = 'batch-lines: 150' ]
+}
+
+test_deploy_merges_its_lines_into_the_repos_files() {
+  new_repo app
+  git remote add origin git@gitlab.com:acme/app.git
+  printf '# Ours\n' > AGENTS.md
+  printf 'Be brief.' > CLAUDE.md
+  printf '*.png binary\n' > .gitattributes
+  printf 'test:\n  script: make test\n' > .gitlab-ci.yml
+  mkdir .claude
+  echo '{"permissions": {"allow": ["Bash(npm test)"], "deny": ["Bash(git push:*)"]}}' > .claude/settings.json
+  cat > opencode.json <<'EOF'
+{
+    "$schema": "https://opencode.ai/config.json",
+    "permission": {
+        "bash": {
+            "git push*": "deny",
+            "*": "allow"
+        }
+    }
+}
+EOF
+  printf '{\n  // ours\n  "permission": {}\n}\n' > kilo.jsonc
+  mkdir .vscode
+  printf '{\r\n  "editor.tabSize": 2\r\n}\r\n' > .vscode/settings.json
+  succeeds bash "$kit/template/cordee/bin/cordee" deploy https://example.test/kit v9.9.9
+  says 'add test to stages'
+  says 'kilo.jsonc is not plain JSON or holds something else at permission.bash, so it is left as it is: merge {"perm'
+  [ "$(head -1 AGENTS.md)" = '# Ours' ]
+  grep -qF '<!-- /cordee -->' AGENTS.md
+  [ "$(cat CLAUDE.md)" = "$(printf 'Be brief.\n@AGENTS.md')" ]
+  [ "$(cat .gitattributes)" = "$(printf '*.png binary\ncordee/bin/* text eol=lf')" ]
+  [ "$(head -2 .gitlab-ci.yml)" = "$(printf 'test:\n  script: make test')" ]
+  grep -q '^cordee-audit:' .gitlab-ci.yml
+  [ "$(cat .claude/settings.json)" = '{
+  "permissions": {
+    "allow": [
+      "Bash(npm test)"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git commit:*)"
+    ]
+  }
+}' ]
+  [ "$(cat opencode.json)" = '{
+    "$schema": "https://opencode.ai/config.json",
+    "permission": {
+        "bash": {
+            "*": "allow",
+            "git commit*": "deny",
+            "git push*": "deny",
+            "*--no-verify*": "deny"
+        }
+    }
+}' ]
+  [ "$(cat kilo.jsonc)" = "$(printf '{\n  // ours\n  "permission": {}\n}')" ]
+  grep -qF '"/--no-verify/": false' .vscode/settings.json
+  [ "$(grep -c $'\r$' .vscode/settings.json)" = 7 ]
+  cat AGENTS.md CLAUDE.md .gitattributes .gitlab-ci.yml .claude/settings.json opencode.json .vscode/settings.json \
+    > "$tmp/first"
+  succeeds bash "$kit/template/cordee/bin/cordee" deploy https://example.test/kit v9.9.9
+  lacks 'Added what Cordee needs'
+  cat AGENTS.md CLAUDE.md .gitattributes .gitlab-ci.yml .claude/settings.json opencode.json .vscode/settings.json |
+    cmp -s - "$tmp/first"
 }
 
 test_deploy_asks_the_forge_when_origin_names_none() {

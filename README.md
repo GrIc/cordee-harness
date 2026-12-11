@@ -217,32 +217,33 @@ former name: follow [the switch](template/cordee/guide/from-sdd-fabrik.md) inste
      - `sensitive`, `not-code` and `agent-emails` (see comments in `cordee/config.yml`).
 4. From the repository, run `bash <tmp>/template/cordee/bin/cordee deploy <source> <tag>`. It copies what is missing of
    `<tmp>/template/`, with only the CI file of the repo's forge, read from the host of `origin`, puts `<source>` and
-   `<tag>` on the first line of `cordee/README.md`, and installs the core hooks. When the host names neither GitHub nor
-   GitLab, it says so: ask the human, then run it again with `--forge github` or `--forge gitlab`. Write any settings
-   the human chose into `cordee/config.yml`, and if `tokens: true` was chosen, run
-   `bash cordee/bin/cordee install-hook` so the ledger hooks (`post-commit` and `pre-push`) are installed too. When a
-   hook is already in place, show the human the lines `install-hook` printed.
-5. Merge each file `deploy` listed as already in the repo:
-   - `AGENTS.md`: append the block between `<!-- cordee -->` and `<!-- /cordee -->`;
-   - `CLAUDE.md`: add a line `@AGENTS.md`;
-   - `.gitattributes`: append its line, which keeps the scripts' line ends LF on Windows;
+   `<tag>` on the first line of `cordee/README.md`, merges what steps 5 and 6 say, installs the core hooks, and ends
+   with `doctor`, whose NOTE lines say what is still missing. When the host names neither GitHub nor GitLab, it says
+   so: ask the human, then run it again with `--forge github` or `--forge gitlab`. Write any settings the human chose
+   into `cordee/config.yml`, and if `tokens: true` was chosen, run `bash cordee/bin/cordee install-hook` so the ledger
+   hooks (`post-commit` and `pre-push`) are installed too. When a hook is already in place, show the human the lines
+   `install-hook` printed.
+5. `deploy` adds its block at the end of an `AGENTS.md` without the `<!-- cordee -->` markers, the `@AGENTS.md` line to
+   `CLAUDE.md`, its line to `.gitattributes` (it keeps the scripts' line ends LF on Windows) and its `cordee-audit` job
+   at the end of `.gitlab-ci.yml`, never twice. In `.gitlab-ci.yml`, give the job the `rules` of the other jobs when
+   they run in merge request pipelines, and add `test` to `stages` if the file lists them without it. Merge each file
+   `deploy` listed as already in the repo:
    - a CI workflow: add its step and `fetch-depth: 0` from `.github/workflows/cordee.yml` to it, or keep both;
-   - `.gitlab-ci.yml`: add its `cordee-audit` job, with the `rules` of the other jobs when they run in merge request
-     pipelines, and `test` to `stages` if the file lists them without it;
    - anything else: stop and ask the human.
-6. Deny `git commit`, `git push` and `--no-verify` in your tool's project settings, merged into what is there, so that
-   every dev of the repo gets them:
-   - Claude Code, `.claude/settings.json`: `"permissions": {"deny": ["Bash(git commit:*)", "Bash(git push:*)"]}`;
-   - opencode, `opencode.json`, and Kilo Code, `kilo.jsonc` (its VS Code extension reads it too), at the end of the
-     `bash` object since the last matching rule wins:
+6. `deploy` denies `git commit`, `git push` and `--no-verify` in the tools' project settings, so that every dev of the
+   repo gets them, last in what is there: in `.claude/settings.json` always, and in `opencode.json`, `kilo.jsonc` and
+   `.vscode/settings.json` when the repo has them. A file that is not plain JSON, such as JSONC with comments, is left
+   as it is: merge the rules `deploy` printed into it, at the end since the last matching rule wins. If the repo has no
+   settings file for your tool yet, write its rules:
+   - opencode, `opencode.json`, and Kilo Code, `kilo.jsonc` (its VS Code extension reads it too):
      `"permission": {"bash": {"git commit*": "deny", "git push*": "deny", "*--no-verify*": "deny"}}`;
    - Copilot in VS Code, `.vscode/settings.json`:
-     `"chat.tools.terminal.autoApprove": {"/^git (commit|push)\\b/": false, "/--no-verify/": false}`. Copilot then
-     asks the dev before such a command but cannot refuse it: tell the human.
+     `"chat.tools.terminal.autoApprove": {"/^git (commit|push)\\b/": false, "/--no-verify/": false}`.
 
-   For another tool, write only a format its documentation gives, else write nothing and tell the human. If the tool
-   commits on its own (Aider does by default, without hooks), turn that off. Tell the human that for their other
-   agents these rules are instructions only.
+   Copilot then asks the dev before such a command but cannot refuse it: tell the human. For another tool, write only a
+   format its documentation gives, else write nothing and tell the human. If the tool commits on its own (Aider does by
+   default, without hooks), turn that off. Tell the human that for their other agents these rules are instructions
+   only.
 7. Delete `<tmp>`. Report the files added and merged, the chosen `cordee/config.yml` settings, the dependencies, and
    point the human to `cordee/GETTING-STARTED.md` (daily cheat sheet: how a batch runs, how to commit, one-time git and
    forge settings, what each refusal means) and `cordee/REFERENCE.md` (complete human manual). Propose a commit message

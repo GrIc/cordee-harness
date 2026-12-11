@@ -967,3 +967,16 @@ on the next change of the roadmap: with the BMAD skills installed, a dev's "ok, 
 `bmad-build`.
 _Rejected:_ a marker file written by deploy (one more file to keep, when the template's heading already says it); the
 commits before the deploy commit as the sign of existing code (a squashed or fresh history has none).
+
+## 98. `deploy` merges the files it can and ends with `doctor` (2026-12-11)
+
+In the field on 2026-11-18, Kilo Code on Gemma 4 26B failed the deploy and left a repo that looked deployed and checked
+nothing (`cordee/issues/deploy-without-agent.md`): steps 5 and 6 asked the agent to merge files by hand. `deploy` now
+adds the block of `AGENTS.md`, the `@AGENTS.md` line, the line of `.gitattributes` and the `cordee-audit` job to the
+repo's own files when they lack them, and puts the deny rules last in the JSON settings: Claude Code's always, since
+the template ships `CLAUDE.md`, opencode's, Kilo's and VS Code's only when the repo already has the file. What it
+cannot merge safely with the standard library, a JSONC file or the `stages` and `rules` of a GitLab pipeline, it prints
+for the agent or the human. It ends with `doctor`, so a half deploy says what is missing.
+_Rejected:_ writing the four settings files in every repo (a `.vscode/` or a `kilo.jsonc` where nobody uses them); a
+`--tool` option (one more choice to ask, while the next batch adds the step 3 options); a YAML or JSONC parser (a
+dependency, against the standard library only) or a guess at their syntax (a broken pipeline or settings file).

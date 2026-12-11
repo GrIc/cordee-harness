@@ -10,8 +10,9 @@
 3. Run `bash <tmp>/template/cordee/bin/cordee deploy <source> <new>` (with `--forge github` or `--forge gitlab` when it
    asks). It replaces `cordee/bin/`, `cordee/guide/`, `cordee/WORKFLOW.md`, `cordee/GETTING-STARTED.md`,
    `cordee/REFERENCE.md`, the Cordee block in `AGENTS.md` and the first line of `cordee/README.md`, copies any new file
-   of `template/` the repo lacks, and updates the hooks (when a hook is already in place, show the human the lines it
-   printed).
+   of `template/` the repo lacks, adds the lines and deny rules the repo's own files lack as on a deploy, updates the
+   hooks (when a hook is already in place, show the human the lines it printed) and runs `doctor`: do what its NOTE
+   lines say.
 4. `git -C <tmp> diff <old> <new> -- template/ ':!template/cordee/bin/' ':!template/cordee/guide/'
    ':!template/cordee/WORKFLOW.md' ':!template/cordee/GETTING-STARTED.md' ':!template/cordee/REFERENCE.md'
    ':!template/AGENTS.md'` shows what changed in the files `deploy` left as they were. Append to `cordee/config.yml`
