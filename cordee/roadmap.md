@@ -15,8 +15,21 @@
 - [The cockpit's tests read only logs the kit wrote](issues/real-log-excerpts.md).
 - [The MCP hint proposes a cut the dev already made](issues/mcp-hint-after-cut.md).
 
+## Next
+
+- [Zoom cursor: quiz depth follows impact](changes/zoom-cursor.md), after the quiz key and answer fixes above.
+
 ## Then
 
+- A step back: the agent reads the issues, the changes and the map, and proposes this roadmap as now, next and later,
+  each item saying what a user can do once it ships and what it waits on. The human asks for it, or `cordee brief`
+  suggests it when issues pile up with no change to carry them.
+- A spoken review: a small optional add-on, outside the kit, that hands a batch's decisions and `QUIZ.md` to a voice
+  client and writes the answers back, so the dev talks a batch through instead of ticking boxes. The core stays
+  standard library, with no daemon.
+- Shared lessons: a check that several repos adopt from their quiz feedback becomes a pinned component each repo
+  pulls through mise.
+- Measure the harness: the same tasks with and without Cordee, to keep only what changes the result.
 - CI sums up a merge request from its commits' trailers (quizzed, bypassed with a reason, the human's own, an agent's
   with neither quiz nor reason, as `--no-verify` leaves it), with no quiz of its own.
 - A relay quiz: the dev who takes over a module answers the quiz of its last batches.
