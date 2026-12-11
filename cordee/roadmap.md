@@ -3,7 +3,6 @@
 ## Fixes
 
 - [An agent that ignores AGENTS.md commits as the human](issues/unmarked-agent-commits.md).
-- [A weak agent can leave the deploy half done](issues/deploy-without-agent.md).
 - [The ledger finds no opencode session on Windows](issues/opencode-windows-paths.md).
 - [Split test/run by module](issues/split-test-run.md).
 - [The proposed commit message file persists after commit](issues/clean-message-file.md).

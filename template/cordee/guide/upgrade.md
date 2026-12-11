@@ -12,7 +12,7 @@
    `cordee/REFERENCE.md`, the Cordee block in `AGENTS.md` and the first line of `cordee/README.md`, copies any new file
    of `template/` the repo lacks, adds the lines and deny rules the repo's own files lack as on a deploy, updates the
    hooks (when a hook is already in place, show the human the lines it printed) and runs `doctor`: do what its NOTE
-   lines say.
+   lines say. It keeps the repo's `cordee/config.yml`, but writes a setting given as an option, such as `--risk high`.
 4. `git -C <tmp> diff <old> <new> -- template/ ':!template/cordee/bin/' ':!template/cordee/guide/'
    ':!template/cordee/WORKFLOW.md' ':!template/cordee/GETTING-STARTED.md' ':!template/cordee/REFERENCE.md'
    ':!template/AGENTS.md'` shows what changed in the files `deploy` left as they were. Append to `cordee/config.yml`

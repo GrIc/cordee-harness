@@ -343,6 +343,54 @@ test_deploy_leaves_out_python_bytecode() {
   [ -f cordee/bin/harness/git.py ] && [ ! -e cordee/bin/harness/__pycache__ ]
 }
 
+test_deploy_writes_the_settings_its_options_give() {
+  new_repo app
+  git remote add origin git@github.com:acme/app.git
+  run_deploy() { bash "$kit/template/cordee/bin/cordee" deploy https://example.test/kit v9.9.9 "$@"; }
+  fails run_deploy --risk low
+  says '--risk low: write none or normal or high, then run deploy again.'
+  fails run_deploy --batch-lines 2OO
+  says 'write a whole number'
+  fails run_deploy --tokens
+  fails run_deploy --sensitive src/
+  says 'deploy has no option --sensitive: it takes --forge github|gitlab, --tokens true|false, --batch-lines N'
+  [ ! -e cordee ]
+  succeeds run_deploy --tokens true --batch-lines 150 --forge github --risk high --review-wait-hours 8 \
+    --abandoned-days 14
+  lacks 'Core only'
+  says 'Settings in cordee/config.yml: tokens true, batch-lines 150, risk high, review-wait-hours 8,'
+  grep -qx 'tokens: true' cordee/config.yml && grep -qx 'batch-lines: 150' cordee/config.yml
+  grep -qx 'risk: high' cordee/config.yml && grep -qx 'review-wait-hours: 8' cordee/config.yml
+  grep -qx '# abandoned-days: 14' cordee/config.yml
+  grep -qF 'ledger sync' "$(git rev-parse --git-path hooks)/pre-push"
+  succeeds run_deploy --risk normal
+  grep -qx 'risk: normal' cordee/config.yml && grep -qx 'tokens: true' cordee/config.yml
+  echo 'risk: high' > cordee/config.yml
+  succeeds run_deploy --tokens false
+  [ "$(cat cordee/config.yml)" = "$(printf 'risk: high\ntokens: false')" ]
+}
+
+# At a terminal, through Python's pty, which Windows lacks.
+test_deploy_asks_the_settings_at_a_terminal_on_a_first_deploy() {
+  python3 -c 'import pty' 2> /dev/null || return 0
+  new_repo app
+  git remote add origin git@github.com:acme/app.git
+  at_terminal() {
+    python3 -c 'import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))' \
+      bash "$kit/template/cordee/bin/cordee" deploy https://example.test/kit v9.9.9 "$@"
+  }
+  printf '2\ny\nlow\nhigh\n\n30\n' | succeeds at_terminal --batch-lines 150
+  says 'Core only (1), or Core + Cockpit and Ledger (2)? [1]'
+  says 'Defaults: risk normal, review-wait-hours 4, abandoned-days 14. Change them? (y or n) [n]'
+  says 'Write none or normal or high.'
+  grep -qx 'tokens: true' cordee/config.yml && grep -qx 'batch-lines: 150' cordee/config.yml
+  grep -qx 'risk: high' cordee/config.yml && grep -qx 'abandoned-days: 30' cordee/config.yml
+  grep -qx '# review-wait-hours: 4' cordee/config.yml
+  grep -qF 'ledger sync' "$(git rev-parse --git-path hooks)/pre-push"
+  succeeds at_terminal < /dev/null
+  lacks 'Core only'
+}
+
 test_deploy_refuses_a_kit_inside_the_repo() {
   fails bash cordee/bin/cordee deploy https://example.test/kit v9.9.9 --forge github
   says "the kit's own clone"
@@ -2015,6 +2063,17 @@ test_doctor_says_what_to_fix() {
   says 'NOTE QUIZ.md is not kept out of git'
   says 'NOTE cordee/README.md says it was deployed from v0.1.0'
   says 'ledger: off'
+}
+
+test_doctor_notes_another_method() {
+  mkdir -p _bmad .bmad-core .claude/skills
+  succeeds bash cordee/bin/cordee doctor
+  says 'NOTE _bmad/ holds another method: AGENTS.md tells agents not to start it unless the human names it.'
+  says 'NOTE .bmad-core/ holds another method'
+  lacks '.claude/skills/'
+  mkdir .claude/skills/review
+  succeeds bash cordee/bin/cordee doctor
+  says 'NOTE .claude/skills/ holds another method'
 }
 
 # doctor reads the kit's version from VERSION, which the human raises before each tag.

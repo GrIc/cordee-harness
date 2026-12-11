@@ -980,3 +980,18 @@ for the agent or the human. It ends with `doctor`, so a half deploy says what is
 _Rejected:_ writing the four settings files in every repo (a `.vscode/` or a `kilo.jsonc` where nobody uses them); a
 `--tool` option (one more choice to ask, while the next batch adds the step 3 options); a YAML or JSONC parser (a
 dependency, against the standard library only) or a guess at their syntax (a broken pipeline or settings file).
+
+## 99. `deploy` takes the settings as options and asks them at a terminal (2026-12-11)
+
+The rest of `cordee/issues/deploy-without-agent.md`: the agent's step 3 asked through the tool's question prompt, which
+Kilo Code on Gemma 4 26B called with wrong arguments, then had to write `cordee/config.yml` and run `install-hook` for
+the ledger. `deploy` now takes `--tokens`, `--batch-lines`, `--risk`, `--review-wait-hours` and `--abandoned-days`,
+refuses a wrong value before it copies anything, and writes each on the line of its key, commented or not, before it
+installs the hooks. On a first deploy at a terminal it asks the settings no option gave, so a human deploys with two
+commands and no agent; the agent asks in plain text and passes the answers as options. `doctor` prints a NOTE for
+`_bmad/`, `.bmad-core/` or a skill under `.claude/skills/`: AGENTS.md keeps agents off another method, but the human
+should know it is there, and `deploy` shows it since it ends with `doctor`.
+_Rejected:_ asking at each run or without a terminal (an upgrade would ask again, an agent would hang on the prompt);
+options for the lists `sensitive`, `not-code` and `agent-emails` (much command-line syntax for a rare setting, edited
+in the file); a YAML parser (a dependency, when the kit writes the file and a line replacement is enough); the NOTE
+in `deploy` as well (printed twice, since `deploy` ends with `doctor`).

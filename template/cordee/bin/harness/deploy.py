@@ -24,9 +24,12 @@ DENY_RULES = {
     ".vscode/settings.json": (("chat.tools.terminal.autoApprove",),
                               {"/^git (commit|push)\\b/": False, "/--no-verify/": False}),
 }
+# The values each option takes, None for a whole number. The lists of cordee/config.yml are edited in the file.
+OPTIONS = {"forge": tuple(CI), "tokens": ("true", "false"), "batch-lines": None, "risk": ("none", "normal", "high"),
+           "review-wait-hours": None, "abandoned-days": None}
 
 
-def deploy(source, tag, forge=None):
+def deploy(source, tag, args):
     template = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
     top = os.path.realpath(git("rev-parse", "--show-toplevel"))
     # Run from the repo's own cordee/bin, or from the kit in the kit, it would delete the very files it copies. Not
@@ -35,10 +38,14 @@ def deploy(source, tag, forge=None):
         sys.exit("deploy copies the kit into this repo, so it runs from the kit's own clone, outside it: clone the kit"
                  " elsewhere, then run bash <clone>/template/cordee/bin/cordee deploy <source> <tag> here.")
     os.chdir(top)
-    forge = forge or forge_of(try_git("remote", "get-url", "origin") or "")
+    options = read_options(args)
+    forge = options.pop("forge", None) or forge_of(try_git("remote", "get-url", "origin") or "")
     if forge not in CI:
         sys.exit("Cannot tell the forge from origin: ask the human whether it is GitHub or GitLab, then run deploy again"
                  " with --forge github or --forge gitlab.")
+    # On a first deploy, a dev at a terminal chooses the settings; an agent, which has none, gives them as options.
+    if not os.path.lexists("cordee/config.yml") and sys.stdin.isatty() and sys.stdout.isatty():
+        options.update(ask(os.path.join(template, "cordee/config.yml"), options))
     stamp = f"Deployed from {source} {tag}."
     for folder in ("cordee/bin", "cordee/guide"):
         shutil.rmtree(folder, ignore_errors=True)
@@ -77,6 +84,8 @@ def deploy(source, tag, forge=None):
                 merged.append(path)
             elif changed is None:
                 unread.append(path)
+    for name, value in options.items():
+        write_setting("cordee/config.yml", name, value)
     print(f"Copied {len(copied)} files of Cordee {tag}, with the CI file for {forge}.")
     if merged:
         print(f"Added what Cordee needs to the repo's own {', '.join(merged)}.")
@@ -93,9 +102,76 @@ def deploy(source, tag, forge=None):
         print("Already in the repo, left as they are:")
         for path in sorted(present):
             print(f"  {path}")
+    if options:
+        chosen = ", ".join(f"{name} {value}" for name, value in options.items())
+        print(f"Settings in cordee/config.yml: {chosen}.")
     status = hooks.install()
     doctor()
     return status
+
+
+def read_options(args):
+    """The options args give, as {name: value}. A wrong one stops deploy, before it copies anything, saying what to
+    write."""
+    options = {}
+    # A last option without its value pairs with an empty one.
+    for flag, value in zip(args[::2], args[1::2] + [""]):
+        name = flag[2:]
+        if not flag.startswith("--") or name not in OPTIONS:
+            sys.exit(f"deploy has no option {flag}: it takes "
+                     + ", ".join(f"--{name} {'|'.join(values or ['N'])}" for name, values in OPTIONS.items()) + ".")
+        problem = wrong_value(value, OPTIONS[name])
+        if problem:
+            sys.exit(f"--{name} {value}: {problem}, then run deploy again.")
+        options[name] = value
+    return options
+
+
+def wrong_value(value, accepted):
+    """What to write instead of value when it is not one of accepted, or not a whole number for None."""
+    if accepted is None:
+        return None if re.fullmatch(r"[0-9]+", value) else "write a whole number"
+    return None if value in accepted else "write " + " or ".join(accepted)
+
+
+def ask(config, given):
+    """Asks on the terminal the settings no option gave, Enter keeping the default the kit's config file shows."""
+    defaults = dict(re.findall(r"(?m)^# ([a-z-]+): (\S+)\r?$", read(config)))
+    answers = {}
+    if "tokens" not in given:
+        print("Core checks each batch against its contract and its size and asks the quiz, with no network hook."
+              " Cockpit and Ledger add what agents spend: a breakdown on this machine, and a monthly total per module"
+              " shared on push.")
+        scope = reply("Core only (1), or Core + Cockpit and Ledger (2)? [1] ", ("1", "2"), "1")
+        answers["tokens"] = "true" if scope == "2" else "false"
+    others = [name for name in OPTIONS if name not in ("forge", "tokens", *given)]
+    shown = ", ".join(f"{name} {defaults[name]}" for name in others)
+    if others and reply(f"Defaults: {shown}. Change them? (y or n) [n] ", ("y", "n"), "n") == "y":
+        for name in others:
+            choices = f" ({' or '.join(OPTIONS[name])})" if OPTIONS[name] else ""
+            answers[name] = reply(f"{name}{choices} [{defaults[name]}]: ", OPTIONS[name], defaults[name])
+    return answers
+
+
+def reply(question, accepted, default):
+    """The dev's answer, asked again until wrong_value accepts it; Enter gives the default."""
+    while True:
+        answer = input(question).strip().lower() or default
+        problem = wrong_value(answer, accepted)
+        if not problem:
+            return answer
+        print(problem.capitalize() + ".")
+
+
+def write_setting(path, name, value):
+    """Puts name: value on the line of name in path, set or commented, else at the end. A commented line that already
+    shows the value stays, as the default it is."""
+    pattern, line = rf"(?m)^(# ?)?{re.escape(name)}:[^\r\n]*", f"{name}: {value}"
+    found = re.search(pattern, read(path))
+    if not found:
+        append(path, line + "\n")
+    elif found.group(0) != "# " + line:
+        replace_mark(path, pattern, line)
 
 
 def forge_of(url):

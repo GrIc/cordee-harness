@@ -81,10 +81,8 @@ def cordee_command(args):
         learn.start(args[1])
     elif command == "install-hook":
         return hooks.install()
-    elif command == "deploy" and len(args) == 3:
-        return deploy.deploy(args[1], args[2])
-    elif command == "deploy" and len(args) == 5 and args[3] == "--forge":
-        return deploy.deploy(args[1], args[2], args[4])
+    elif command == "deploy" and len(args) >= 3:
+        return deploy.deploy(args[1], args[2], args[3:])
     elif command == "touched":
         for module, lines in touched(args[1] if len(args) > 1 else "HEAD"):
             print(f"{module}\t{lines}")
@@ -111,7 +109,9 @@ def cordee_command(args):
                       "       bash cordee/bin/cordee brief [<module>] | next | hints | quiet <command>... | doctor\n"
                       "       bash cordee/bin/cordee discover [<folder>]\n"
                       "       bash cordee/bin/cordee learn <module> | learn --key | learn --audit | learn --grade\n"
-                      "       bash <kit>/template/cordee/bin/cordee deploy <source> <tag> [--forge github|gitlab]")
+                      "       bash <kit>/template/cordee/bin/cordee deploy <source> <tag> [--forge github|gitlab]\n"
+                      "         [--tokens true|false] [--batch-lines N] [--risk none|normal|high]"
+                      " [--review-wait-hours N] [--abandoned-days N]")
 
 
 def ledger_command(args):

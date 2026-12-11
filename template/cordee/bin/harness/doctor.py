@@ -27,6 +27,9 @@ def doctor():
               "the line it prints if it does not write the hook itself.")
     if try_git("check-ignore", "-q", "QUIZ.md") is None:
         print("NOTE QUIZ.md is not kept out of git: run bash cordee/bin/cordee install-hook.")
+    for path in other_methods():
+        print(f"NOTE {path} holds another method: AGENTS.md tells agents not to start it unless the human names it."
+              " Keep it, or remove it if Cordee replaces it.")
     if tokens_on():
         from harness.logs import READERS
         off = try_git("config", "--bool", "cordee.ledger") == "false"
@@ -46,6 +49,15 @@ def missing(folder):
     """Each command of the kit's hooks that the hook of that name in folder does not run, as (hook, command)."""
     return [(name, command) for name, _, commands in active_hooks() for command in commands
             if command not in read(os.path.join(folder, name))]
+
+
+def other_methods():
+    """The folders of another method in the repo: BMAD's, and .claude/skills/ when it holds a skill."""
+    found = [f"{folder}/" for folder in ("_bmad", ".bmad-core") if os.path.isdir(folder)]
+    skills = ".claude/skills"
+    if os.path.isdir(skills) and any(os.path.isdir(os.path.join(skills, name)) for name in os.listdir(skills)):
+        found.append(skills + "/")
+    return found
 
 
 def deployed_tag():

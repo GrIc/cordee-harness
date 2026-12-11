@@ -79,6 +79,14 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   `opencode.json`, `kilo.jsonc` and `.vscode/settings.json` when they exist, keeping what was there. It leaves a file
   that is not plain JSON as it is and prints the rules to merge, and run again it adds nothing:
   [test_deploy_merges_its_lines_into_the_repos_files](/test/run).
+- `deploy` takes `tokens`, `batch-lines`, `risk`, `review-wait-hours` and `abandoned-days` as options, in any order with
+  `--forge`, and writes each on the line of its key in `cordee/config.yml`, commented or not, else at the end; a
+  commented line that already shows the value stays. A wrong option or value stops it before it copies anything and
+  says what to write. It writes them before it installs the hooks, so `--tokens true` installs the ledger's:
+  [test_deploy_writes_the_settings_its_options_give](/test/run). On a first deploy at a terminal, it asks the
+  settings no option gave, the scope first, then whether to change the defaults it shows, Enter keeping a default;
+  without a terminal, or with a `cordee/config.yml` already there, it asks nothing:
+  [test_deploy_asks_the_settings_at_a_terminal_on_a_first_deploy](/test/run).
 - `touched` lists the modules a commit changes, in code or contract, each with its changed lines, so that the token
   ledger can split a batch's cost: [test_touched_lists_each_module_with_its_lines](/test/run). Before the first commit,
   it says to commit first, and `cockpit hints` and `cordee hints` say nothing:
@@ -87,6 +95,8 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   or, when `tokens: true`, the ledger on or off and the replies each log reader found in 30 days, and an audit's time.
   A NOTE says what to fix: a hook that does not run one of the kit's active commands, `QUIZ.md` not kept out of git, or
   a `cordee/README.md` deployed from another version than the kit's files: [test_doctor_says_what_to_fix](/test/run).
+  Another NOTE names the folder of another method, `_bmad/`, `.bmad-core/` or a `.claude/skills/` that holds a skill,
+  for the human to keep or remove: [test_doctor_notes_another_method](/test/run).
   The version is raised before each tag: [test_the_version_is_the_last_tag_or_newer](/test/run).
 - `quiet <command>` prints one line when the command passes and its last 30 lines when it fails, with its status:
   [test_quiet_hides_a_green_output_and_shows_the_end_of_a_red_one](/test/run). A command missing an argument, or with

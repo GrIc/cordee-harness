@@ -13,8 +13,8 @@ Works with any coding agent that reads `AGENTS.md` (Claude Code, Codex, opencode
 macOS and Windows. Needs `git` (on Windows, Git for Windows, which brings `sh`) and Python 3.10 or later, standard
 library only (on macOS, Apple's own `python3` is too old: install one from python.org or Homebrew).
 
-To install, tell your agent: `Deploy https://github.com/GrIc/cordee-harness in this repo` (see
-[Deploy (for agents)](#deploy-for-agents)).
+To install, run the two commands of [Deploy](#deploy), or tell your agent: `Deploy
+https://github.com/GrIc/cordee-harness in this repo`.
 
 ## How it differs
 
@@ -176,7 +176,22 @@ flowchart LR
 | `bash cordee/bin/ledger report` | View the team's anonymous feature costs. |
 | `git config cordee.ledger false` | Stop recording ledger notes in this clone (`--global` for every repository). |
 
-## Deploy (for agents)
+## Deploy
+
+Without an agent, run this from the repository, in bash (Git Bash on Windows), with the latest `vX.Y.Z` of the
+[tags](https://github.com/GrIc/cordee-harness/tags) for `<tag>`:
+
+```
+git clone --depth 1 --branch <tag> https://github.com/GrIc/cordee-harness ../cordee-kit
+bash ../cordee-kit/template/cordee/bin/cordee deploy https://github.com/GrIc/cordee-harness <tag>
+```
+
+It asks the settings of step 3 below, copies the kit, installs the hooks and ends with `doctor`. If it lists files
+already in the repo, have your agent merge them as step 5 says. Delete `../cordee-kit`, commit with `Large-Batch:
+deploys Cordee` in the message, then ask your agent to "adopt this repo" (or "start this project" when there is no code
+yet).
+
+### For agents
 
 You were asked to deploy Cordee in the current repository. If it has `sdd/bin/sdd`, it runs SDD-Fabrik, this kit's
 former name: follow [the switch](template/cordee/guide/from-sdd-fabrik.md) instead. Otherwise, do this:
@@ -190,39 +205,33 @@ former name: follow [the switch](template/cordee/guide/from-sdd-fabrik.md) inste
    git ls-remote --tags --refs <source>
    git clone --depth 1 --branch <tag> <source> <tmp>
    ```
-3. Walk the human through the setup in two short steps (using your tool's question prompt if it has one), explaining
-   what each option does before configuring the repository:
-   - Scope (`tokens` in `cordee/config.yml`, `false` by default): ask whether the repo wants **Core only** or **Core +
-     Cockpit & Ledger (`tokens: true`)**, and explain both:
-     - **Core** (always on, no network hook): module contracts (`<= 50` lines) linked to tests, drift check,
+3. Ask the human two questions in plain text, never through your tool's question prompt, and explain the options:
+   - The scope, `--tokens`: Core only (`false`, the default) or Core + Cockpit and Ledger (`true`).
+     - Core, always on, with no network hook: module contracts of at most 50 lines linked to tests, the drift check,
        single-module batches within `batch-lines`, a fresh reviewer agent that checks the diff and writes `QUIZ.md`
-       (`commit-msg` grades it offline, `post-commit` journals any feedback flags locally), `cordee brief` / `next` /
-       `quiet` / `doctor`, and CI replay of drift and size on push.
-     - **Cockpit & Ledger** (`tokens: true`): adds two tools. The local **Cockpit** (`cordee/bin/cockpit`) reads local
-       Claude Code, Codex, opencode, Kilo Code, Copilot and Antigravity CLI logs on the developer's machine so
-       `cockpit report "$PWD"` breaks down where tokens go (writer vs. reviewer, models, context startup, cache reads,
-       MCP servers, plugins, tool output) and `cockpit hints`, run by `cordee hints` at handoff, flags avoidable
-       overhead at most once every 10 batches. The shared **Ledger** (`cordee/bin/ledger`) records anonymous monthly
-       token spend per module in
-       `refs/notes/cordee-ledger` on commit (under random keys dated the first of the month: no commit hash, no author,
-       no day, never the quiz) and syncs it on push via a `pre-push` hook so `ledger report` shows what each feature
-       cost (any developer can opt out locally with `git config cordee.ledger false`).
-   - Repository settings (`cordee/config.yml`): present the defaults and ask if the human wants to change any of them
-     now:
-     - `batch-lines: 200` (max changed non-blank lines of code and tests per agent batch; overridable per module);
-     - `risk: normal` (`none`: no quiz on code; `normal`: 1 to 3 questions; `high`: 3 or more questions citing every
-       hunk of code, recommending a second human's reading);
-     - `review-wait-hours: 4` and `abandoned-days: 14` (window for `cordee brief` to flag teammate branches awaiting
-       review);
-     - `sensitive`, `not-code` and `agent-emails` (see comments in `cordee/config.yml`).
-4. From the repository, run `bash <tmp>/template/cordee/bin/cordee deploy <source> <tag>`. It copies what is missing of
+       (`commit-msg` grades it offline, `post-commit` journals the dev's feedback on this machine), `cordee brief`,
+       `next`, `quiet` and `doctor`, and CI replaying drift and size on push.
+     - Cockpit and Ledger add what agents spend. The Cockpit (`cordee/bin/cockpit`) reads the Claude Code, Codex,
+       opencode, Kilo Code, Copilot and Antigravity CLI logs on the dev's machine: `cockpit report "$PWD"` shows where
+       tokens go (writer and reviewer, models, context startup, cache reads, MCP servers, plugins, tool output), and
+       `cordee hints` at handoff flags avoidable overhead at most once every 10 batches. The Ledger
+       (`cordee/bin/ledger`) adds up at each commit the month's token spend per module in `refs/notes/cordee-ledger`,
+       anonymous (random keys dated the first of the month: no commit hash, author or day, never the quiz), and a
+       `pre-push` hook shares it, so `ledger report` shows what each feature cost. A dev opts out with
+       `git config cordee.ledger false`.
+   - Whether to change the defaults: `--batch-lines 200` (changed non-blank lines of code and tests per agent batch,
+     overridable per module), `--risk normal` (`none`: no quiz on code; `normal`: 1 to 3 questions; `high`: 3 or more
+     citing every hunk of code, and a second human's reading recommended), `--review-wait-hours 4` and
+     `--abandoned-days 14` (when `cordee brief` shows a teammate's branch as waiting for review, then drops it). The
+     lists `sensitive`, `not-code` and `agent-emails` are edited in `cordee/config.yml`, as its comments say.
+4. From the repository, run `bash <tmp>/template/cordee/bin/cordee deploy <source> <tag>` with the options the human
+   chose, such as `--tokens true --risk high`; run from your shell, it asks nothing. It copies what is missing of
    `<tmp>/template/`, with only the CI file of the repo's forge, read from the host of `origin`, puts `<source>` and
-   `<tag>` on the first line of `cordee/README.md`, merges what steps 5 and 6 say, installs the core hooks, and ends
-   with `doctor`, whose NOTE lines say what is still missing. When the host names neither GitHub nor GitLab, it says
-   so: ask the human, then run it again with `--forge github` or `--forge gitlab`. Write any settings the human chose
-   into `cordee/config.yml`, and if `tokens: true` was chosen, run `bash cordee/bin/cordee install-hook` so the ledger
-   hooks (`post-commit` and `pre-push`) are installed too. When a hook is already in place, show the human the lines
-   `install-hook` printed.
+   `<tag>` on the first line of `cordee/README.md`, writes the settings into `cordee/config.yml`, merges what steps 5
+   and 6 say, installs the hooks (the ledger's too with `--tokens true`), and ends with `doctor`, whose NOTE lines say
+   what is still missing. When the host names neither GitHub nor GitLab, it says so: ask the human, then run it again
+   with `--forge github` or `--forge gitlab`. When a hook is already in place, show the human the lines `deploy`
+   printed for it.
 5. `deploy` adds its block at the end of an `AGENTS.md` without the `<!-- cordee -->` markers, the `@AGENTS.md` line to
    `CLAUDE.md`, its line to `.gitattributes` (it keeps the scripts' line ends LF on Windows) and its `cordee-audit` job
    at the end of `.gitlab-ci.yml`, never twice. In `.gitlab-ci.yml`, give the job the `rules` of the other jobs when
