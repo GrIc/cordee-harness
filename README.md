@@ -275,7 +275,7 @@ in [docs/decisions.md](docs/decisions.md).
 
 ## Develop the kit
 
-Edit `template/`, never duplicate it elsewhere; the kit runs its own harness. Run `bash test/run`, `bash test/ledger`
-and `bash test/cockpit` before proposing a batch. See [AGENTS.md](AGENTS.md).
+Edit `template/`, never duplicate it elsewhere; the kit runs its own harness. Run each suite in `test/` before
+proposing a batch. See [AGENTS.md](AGENTS.md).
 
 MIT licensed, see [LICENSE](LICENSE).

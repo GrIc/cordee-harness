@@ -7,8 +7,8 @@
 - Rules the coding style leaves to settle, for the kit: no formatter or linter, two-space indents (PEP 8 in Python),
   120 columns, snake_case functions, an error says what to do next, the command dispatch last (bash defines before it
   calls).
-- Run `bash test/run`, `bash test/ledger` and `bash test/cockpit` before proposing a batch, each through
-  `bash cordee/bin/cordee quiet`, which prints one line when it passes.
+- Run each suite in `test/` before proposing a batch, as `bash cordee/bin/cordee quiet bash test/<suite>`, which
+  prints one line when it passes.
 - Keep shell output short: long commands through `bash cordee/bin/cordee quiet`, files read by range (`sed -n`, `head`,
   `grep -n`), never a whole file or diff when a range will do.
 - `docs/feedback/` is local input from field use: read it, never commit it.

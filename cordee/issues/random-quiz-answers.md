@@ -13,4 +13,4 @@ Leads:
 - Update `WORKFLOW.md` and reviewer instructions to pick box positions independently and randomly for each question,
   without avoiding repeated letters across questions.
 
-Where: `template/cordee/bin/harness/checks.py` (`audit_staged`), `template/cordee/WORKFLOW.md`, `test/run`.
+Where: `template/cordee/bin/harness/checks.py` (`audit_staged`), `template/cordee/WORKFLOW.md`, `test/quiz`.

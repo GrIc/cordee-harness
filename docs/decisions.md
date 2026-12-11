@@ -1021,3 +1021,16 @@ _Rejected:_ normalizing in SQL with `replace` and `lower` (whether case counts d
 knows); reading `git worktree list` in the reader to find the clone's other worktrees (a reader only knows the path it
 is given); a third copy of the comparison; `below()` for Copilot too (it reads the `gitRoot`, the very repo, so it keeps
 an equality).
+
+## 102. Each module's tests in a file of its own, starting with quiz (2026-12-11)
+
+`test/run` was governed by checks alone, so a batch that changed `quiz.py` with its test touched two modules: a SIZE
+refusal, or `Spec-Unchanged(checks)` each time (issue split-test-run). The tests the quiz contract links move,
+unchanged, to `test/quiz`, which that contract governs, as `test/ledger` and `test/cockpit` already are; brief and
+contracts follow in batches of their own. Each file stands alone, with a copy of the helpers its tests use. A test two
+contracts link goes with its main subject: the one on `touched` before the first commit stays in `test/run`, those on
+`learn` and on the quiz's form go to `test/quiz`. `AGENTS.md` and the README name the suites as the files of `test/`,
+so that a new suite only adds a step to CI.
+_Rejected:_ a shared `test/lib` sourced by every suite (governed by a single module, it would bring the issue back at
+each change of a helper); the three modules in one batch (too large to read and quiz); a loop over `test/` in CI (one
+step per suite says which one failed).
