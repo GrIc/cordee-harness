@@ -5,9 +5,10 @@
 
 This repo uses [Cordee](https://github.com/GrIc/cordee-harness). Read [cordee/README.md](cordee/README.md) (this
 project), [cordee/WORKFLOW.md](cordee/WORKFLOW.md) (how a change is made) and
-[cordee/coding-style.md](cordee/coding-style.md) first. Intent governs purpose; code and tests establish facts. Once the
-code and its tests are written, read the whole diff (step 4 of COMPILE), then run `bash cordee/bin/cordee next` and do
-what it says, again and again, until it says to hand off.
+[cordee/coding-style.md](cordee/coding-style.md) first. Intent governs purpose; code and tests establish facts. Run
+`bash cordee/bin/cordee next` at the start of each session: it says where the work stands, the first batch included.
+Once the code and its tests are written, read the whole diff (step 4 of COMPILE), then run `next` again and do what it
+says, again and again, until it says to hand off.
 
 What the harness gives you, besides the checks the workflow runs:
 

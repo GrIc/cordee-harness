@@ -118,14 +118,19 @@ cordee/
 
 ### 2. First batch: `GENESIS` or `ADOPT`
 
-Once you commit the deployment, the agent continues directly into your first batch from `cordee/guide/start.md`:
+Once you commit the deployment, the agent that deployed goes on with your first batch from `cordee/guide/start.md`.
+If that session is over, ask your agent to "adopt this repo" (or "start this project" when there is no code yet), or to
+run `bash cordee/bin/cordee next`, which says the same until the map in `cordee/README.md` is committed.
 
 - New project (`GENESIS`): the agent asks one question at a time (first useful slice, audience, non-goals, coding
   conventions, quality bar), scaffolds only what that first slice needs, strips unused generator output, and writes the
   first contracts.
 - Existing codebase (`ADOPT`): the agent reads your existing docs, tests and entry points without changing behavior,
-  writes `cordee/coding-style.md` from what the codebase already does, and adds contracts only where intent is not
-  obvious from code and tests. Improvements spotted along the way become `cordee/issues/` stubs, not silent rewrites.
+  and asks the `cordee/config.yml` settings you did not choose at deploy and the conventions the code does not show.
+  It writes the map in `cordee/README.md`, `cordee/coding-style.md` from what the codebase already does, and an issue
+  in `cordee/issues/` for each thing it saw to fix (missing tests, a red CI, dead code), then asks you which comes
+  first and writes that order in `cordee/roadmap.md`. Contracts come later, one module at a time as batches touch it,
+  except where intent is not obvious from code and tests.
 
 ### 3. How a batch flows
 

@@ -4,6 +4,16 @@ This page covers what you will see at each batch, how to commit, the one-time se
 what to do when the harness refuses a commit. For the full human reference, read [REFERENCE.md](REFERENCE.md); the
 agent instructions live in [WORKFLOW.md](WORKFLOW.md).
 
+## Right after the deploy
+
+The agent that deployed Cordee goes on with the first batch. If that session is over, ask your agent to "adopt this
+repo" (or "start this project" when there is no code yet); `bash cordee/bin/cordee next` says the same until the map in
+`cordee/README.md` is committed. On existing code, the agent reads your docs, tests and entry points without changing
+behavior, and asks the `cordee/config.yml` settings you did not choose at deploy and the conventions the code does not
+show. It writes the map, `cordee/coding-style.md` from what the code already does, and an issue in `cordee/issues/`
+for each thing it saw to fix (missing tests, a red CI, dead code), then asks you which comes first and writes that
+order in `cordee/roadmap.md`. Contracts come later, one module at a time as batches touch it.
+
 ## What happens at each batch
 
 1. Your agent checks `bash cordee/bin/cordee brief <module>`, builds a small single-module batch (200 non-blank lines
