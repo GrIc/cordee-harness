@@ -18,15 +18,20 @@ batch, read from git rather than remembered.
   write) has no commit yet in its contract or governed paths, and names the three devs who delivered there most. It says
   nothing for a module the dev knows or not committed yet, and never reads a quiz's answers:
   [test_brief_spots_a_dev_s_first_batch_in_a_module](/test/run), [test_brief_is_silent_in_a_known_module](/test/run).
-- `next` prints the one step of COMPILE left, from the state of the batch in git, and always exits 0: nothing to
-  propose when no tracked file changed; step 5 while tracked files are changed and not staged, or the message is
-  missing or older than the last commit; the audit's findings, drift as step 3 and the others as step 5; step 6 while a
-  batch that asks a quiz, without `Bypass-Quiz`, has a quiz missing, malformed or older than the batch; else step 7, the
-  handoff. It lists the untracked files, which never block: [test_next_leads_a_batch_to_its_quiz](/test/run),
+- `next` prints the one step of COMPILE left, from the state of the batch in git, and always exits 0: with no tracked
+  file changed, step 1, to agree with the human on the next change of the roadmap; step 5 while tracked files are
+  changed and not staged, or the message is missing or older than the last commit; the audit's findings, drift as step
+  3 and the others as step 5; step 6 while a batch that asks a quiz, without `Bypass-Quiz`, has a quiz missing,
+  malformed or older than the batch; else step 7, the handoff. It lists the untracked files, which never block:
+  [test_next_leads_a_batch_to_its_quiz](/test/run),
   [test_next_sends_size_to_step_5_and_skips_a_quiz_not_asked](/test/run). `next` and `brief` both keep `QUIZ.md` out of
   git and write each hook that does not run a command of the kit, as `install-hook` does: they print what they wrote,
   the line to add to a hook they cannot write, or, when `.git` is read-only, that the human runs `install-hook`:
-  [test_next_and_brief_install_the_hooks_missing](/test/run).
+  [test_next_and_brief_install_the_hooks_missing](/test/run). While `cordee/README.md` at HEAD still holds the
+  template's `# <Project>`, `brief` says the first batch is ADOPT, when HEAD tracks code besides what deploy writes
+  (`cordee/`, the root's dot files and folders, `opencode.json`, `kilo.jsonc`) and the root's `LICENSE`, `COPYING` or
+  `NOTICE`, else GENESIS, and `next` says the same as step 1 when no tracked file changed:
+  [test_next_and_brief_lead_to_the_first_batch_until_the_map](/test/run).
 - `discover [<folder>]` sums the tracked files below a folder, the whole repo without one, by the folders it holds,
   the 15 largest: files of code, those a contract governs with their modules, files of prose, and the three most
   common kinds; then the prose in the folder itself. It is where an agent starts in a repo that lived before the

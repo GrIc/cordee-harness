@@ -958,7 +958,8 @@ propose() {
 
 test_next_leads_a_batch_to_its_quiz() {
   succeeds bash cordee/bin/cordee next
-  [ "$(cat "$out")" = 'Nothing to propose: no tracked file changed.' ]
+  [ "$(cat "$out")" = 'step 1: no batch under way: agree with the human on the next change of cordee/roadmap.md, then '\
+'follow COMPILE in cordee/WORKFLOW.md.' ]
   touch notes.txt
   echo two >> src/search/a.py
   succeeds bash cordee/bin/cordee next
@@ -985,6 +986,38 @@ test_next_leads_a_batch_to_its_quiz() {
   git add -A
   succeeds bash cordee/bin/cordee next
   says 'step 6: the batch changed since the quiz'
+}
+
+# After a deploy finished by hand, a new session sees nothing else that leads to the first batch.
+test_next_and_brief_lead_to_the_first_batch_until_the_map() {
+  printf 'Deployed from kit v1.\n\n# <Project>\n' > cordee/README.md
+  mkdir -p .github/workflows
+  echo jobs: > .github/workflows/cordee.yml
+  echo '{}' > opencode.json
+  git add -A
+  git commit -qm 'Deploy Cordee' 2> /dev/null
+  succeeds bash cordee/bin/cordee next
+  says 'step 1: ADOPT in cordee/guide/start.md is the first batch'
+  succeeds bash cordee/bin/cordee brief
+  [ "$(cat "$out")" = 'ADOPT in cordee/guide/start.md is the first batch: the harness has not caught up with the code '\
+'here yet, and bash cordee/bin/cordee discover shows where it is.' ]
+  # A batch under way goes on through its steps.
+  echo two >> src/search/a.py
+  succeeds bash cordee/bin/cordee next
+  says 'step 5: stage the batch'
+  git checkout -q src
+  git rm -rq src
+  echo MIT > LICENSE
+  git add LICENSE
+  git commit -qm 'Start anew' 2> /dev/null
+  succeeds bash cordee/bin/cordee next
+  says 'step 1: GENESIS in cordee/guide/start.md is the first batch: the harness is not set up yet.'
+  printf '# Search\n' > cordee/README.md
+  git commit -qam 'Map the project' 2> /dev/null
+  succeeds bash cordee/bin/cordee next
+  says 'step 1: no batch under way'
+  succeeds bash cordee/bin/cordee brief
+  [ ! -s "$out" ]
 }
 
 # An agent that skips AGENTS.md still runs next or brief: they put the gate in place when the clone lacks it.

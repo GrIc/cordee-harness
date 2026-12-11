@@ -14,10 +14,14 @@ from harness.doctor import missing
 from harness.git import commit_or, empty_tree, exists, git, lines, me, try_git
 from harness.hooks import exclude, install
 from harness.journal import committed
+from harness.size import PROSE_OR_GIT
 
 # The defaults of cordee/config.yml's review-wait-hours and abandoned-days: a pushed branch waits for a review once its
 # last commit is this many hours old, and counts as abandoned past this many days.
 REVIEW_WAIT_HOURS, ABANDONED_DAYS = 4, 14
+# Not the project's code: what deploy writes besides cordee/ (CI files and tool settings, at the root or in a dot
+# folder), and the legal files a forge creates with a new repo.
+NOT_CODE_YET = re.compile(r"^(cordee/|\.|opencode\.json$|kilo\.jsonc$|(LICEN[CS]E|COPYING|NOTICE)(\.txt)?$)")
 # A bot's branch, such as dependabot[bot]'s or Renovate Bot's, waits for no one in particular.
 BOT = re.compile(r"\bbot\b", re.I)
 
@@ -27,10 +31,26 @@ def brief(module):
     address = me(strict=True)
     for line in itertools.islice(waiting(address), 3):
         print(line)
+    first = first_batch()
+    if first:
+        print(first)
     if module:
         for line in newcomer(address, module):
             print(line)
     install_missing_hooks()
+
+
+def first_batch():
+    """While cordee/README.md at HEAD is still the template's, the batch that sets the harness up: once the deploy
+    session is gone, nothing else leads there."""
+    readme = try_git("show", "HEAD:cordee/README.md")
+    if readme is None or not re.search(r"^# <Project>$", readme, re.M):
+        return None
+    tracked = lines(git("ls-tree", "-r", "--full-tree", "--name-only", "HEAD"))
+    if any(not PROSE_OR_GIT.search(path) and not NOT_CODE_YET.match(path) for path in tracked):
+        return ("ADOPT in cordee/guide/start.md is the first batch: the harness has not caught up with the code here"
+                " yet, and bash cordee/bin/cordee discover shows where it is.")
+    return "GENESIS in cordee/guide/start.md is the first batch: the harness is not set up yet."
 
 
 def waiting(address):
@@ -112,7 +132,8 @@ def install_missing_hooks():
 def step_left():
     unstaged = lines(git("diff", "--name-only"))
     if not unstaged and not git("diff", "--cached", "--name-only"):
-        return "Nothing to propose: no tracked file changed."
+        return "step 1: " + (first_batch() or "no batch under way: agree with the human on the next change of"
+                             " cordee/roadmap.md, then follow COMPILE in cordee/WORKFLOW.md.")
     if unstaged:
         return f"step 5: stage the batch, these files changed and are not staged: {', '.join(unstaged)}."
     path = git("rev-parse", "--git-path", "cordee/message")

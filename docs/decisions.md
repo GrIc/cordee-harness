@@ -955,3 +955,15 @@ reviewer of the merge request looks for.
 _Rejected:_ a red job for a commit with no quiz (decision 94: the human judges); a quiz of its own in CI (no reviewer
 there); the forges' own summary pages (GitHub's step summary, GitLab's reports), one format per forge for a few lines
 the job log already shows.
+
+## 97. `next` and `brief` lead to the first batch until the map is committed (2026-11-19)
+
+In the field on 2026-11-18, after a deploy finished by hand, a new session went straight to a refactor: only step 8 of
+the deploy leads to ADOPT or GENESIS, in the deploy's own session, and afterwards `next` said "Nothing to propose".
+While `cordee/README.md` at HEAD still holds the template's `# <Project>`, `brief` now names the first batch, ADOPT when
+HEAD tracks code besides what deploy writes and a forge's `LICENSE`, GENESIS otherwise, and `next` says it as step 1
+when nothing changed. Once the harness is set up, `next` with nothing changed says step 1 too, to agree with the human
+on the next change of the roadmap: with the BMAD skills installed, a dev's "ok, go" after "Nothing to propose" started
+`bmad-build`.
+_Rejected:_ a marker file written by deploy (one more file to keep, when the template's heading already says it); the
+commits before the deploy commit as the sign of existing code (a squashed or fresh history has none).
