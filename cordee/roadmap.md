@@ -2,7 +2,6 @@
 
 ## Fixes
 
-- [The ledger finds no opencode session on Windows](issues/opencode-windows-paths.md).
 - [Split test/run by module](issues/split-test-run.md).
 - [The proposed commit message file persists after commit](issues/clean-message-file.md).
 - [Trailing whitespace or inverted spans break the See line check](issues/quiz-see-whitespace.md).

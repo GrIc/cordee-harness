@@ -21,7 +21,8 @@ gives away is `usage`, the sums the [ledger](ledger.md) asks for.
   neither. A thread the dev opened is the writer, a sub-agent whose path or role names a review or a quiz is the
   reviewer, and a log not written to since the window started is not read:
   [test_codex_reads_a_thread_per_log_and_weighs_what_is_sent_along](/test/cockpit).
-- opencode, a SQLite base: a child session whose title names a review is the reviewer:
+- opencode, a SQLite base: a session counts when its folder is the repo or a folder of it, whatever the slashes and
+  the case of a Windows path; a child session whose title names a review is the reviewer:
   [test_opencode_child_session_is_the_reviewer](/test/cockpit).
 - Kilo Code, built on opencode, reads like it from its own base, which its CLI and VS Code extension share:
   [test_kilo_code_reads_like_opencode](/test/cockpit).

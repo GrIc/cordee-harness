@@ -103,17 +103,22 @@ test_without_python_only_the_commit_msg_hook_stops() {
   fails "$(bash cordee/bin/cockpit hints 2>&1)" ''
 }
 
-# An opencode base at $1, with a writer session and its reviewer child, one reply each, in $repo.
+# An opencode base at $1, one reply a session: a writer in $repo as the system writes it (C:\... on Windows, in
+# another case there), its reviewer child in a folder of the repo, and a session in another repo.
 opencode_base() {
   mkdir -p "$(dirname "$1")"
   $python - "$1" "$repo" <<'PY'
-import json, sqlite3, sys
+import json, os, sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
 db.execute("create table session (id, parent_id, directory, title)")
 db.execute("create table message (id, session_id, time_created, data)")
-sessions = [("s1", None, sys.argv[2], "Build"), ("s2", "s1", sys.argv[2], "Review the batch")]
+repo = os.path.normpath(sys.argv[2])
+if os.name == "nt":
+    repo = repo.upper()
+sessions = [("s1", None, repo, "Build"), ("s2", "s1", os.path.join(repo, "src"), "Review the batch"),
+            ("s3", None, repo + "-other", "Build")]
 db.executemany("insert into session values (?, ?, ?, ?)", sessions)
-for i, (session, role) in enumerate([("s1", "assistant"), ("s1", "user"), ("s2", "assistant")]):
+for i, (session, role) in enumerate([("s1", "assistant"), ("s1", "user"), ("s2", "assistant"), ("s3", "assistant")]):
     tokens = {"input": 5, "output": 4, "reasoning": 3, "cache": {"read": 50, "write": 9}}
     data = {"role": role, "agent": "build", "providerID": "openrouter", "modelID": "glm-4.6", "tokens": tokens}
     db.execute("insert into message values (?, ?, ?, ?)", (i, session, 1792751400000, json.dumps(data)))

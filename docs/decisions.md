@@ -1007,3 +1007,17 @@ own commit on drift or size, its line now says nothing marks the commit as an ag
 _Rejected:_ a note on every unmarked commit that changes code with no warning (a dev who codes by hand would read it at
 each commit, as decision 94 refused to quiz them all); telling an agent from its logs (cockpit, ledger) at commit time
 (a guess, and only with `tokens: true`); anything new in CI or in `brief` (decisions 95 and 96 did it).
+
+## 101. opencode and Kilo Code find their sessions in the repo or a folder of it, whatever the path's form (2026-12-11)
+
+In the first field use on Windows, the ledger found no opencode session after three agent commits. The reader kept a
+session whose folder equals, in SQL, the path of `git rev-parse --show-toplevel` (`C:/Users/...`), while opencode
+writes the folder as Windows does (`C:\Users\...`, maybe in another case), and a session started in a folder of the
+repo missed as well. The window stays filtered in SQL; the folder is now compared in Python by `below()`, moved from
+the Codex reader to `harness/logs` so that Codex, opencode and Kilo Code share it. A session started in a worktree has
+that worktree's folder, which is the toplevel the ledger passes when that worktree commits. Not checked against a real
+Windows base: none here.
+_Rejected:_ normalizing in SQL with `replace` and `lower` (whether case counts depends on the system, which Python
+knows); reading `git worktree list` in the reader to find the clone's other worktrees (a reader only knows the path it
+is given); a third copy of the comparison; `below()` for Copilot too (it reads the `gitRoot`, the very repo, so it keeps
+an equality).

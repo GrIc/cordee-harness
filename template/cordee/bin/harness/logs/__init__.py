@@ -10,6 +10,7 @@ sends along with them, and what tells a format it no longer reads. sent is compl
 import calendar
 import importlib
 import json
+import os
 import pkgutil
 import re
 import time
@@ -63,6 +64,12 @@ def entries(path):
                 yield json.loads(line)
             except json.JSONDecodeError:
                 pass
+
+
+def below(folder, repo):
+    """Whether a tool ran in the repo or in a folder of it, whatever the slashes and the case of a Windows path."""
+    folder, repo = (os.path.normcase(os.path.normpath(path)) for path in (folder, repo))
+    return folder == repo or folder.startswith(repo + os.sep)
 
 
 def epoch(timestamp):

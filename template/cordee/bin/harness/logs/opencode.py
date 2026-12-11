@@ -3,7 +3,7 @@ import json
 import os
 import sqlite3
 
-from harness.logs import REVIEW
+from harness.logs import REVIEW, below
 
 
 def usage(repo, start, end):
@@ -17,12 +17,12 @@ def read(path, repo, start, end):
     if not os.path.exists(base):
         return
     db = sqlite3.connect(f"file:{base}?mode=ro", uri=True)
-    for data, parent, title in db.execute(
-        "select m.data, s.parent_id, s.title from message m join session s on s.id = m.session_id"
-        " where s.directory = ? and m.time_created > ? and m.time_created <= ?", (repo, start * 1000, end * 1000)
+    for data, folder, parent, title in db.execute(
+        "select m.data, s.directory, s.parent_id, s.title from message m join session s on s.id = m.session_id"
+        " where m.time_created > ? and m.time_created <= ?", (start * 1000, end * 1000)
     ):
         message = json.loads(data)
-        if message.get("role") != "assistant":
+        if message.get("role") != "assistant" or not below(folder, repo):
             continue
         tokens = message.get("tokens", {})
         yield role(parent, title, message), message["modelID"], {

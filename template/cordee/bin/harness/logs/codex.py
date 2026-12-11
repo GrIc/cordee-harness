@@ -4,7 +4,7 @@ import glob
 import os
 from collections import Counter
 
-from harness.logs import REVIEW, SKILLS, Call, Sent, entries, epoch
+from harness.logs import REVIEW, SKILLS, Call, Sent, below, entries, epoch
 
 # OpenAI's price ratios for GPT-5, in input tokens: a cached input token costs a tenth, an output token 8.
 READ, OUTPUT = 0.1, 8
@@ -56,12 +56,6 @@ def logs(repo, start):
             name = f"{thread.get('agent_path') or ''} {thread.get('agent_role') or ''}"
             role = "reviewer" if REVIEW.search(name) else "agent:" + (thread.get("agent_role") or "")
         yield path, role
-
-
-def below(folder, repo):
-    """Whether Codex ran in the repo or in a folder of it, whatever the slashes and the case of a Windows path."""
-    folder, repo = (os.path.normcase(os.path.normpath(path)) for path in (folder, repo))
-    return folder == repo or folder.startswith(repo + os.sep)
 
 
 def trace(path, start, end, sent):
