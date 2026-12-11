@@ -11,10 +11,12 @@ The script a deployed project runs at each commit and in CI: it keeps each contr
 batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never locks: every check can be bypassed.
 
 - An agent batch (`Agent-Assisted: yes`, or a co-author address `agent-emails` lists) is refused on drift, on size or on
-  a wrong quiz. The human's own commits only get warnings on drift and size: [test_agent_drift_blocks](/test/run),
-  [test_an_agent_co_author_marks_an_agent_batch](/test/run), [test_human_drift_warns_and_commits](/test/run),
-  [test_over_max_lines_blocks_an_agent_warns_a_human](/test/run). A batch whose quiz key holds its fingerprint is an
-  agent batch too, whatever the message says, and the hook adds `Agent-Assisted: yes` to it:
+  a wrong quiz. The human's own commits only get warnings on drift and size, under a line saying that nothing marks the
+  commit as an agent's and, if one wrote it, to add `Agent-Assisted: yes` and ask for its quiz:
+  [test_agent_drift_blocks](/test/run), [test_an_agent_co_author_marks_an_agent_batch](/test/run),
+  [test_human_drift_warns_and_commits](/test/run), [test_over_max_lines_blocks_an_agent_warns_a_human](/test/run). A
+  batch whose quiz key holds its fingerprint is an agent batch too, whatever the message says, and the hook adds
+  `Agent-Assisted: yes` to it:
   [test_a_quiz_written_for_the_batch_marks_an_agent_batch](/test/run). A `QUIZ.md` with no key at all stops any commit
   that changes files, since only `cordee key` writes one, until the human deletes it:
   [test_a_quiz_without_a_key_stops_the_commit](/test/run). `agent-emails` in `cordee/config.yml` replaces

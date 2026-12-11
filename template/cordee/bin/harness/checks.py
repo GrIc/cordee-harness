@@ -149,7 +149,8 @@ def report(batch, message):
     if is_agent(message, batch.emails):
         sys.stderr.write("Refused, agent-assisted batch:\n" + batch.findings)
         return False
-    sys.stderr.write("Warnings only, this is your own commit:\n" + batch.findings)
+    sys.stderr.write("Warnings only, nothing marks this commit as an agent's; if one wrote it, add Agent-Assisted: yes"
+                     " and ask for its quiz:\n" + batch.findings)
     return True
 
 

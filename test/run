@@ -407,7 +407,7 @@ test_over_max_lines_blocks_an_agent_warns_a_human() {
   fails bash cordee/bin/cordee audit
   says "SIZE 211 changed lines of code and tests, over 200 (the kit's default) by more than 5%."
   succeeds git commit -qm 'Add a big search'
-  says 'Warnings only'
+  says "Warnings only, nothing marks this commit as an agent's; if one wrote it, add Agent-Assisted: yes and ask for"
 }
 
 test_up_to_five_percent_over_only_notes() {

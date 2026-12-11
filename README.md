@@ -82,6 +82,12 @@ production breaks. A team that merges faster than it understands builds comprehe
   same `bash cordee/bin/cordee audit --range <base>..<tip>` command on a full-history checkout.
 - Sandbox agents or filter sensitive data. `AGENTS.md` sets house rules and deployment configures tool deny lists
   where supported, but preventing access to secrets or real data belongs to your environment.
+- Quiz an agent that ignores `AGENTS.md`. The gate only knows an agent's batch from what the agent writes:
+  `Agent-Assisted: yes`, a co-author listed in `agent-emails`, or a quiz key. A model that writes none of them commits
+  as you, with no quiz. What still holds: the hooks warn on drift and size and stop a commit while a `QUIZ.md` without
+  a key is there, `next` and `brief` install the hooks a clone lacks, and CI replays drift and size and counts the
+  commits with no quiz. When an agent wrote a commit, add `Agent-Assisted: yes` to its message yourself, or list your
+  tool's address in `agent-emails` if it signs its commits as a co-author.
 - Monitor or rank developers. No per-person token chart, velocity metric, or quiz score.
 - Read every agent's cost logs yet. Any agent that reads `AGENTS.md` gets the workflow, checks, quiz, and
   quiz-flag hints; token accounting reads Claude Code, Codex, opencode, Kilo Code, Copilot (its CLI and VS Code's

@@ -995,3 +995,15 @@ _Rejected:_ asking at each run or without a terminal (an upgrade would ask again
 options for the lists `sensitive`, `not-code` and `agent-emails` (much command-line syntax for a rare setting, edited
 in the file); a YAML parser (a dependency, when the kit writes the file and a line replacement is enough); the NOTE
 in `deploy` as well (printed twice, since `deploy` ends with `doctor`).
+
+## 100. The README says what holds against an agent that ignores `AGENTS.md`, the warning what to do (2026-12-11)
+
+The rest of the field case of decision 94: the gate only knows an agent's batch from what the agent writes, so a model
+that skips `AGENTS.md` commits as the human, with no quiz. The README now says so among what Cordee does not do, with
+what still holds (the hooks, `next` and `brief` installing them, CI) and what the human can do: add `Agent-Assisted:
+yes` to the message themselves, or list their tool's address in `agent-emails`. Where the hook already warns a human's
+own commit on drift or size, its line now says nothing marks the commit as an agent's and, if one wrote it, to add
+`Agent-Assisted: yes` and ask for its quiz.
+_Rejected:_ a note on every unmarked commit that changes code with no warning (a dev who codes by hand would read it at
+each commit, as decision 94 refused to quiz them all); telling an agent from its logs (cockpit, ledger) at commit time
+(a guess, and only with `tokens: true`); anything new in CI or in `brief` (decisions 95 and 96 did it).
