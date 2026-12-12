@@ -5,7 +5,8 @@ import sys
 from types import SimpleNamespace
 
 from harness import quiz
-from harness.contracts import contracts, governs, highest, in_tree, listed, matches, risk, sensitive
+from harness.contracts import (config, contracts, governs, highest, in_tree, listed, matches, own_setting, risk,
+                                sensitive)
 from harness.drift import drift
 from harness.git import AGENT_EMAILS, commit_or, empty_tree, exists, git, is_agent, lines, try_git
 from harness.journal import committed
@@ -14,6 +15,8 @@ from harness.size import PROSE_OR_GIT, not_code, size
 
 QUIZ_STATES = {"quizzed": "quizzed", "bypassed": "bypassed with a reason", "own": "the human's own",
                "neither": "an agent's with neither quiz nor reason"}
+QUIZZED = r"^Quiz:[^\S\n]*(feedback[^\S\n]+)?[0-9]+/[0-9]+"
+QUIZ_LEVELS = ("off", "feedback", "gate")
 
 
 def audit_staged(message_file=None):
@@ -90,7 +93,7 @@ def quiz_state(batch, message):
     """What a commit's trailers say of its quiz, None when the hook would ask none."""
     if batch.level == "none":
         return None
-    if re.search(r"^Quiz:[^\S\n]*[0-9]+/[0-9]+", message, re.M):
+    if re.search(QUIZZED, message, re.M):
         return "quizzed"
     if not is_agent(message, batch.emails):
         return "own"
@@ -101,9 +104,9 @@ def quiz_state(batch, message):
 
 def check(base, tree, message):
     """Checks the change from base to tree (commits or trees) under a commit message. Returns the batch: its changed
-    files, hit, high, level (none, normal or high), errors (fatal for everyone), findings (fatal for agents only),
-    notes, the addresses that mark an agent (emails), what counts as no code (not_code) and the code git shows as
-    binary (hidden)."""
+    files, hit, high, level (none, normal or high, none when the quiz is off), quiz (off, feedback or gate), errors
+    (fatal for everyone), findings (fatal for agents only), notes, the addresses that mark an agent (emails), what counts
+    as no code (not_code) and the code git shows as binary (hidden)."""
     # The base's addresses too, so that the batch removing one is still judged as an agent's.
     emails = listed(tree, "agent-emails", AGENT_EMAILS, True) + listed(base, "agent-emails", AGENT_EMAILS, False)
     batch = SimpleNamespace(changed=lines(git("diff", "--name-only", "--no-renames", base, tree)), errors="",
@@ -118,13 +121,34 @@ def check(base, tree, message):
     risks = list(batch.risks.values())
     # Code outside every module takes the repo's risk. Markdown and git's own files there ask no quiz: the human reads
     # their diff.
-    if any(path not in batch.governed and not PROSE_OR_GIT.search(path) for path in batch.changed):
+    loose = any(path not in batch.governed and not PROSE_OR_GIT.search(path) for path in batch.changed)
+    if loose:
         risks += [risk(tree, None, True), risk(base, None, False)]
     batch.level = highest(risks or ["none"])
     if flagged:
         batch.level = highest([batch.level, "normal"])
+    # The strictest of the modules the batch changes, the repo's for code in none, and in the base too, so that a batch
+    # never lowers its own quiz.
+    owners = [f"cordee/modules/{name}.md" for name in batch.hit] + ([None] if loose or not batch.hit else [])
+    batch.quiz = max([quiz_level(tree, contract, True) for contract in owners]
+                     + [quiz_level(base, contract, False) for contract in owners], key=QUIZ_LEVELS.index)
+    if batch.quiz == "off":
+        batch.level = "none"
     batch.high = [name for name in batch.hit if batch.risks[name] == "high"] if batch.level == "high" else []
     return batch
+
+
+def quiz_level(tree, contract, checked):
+    """The quiz setting of a contract in a tree: its own, else that of cordee/config.yml, else gate; the repo's alone
+    without a contract. Another value stops the command when checked (the tree), and counts as gate otherwise (the
+    base), so that the commit fixing it passes."""
+    own = own_setting(f"{tree}:{contract}", "quiz") if contract else None
+    found = own or config(tree, "quiz") or "gate"
+    if found in QUIZ_LEVELS:
+        return found
+    if checked:
+        sys.exit(f"ERROR {contract if own else 'cordee/config.yml'}: quiz is {found}. Write off, feedback or gate.")
+    return "gate"
 
 
 def quiz_form(batch):

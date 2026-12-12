@@ -4,7 +4,7 @@ import re
 import sys
 
 from harness import quiz
-from harness.checks import check, report
+from harness.checks import QUIZZED, check, report
 from harness.contracts import value
 from harness.git import commit_or, empty_tree, git, is_agent, lines, try_git
 from harness.journal import committed
@@ -29,7 +29,7 @@ def hook(message_file):
     committed()
     message = read_message(message_file)
     # An amend of a quizzed commit carries HEAD's Quiz trailer and no new QUIZ.md: judge the whole commit against HEAD^.
-    quizzed = bool(re.search(r"^Quiz:[^\S\n]*[0-9]+/[0-9]+", message, re.M)) and not os.path.isfile(quiz.QUIZ)
+    quizzed = bool(re.search(QUIZZED, message, re.M)) and not os.path.isfile(quiz.QUIZ)
     batch = check(commit_or("HEAD^" if quizzed else "HEAD", empty_tree()), git("write-tree"), message)
     # A quiz key written for this very batch says a reviewer quizzed it: an agent batch, whatever message the human
     # typed in their IDE. The trailer goes in, so that CI, the ledger and the history see it too.
@@ -52,12 +52,28 @@ def hook(message_file):
         return
     if re.search(r"^Bypass-Quiz:[^\S\n]*$", message, re.M):
         print("Bypass-Quiz needs a reason after the colon: without one, the quiz is still asked.", file=sys.stderr)
-    quiz.grade(batch)
+    if batch.quiz == "feedback" and os.path.isfile(quiz.QUIZ):
+        trailer = f"Quiz: feedback {grade_feedback(batch)}/{batch.count}"
+    else:
+        quiz.grade(batch)
+        trailer = f"Quiz: {batch.count}/{batch.count}"
     covered, total, _ = batch.coverage
-    trailer = f"Quiz: {batch.count}/{batch.count}"
     if total:
         trailer += f", covers {covered}/{total}"
     git("interpret-trailers", "--in-place", "--if-exists", "replace", "--trailer", trailer, message_file)
+
+
+def grade_feedback(batch):
+    """Grades the quiz of a batch at quiz: feedback, which never refuses the commit: writes a block under each wrong
+    answer and prints its hint, since QUIZ.md goes once the commit is made. Returns how many answers are right."""
+    quiz.form(batch)
+    wrong = {question.number: question.hint for question in batch.questions
+             if question.ticks != 1 or question.pick != question.right}
+    for number, hint in wrong.items():
+        print(f"Question {number} is wrong. Hint: {hint}", file=sys.stderr)
+    if wrong:
+        quiz.feedback(wrong, batch.count, quiz.QUIZ, quiz.key_path())
+    return batch.count - len(wrong)
 
 
 def read_message(message_file):

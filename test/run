@@ -906,6 +906,82 @@ test_a_sensitive_file_always_asks_a_quiz() {
   says 'No quiz for this agent-assisted batch'
 }
 
+test_quiz_off_asks_no_quiz_and_still_checks_drift_and_size() {
+  printf 'quiz: off\n' > cordee/config.yml
+  git add -A
+  git commit -qm 'Turn the quiz off'
+  batch
+  printf 'Change search\n\nAgent-Assisted: yes\n' > .git/cordee/message
+  succeeds bash cordee/bin/cordee next
+  says 'step 7: hand off, then the human commits'
+  succeeds git commit -q -F .git/cordee/message
+  [ -z "$(git log -1 --format=%B | grep '^Quiz:')" ]
+  echo three >> src/search/a.py
+  git add -A
+  fails agent_commit 'Change search'
+  says 'DRIFT cordee/modules/search.md'
+  batch
+  echo two >> src/import/a.py
+  echo 'More intent.' >> cordee/modules/import.md
+  git add -A
+  fails agent_commit 'Change both'
+  says 'SIZE the batch changes code of 2 modules'
+}
+
+test_quiz_feedback_never_refuses_and_says_the_score() {
+  printf 'quiz: feedback\n' > cordee/config.yml
+  git add -A
+  git commit -qm 'Quiz for feedback only'
+  batch
+  fails agent_commit 'Change search'
+  says 'No quiz for this agent-assisted batch'
+  write_quiz src/search/a.py 'A B C'
+  answer A C C
+  succeeds agent_commit 'Change search'
+  says 'Question 2 is wrong. Hint: Because of B.'
+  git log -1 --format=%B | grep -qx 'Quiz: feedback 2/3, covers 1/1'
+  succeeds bash cordee/bin/cordee audit --range HEAD~1..HEAD
+  says '1 quizzed'
+}
+
+test_the_strictest_module_s_quiz_wins_over_the_repo_s() {
+  printf 'quiz: off\n' > cordee/config.yml
+  printf -- '---\ngoverns: [src/search/]\nquiz: feedback\n---\n# search\n' > cordee/modules/search.md
+  printf -- '---\ngoverns: [src/import/]\nquiz: gate\n---\n# import\n' > cordee/modules/import.md
+  git add -A
+  git commit -qm 'Gate import, feedback on search, no quiz elsewhere'
+  echo two > tools.py
+  git add -A
+  succeeds agent_commit 'Add tools'
+  batch
+  echo two >> src/import/a.py
+  echo 'More intent.' >> cordee/modules/import.md
+  git add -A
+  write_quiz src/search/a.py 'A'
+  answer B
+  fails git commit -q -m 'Change both' -m 'Agent-Assisted: yes' -m 'Large-Batch: a test'
+  says 'Question 1 is wrong: a hint is in QUIZ.md.'
+  git reset -q --hard
+  rm QUIZ.md
+  # A batch never lowers its own quiz.
+  printf -- '---\ngoverns: [src/import/]\nquiz: off\n---\n# import\n' > cordee/modules/import.md
+  git add -A
+  fails agent_commit 'Stop the quiz on import'
+  says 'No quiz for this agent-assisted batch'
+}
+
+test_a_quiz_other_than_off_feedback_or_gate_stops_the_commit() {
+  printf 'quiz: soft\n' > cordee/config.yml
+  git add -A
+  fails git commit -qm 'Soften the quiz'
+  says 'ERROR cordee/config.yml: quiz is soft. Write off, feedback or gate.'
+  git reset -q --hard
+  printf -- '---\ngoverns: [src/search/]\nquiz: maybe\n---\n# search\n' > cordee/modules/search.md
+  git add -A
+  fails git commit -qm 'Maybe a quiz on search'
+  says 'ERROR cordee/modules/search.md: quiz is maybe. Write off, feedback or gate.'
+}
+
 # Its commit was checked when first made; finishing it after a conflict asks for no new quiz.
 test_a_cherry_pick_asks_no_new_quiz() {
   git checkout -q -b side

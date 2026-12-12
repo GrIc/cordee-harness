@@ -127,11 +127,13 @@ harness.
   A "30" after hours counts as minutes.
   ```
 
-The commit fails until every answer is right. Under each wrong question, the hook writes a quoted block in
-`QUIZ.md`, once: the hint, a call to type *quiz feedback*, and optional boxes for the dev to say why (not understood,
-question unclear, the code does not do what they wanted). The boxes never change the grade. If the batch changed
-since the quiz was written, the hook only warns: ask for a new quiz when the changes touch what it asks. A human with
-a reason to skip the quiz writes `Bypass-Quiz: <reason>` in the message; the history keeps it.
+The commit fails until every answer is right. `quiz: feedback` in `cordee/config.yml` or a contract lets it go on with
+`Quiz: feedback 2/3`, and `quiz: off` asks no quiz; a batch takes the strictest of the modules it changes. Under each
+wrong question, the hook writes a quoted block in `QUIZ.md`, once: the hint, a call to type *quiz feedback*, and
+optional boxes for the dev to say why (not understood, question unclear, the code does not do what they wanted). The
+boxes never change the grade. If the batch changed since the quiz was written, the hook only warns: ask for a new quiz
+when the changes touch what it asks. A human with a reason to skip the quiz writes `Bypass-Quiz: <reason>` in the
+message; the history keeps it.
 
 The trailer says how much of the batch the quiz covers: `Quiz: 3/3, covers 5/7` counts the hunks of
 `git diff --cached -U0` outside Markdown, those git files and what `not-code` lists that a `See` range meets. A new

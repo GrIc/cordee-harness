@@ -23,7 +23,8 @@ The questions that make the human understand an agent batch before it is committ
 - A wrong answer writes its block once, in the dev's language when the key words it, and the boxes never change the
   grade: [test_a_wrong_answer_writes_a_hint_block_in_the_quiz](/test/quiz),
   [test_a_new_try_keeps_the_feedback_ticked](/test/quiz), [test_feedback_never_changes_the_grade](/test/quiz),
-  [test_the_block_speaks_the_key_s_language](/test/quiz).
+  [test_the_block_speaks_the_key_s_language](/test/quiz). At `quiz: feedback` the block is written and the commit goes
+  on, as [checks](checks.md) says: [test_quiz_feedback_never_refuses_and_says_the_score](/test/run).
 - Once the commit of a passed quiz exists, its flagged questions go to the journal, for all the clone's worktrees, and
   the quiz goes: [test_a_passed_quiz_journals_its_flagged_questions](/test/quiz),
   [test_worktrees_share_the_quiz_journal](/test/quiz). So a later commit-msg hook that fails keeps the quiz, a commit

@@ -8,14 +8,6 @@ plan, not at every nail: the map in `cordee/README.md` (gold), the contracts (si
 sensitive (bronze). Feedback mode is worth nothing while answers can be guessed, so the answer fix of the roadmap
 comes first.
 
-## A quiz setting with three levels (checks)
-
-- `quiz: off | feedback | gate` in `cordee/config.yml` and a contract's front matter, `gate` by default, as today.
-- `off`: no `QUIZ.md` is asked of an agent batch; drift and size still run.
-- `feedback`: the reviewer writes `QUIZ.md`; a wrong answer writes its hint and its boxes but never refuses the commit,
-  and the trailer says `Quiz: feedback 1/3`.
-- A module's `quiz` overrides the repo's, so a sensitive module can stay `gate` in a repo set to `off`.
-
 ## Impact sets the zoom (quiz)
 
 - Each question names its level: `code` (cites hunks), `contract` (cites a criterion), or `map` (cites the map).

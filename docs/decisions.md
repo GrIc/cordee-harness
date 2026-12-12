@@ -1111,3 +1111,17 @@ decision 10 on hashed answers. The hash keeps out a casual or automatic read, no
 to try take a script.
 _Rejected:_ an HMAC with a secret (where to keep it that the agent cannot read?); reading both formats (an old key would
 keep its letters in clear for as long as nobody resends it).
+
+## 109. The quiz is off, feedback or a gate, set by the repo or a module (2026-12-12)
+
+A team wants its agents to deliver with no quiz, then a quiz that only gives feedback, before a gate (change
+zoom-cursor). `quiz` in `cordee/config.yml` or a contract is `gate` by default, as before. At `feedback`, a wrong answer
+gets its block in `QUIZ.md` and its hint printed by the hook, since `QUIZ.md` goes once the commit is made, and the
+commit goes on with `Quiz: feedback 2/3`; a batch without `QUIZ.md` is still refused, the reviewer writes one. At `off`,
+the batch is judged as at risk none: no quiz asked, `next` says to hand off, CI does not count it among the batches
+without a quiz, and a quiz written anyway is graded. No trailer marks it: each check reads the setting in the tree. A
+batch takes the strictest setting of the modules it changes, in the parent and in the batch, so that it never lowers
+its own quiz, and the repo's for code in no module, as for risk. Another value stops every commit, like risk.
+_Rejected:_ the first module's setting, or a mean (a sensitive module would lose its gate in a batch that touches
+another); a `Quiz-Off` trailer (it restates the tree); keeping `QUIZ.md` after a feedback commit so that the dev can
+flag the wrong answers (the journal changes, in the quiz module: a batch of its own if wanted).
