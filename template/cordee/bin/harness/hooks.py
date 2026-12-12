@@ -57,6 +57,7 @@ def hook(message_file):
     else:
         quiz.grade(batch)
         trailer = f"Quiz: {batch.count}/{batch.count}"
+    trailer += f", {batch.levels}"
     covered, total, _ = batch.coverage
     if total:
         trailer += f", covers {covered}/{total}"

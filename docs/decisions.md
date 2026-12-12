@@ -1125,3 +1125,20 @@ its own quiz, and the repo's for code in no module, as for risk. Another value s
 _Rejected:_ the first module's setting, or a mean (a sensitive module would lose its gate in a batch that touches
 another); a `Quiz-Off` trailer (it restates the tree); keeping `QUIZ.md` after a feedback commit so that the dev can
 flag the wrong answers (the journal changes, in the quiz module: a batch of its own if wanted).
+
+## 110. Each quiz question names its level, and the batch's impact sets which levels it asks (2026-12-12)
+
+A quiz asked about the code whatever the batch touched, and its depth followed the line count (change zoom-cursor).
+Each `See` line now starts with `code`, `contract` or `map`, and `audit` and the hook check, without an LLM, that the
+question cites what its level names and that the quiz asks what the batch calls for: one `code` question on any
+sensitive or `risk: high` file of code it changes, a `contract` question when a contract's criteria change (its `- `
+lines past the front matter) or another module `depends` on one it changes, a `map` question when it adds a module, a
+`depends` link or a table row of `cordee/README.md`. Otherwise nothing is checked: the workflow tells the reviewer that
+one `contract` or `map` question is enough. A contract and the map may be cited unchanged, so that a question can ask
+the promise a batch keeps. The trailer counts the levels, a level at 0 left out: `Quiz: 3/3, code 1 contract 2,
+covers 2/7`, and `Quiz: feedback 1/3, code 3`. A sensitive Markdown file asks no `code` question: the kit's list holds
+the contracts and the workflow, and nearly every batch changes a contract.
+_Rejected:_ a `Level:` line of its own (the level says what the `See` line cites, so it sits on it); a `code` question
+per sensitive file (below high risk a quiz has at most three questions, and at high risk every hunk is cited already);
+requiring a `contract` or `map` question on every other batch (a reviewer may still ask about the code there); a `code`
+question on sensitive Markdown; reading `depends` written one entry per line (every contract writes it in brackets).

@@ -46,7 +46,8 @@ batch() {
 
 # The reviewer's side: QUIZ.md citing file $1, and the key with answers $2 (like "A B C"), one question each.
 write_quiz() {
-  local fingerprint a i=0
+  local fingerprint a i=0 level=code
+  case $1 in cordee/modules/*) level=contract ;; esac
   fingerprint=$(bash cordee/bin/cordee fingerprint | sed -n 's/^fingerprint: //p')
   {
     echo "$fingerprint"
@@ -56,7 +57,7 @@ write_quiz() {
     echo '# Quiz for this batch'
     for a in $2; do
       i=$((i + 1))
-      printf '\n## %s. Question %s?\n\nSee %s:2\n\n- [ ] one\n- [ ] two\n- [ ] three\n' "$i" "$i" "$1"
+      printf '\n## %s. Question %s?\n\nSee %s %s:2\n\n- [ ] one\n- [ ] two\n- [ ] three\n' "$i" "$i" "$level" "$1"
     done
   } > QUIZ.md
 }

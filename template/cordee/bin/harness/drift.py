@@ -8,8 +8,8 @@ from harness.git import commit_or, empty_tree, git, lines
 
 def drift(batch, base, tree, message):
     """Notes in batch the modules whose code or contract changed from base to tree (hit), the risk of each (risks),
-    the contracts whose code changed (coded), the changed paths they govern (governed), and how many changed code that
-    no Spec-Unchanged spares (touched)."""
+    the contracts whose code changed (coded), the changed paths they govern (governed, and by module in owned), and how
+    many changed code that no Spec-Unchanged spares (touched)."""
     # The rule that spares a module below: one name, then a reason on its line.
     for name, reason in re.findall(r"^Spec-Unchanged\(([^)\n]*)\):(.*)", message, re.M):
         if re.search(r"\s", name):
@@ -32,6 +32,7 @@ def drift(batch, base, tree, message):
                 batch.findings += "\n".join(broken) + "\n      Fix the link, or the name of the test it points to.\n"
             governed = [file for file in batch.changed if contract in owners.get(file, ())]
             batch.governed.update(governed)
+            batch.owned[name] = governed
             path = next(iter(governed), None)
         if path:
             batch.coded.append(contract)

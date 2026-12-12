@@ -52,8 +52,15 @@ The questions that make the human understand an agent batch before it is committ
   `learn --audit` judges where the right boxes are, even the same at every question:
   [test_audit_checks_the_quiz_before_the_human](/test/quiz),
   [test_a_learn_quiz_cites_the_module_at_its_commit](/test/quiz).
-- The trailer says how many hunks of code the quiz cites, outside what `not-code` lists:
-  [test_the_trailer_says_how_much_the_quiz_covers](/test/quiz). Code that `.gitattributes` marks binary has its hunks
+- Each question names its level, `code`, `contract` or `map`, and cites what it names. What the batch changes, never
+  its size, sets the levels its quiz must ask, as the workflow says: one `code` question for sensitive or high risk
+  code, a `contract` one for changed criteria or a module others depend on, a `map` one for a new module, `depends`
+  link or row of the map: [test_a_question_names_its_level_and_cites_what_it_names](/test/quiz),
+  [test_sensitive_code_asks_a_code_question](/test/quiz), [test_impact_sets_the_levels_the_quiz_asks](/test/quiz),
+  [test_a_high_risk_quiz_covers_every_hunk](/test/quiz).
+- The trailer counts the questions of each level, and says how many hunks of code the quiz cites, outside what
+  `not-code` lists: [test_the_trailer_says_how_much_the_quiz_covers](/test/quiz),
+  [test_impact_sets_the_levels_the_quiz_asks](/test/quiz). Code that `.gitattributes` marks binary has its hunks
   too: [test_the_quiz_covers_code_marked_binary](/test/quiz).
 - To learn a module no batch changes, `cordee learn <module>` starts a quiz in `LEARN.md` and its own key, beside a
   batch's quiz, and `cordee learn --grade` grades it without a commit, with the same hints and boxes. Once it passes,

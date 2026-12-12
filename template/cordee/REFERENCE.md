@@ -110,7 +110,12 @@ findings, and writes `QUIZ.md` at the repo root plus the answer key, sent to `ba
 it at the path printed by `bash cordee/bin/cordee fingerprint`.
 
 - Each question asks the human to predict behavior or intent from the lines cited on its `See` line (`file:line` or
-  `file:line-line`, up to three places separated by `, `), without chasing a change across other files:
+  `file:line-line`, up to three places separated by `, `), without chasing a change across other files. The line
+  starts with its level: `code` cites a changed file other than a contract or the map, `contract` a contract, `map`
+  `cordee/README.md`, `cordee/architecture.md` or a contract, changed or not (`See contract cordee/modules/search.md:9`).
+  `audit` and the hook refuse a quiz without a `code` question on a sensitive or `risk: high` file of code when the
+  batch changes one, without a `contract` question when it changes a contract's criteria or a module another depends
+  on, and without a `map` question when it adds a module, a `depends` link or a row of the map:
   - code changes: what a function returns for a given input, which line enforces a rule, what breaks if a line is
     removed, or why an approach was chosen;
   - contract or `product.md` changes: what promise changes;
@@ -121,7 +126,8 @@ it at the path printed by `bash cordee/bin/cordee fingerprint`.
   in bash for three), so the same box at every question is normal. Everything the human reads is written in their
   language.
 - On commit, the `commit-msg` hook grades `QUIZ.md` offline against the key and appends `Quiz: <n>/<n>, covers <c>/<t>`
-  to the commit message, where `<c>/<t>` is the number of changed code hunks in `git diff --cached -U0` whose line
+  to the commit message, with how many questions each level has (`Quiz: 3/3, code 1 contract 1 map 1, covers 2/7`),
+  where `<c>/<t>` is the number of changed code hunks in `git diff --cached -U0` whose line
   range overlaps a `See` range.
 - Once the commit succeeds, `post-commit` (`bash cordee/bin/cordee committed`) records any question the developer
   flagged or commented into `$(git rev-parse --git-common-dir)/cordee/quiz-journal` (local to the machine, shared
@@ -136,7 +142,7 @@ it at the path printed by `bash cordee/bin/cordee fingerprint`.
 | `Spec-Unchanged(<module>): <reason>` | Agent or human | Spares `<module>` from the contract drift check and from the single-module limit (its changed lines still count toward `batch-lines`). |
 | `Large-Batch: <reason>` | Human | Lifts both size limits (`batch-lines` and the single-module limit) while printing a `NOTE`. |
 | `Bypass-Quiz: <reason>` | Human (never the agent) | Skips the quiz even at `risk: high`; drift and size checks still apply. |
-| `Quiz: 3/3, covers 5/7` | `commit-msg` hook | Records the passed quiz and its hunk coverage. |
+| `Quiz: 3/3, code 1 contract 2, covers 5/7` | `commit-msg` hook | Records the passed quiz, its levels and its hunk coverage. |
 
 ## 7. Optional module: Cockpit and Token Ledger (`tokens: true`)
 

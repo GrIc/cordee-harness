@@ -8,6 +8,10 @@ from types import SimpleNamespace
 from harness.git import commit_or, git, lines
 
 QUIZ = "QUIZ.md"
+# How close to the code a question asks, the first word of its See line, and what it cites.
+LEVELS = {"code": "a file of the batch other than a contract or the map", "contract": "a contract",
+          "map": "cordee/README.md, cordee/architecture.md or a contract"}
+MAPS = ("cordee/README.md", "cordee/architecture.md")
 
 # The block's words when the key does not give them in the dev's language.
 WORDS = ["Wrong.", "Hint:", "Type *quiz feedback* to your agent to talk it through.",
@@ -40,7 +44,7 @@ def answers(found, quiz, key, again):
 
 def form(batch):
     """The reviewer's part: QUIZ.md and its key fit the staged batch. Notes in batch its questions and its
-    coverage. Needs batch.changed and batch.level, set by the checks."""
+    coverage. Needs batch.changed, batch.level, batch.citable and batch.asks, set by the checks."""
     key = key_path()
     if not os.path.isfile(key):
         sys.exit("QUIZ.md has no key: the reviewer sends it to bash cordee/bin/cordee key (see cordee/WORKFLOW.md).")
@@ -53,7 +57,9 @@ def form(batch):
         sys.exit('QUIZ.md needs 3 questions or more, each under a "## " heading.')
     if batch.level != "high" and not 1 <= batch.count <= 3:
         sys.exit('QUIZ.md needs 1 to 3 questions, each under a "## " heading.')
-    cites = shape(batch.questions, lambda file, first, last: file in batch.changed, "of this batch")
+    cites = shape(batch.questions, lambda file, first, last: file in batch.changed or file in batch.citable,
+                  "of this batch, a contract or the map")
+    levels(batch)
     batch.coverage = cover(cites, batch.not_code, batch.hidden)
 
 
@@ -62,6 +68,7 @@ def shape(found, fits, where):
     first and last line, may be cited; where says which may. Returns the places cited."""
     cites = []
     for question in found:
+        question.cites = []
         places = [place.strip() for place in question.see.split(", ")]
         too_many = sum(1 for place in places if place) > 3
         for place in places:
@@ -70,17 +77,46 @@ def shape(found, fits, where):
             cite = (file, int(first), int(last or first)) if re.fullmatch(r"[0-9]+(-[0-9]+)?", span) else None
             if too_many or not cite or not fits(*cite):
                 sys.exit(f"Question {question.number} needs a See line citing one to three places {where}, as"
-                         " 'See a.py:4, b.py:10-12'.")
+                         " 'See code a.py:4, b.py:10-12'.")
             if cite[1] > cite[2]:
                 sys.exit(f"Question {question.number} cites {place}, a range that ends before it starts: write the"
                          " lines it means, the first one first.")
             cites.append(cite)
+            question.cites.append(cite)
         if not 2 <= question.boxes <= 4:
             sys.exit(f"Question {question.number} needs 2 to 4 boxes.")
         if question.right == "-":
             sys.exit(f"Question {question.number} has no right box in the key: line {question.number + 1} starts with"
                      " its letter, A for the first box.")
     return cites
+
+
+def levels(batch):
+    """Each question cites what its level names, and the quiz asks the levels batch.asks calls for. Notes in batch how
+    many questions each level has."""
+    for question in batch.questions:
+        if question.level not in LEVELS:
+            sys.exit(f"Question {question.number} needs its level first on its See line, code, contract or map, as"
+                     " 'See code a.py:4' (see cordee/WORKFLOW.md).")
+        if not any(fits_level(question.level, file, batch.changed) for file, _, _ in question.cites):
+            sys.exit(f"Question {question.number} is a {question.level} question: its See line cites"
+                     f" {LEVELS[question.level]}.")
+    code = batch.asks["code"]
+    if code and not any(question.level == "code" and any(file in code for file, _, _ in question.cites)
+                        for question in batch.questions):
+        sys.exit(f"QUIZ.md needs a code question citing {' or '.join(code)}, sensitive or high risk code.")
+    for level in ("contract", "map"):
+        if batch.asks[level] and not any(question.level == level for question in batch.questions):
+            sys.exit(f"QUIZ.md needs a {level} question: {batch.asks[level]}.")
+    counts = {level: sum(question.level == level for question in batch.questions) for level in LEVELS}
+    batch.levels = " ".join(f"{level} {count}" for level, count in counts.items() if count)
+
+
+def fits_level(level, file, changed):
+    contract = file.startswith("cordee/modules/") and file.endswith(".md")
+    if level == "code":
+        return file in changed and not contract and file not in MAPS
+    return contract or (level == "map" and file in MAPS)
 
 
 def key_path():
@@ -134,16 +170,21 @@ def sealed(rows):
 
 
 def questions(quiz, key_file):
-    """Each question of a quiz: its number, boxes, ticked boxes, the ticked box's seal, what its See cites, the key's
-    seal for it (- when it seals none of the boxes) and the key's hint. The one reader of the key's answers."""
+    """Each question of a quiz: its number, level (None without one), boxes, ticked boxes, the ticked box's seal, what
+    its See cites, the key's seal for it (- when it seals none of the boxes) and the key's hint. The one reader of the
+    key's answers."""
     key = read_lines(key_file)
     batch = key[0] if key else ""
     found = []
     for line in read_lines(quiz):
         if line.startswith("## "):
-            found.append(SimpleNamespace(number=len(found) + 1, boxes=0, ticks=0, pick="-", see="-"))
+            found.append(SimpleNamespace(number=len(found) + 1, boxes=0, ticks=0, pick="-", see="-", level=None))
         elif found and line.startswith("See "):
-            found[-1].see = line[4:].strip() or "-"
+            see = line[4:].strip()
+            level, _, places = see.partition(" ")
+            if level in LEVELS:
+                found[-1].level, see = level, places.strip()
+            found[-1].see = see or "-"
         elif found and re.match(r"- \[[ xX]\]", line):
             found[-1].boxes += 1
             if re.match(r"- \[[xX]\]", line):

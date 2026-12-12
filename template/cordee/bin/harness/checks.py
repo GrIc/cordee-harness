@@ -5,8 +5,8 @@ import sys
 from types import SimpleNamespace
 
 from harness import quiz
-from harness.contracts import (config, contracts, governs, highest, in_tree, listed, matches, own_setting, risk,
-                                sensitive)
+from harness.contracts import (config, contracts, governs, highest, in_tree, listed, matches, module, own_setting,
+                                risk, sensitive, show)
 from harness.drift import drift
 from harness.git import AGENT_EMAILS, commit_or, empty_tree, exists, git, is_agent, lines, try_git
 from harness.journal import committed
@@ -106,11 +106,12 @@ def check(base, tree, message):
     """Checks the change from base to tree (commits or trees) under a commit message. Returns the batch: its changed
     files, hit, high, level (none, normal or high, none when the quiz is off), quiz (off, feedback or gate), errors
     (fatal for everyone), findings (fatal for agents only), notes, the addresses that mark an agent (emails), what counts
-    as no code (not_code) and the code git shows as binary (hidden)."""
+    as no code (not_code), the code git shows as binary (hidden), what a See line may cite besides the batch (citable)
+    and the levels its quiz asks (asks)."""
     # The base's addresses too, so that the batch removing one is still judged as an agent's.
     emails = listed(tree, "agent-emails", AGENT_EMAILS, True) + listed(base, "agent-emails", AGENT_EMAILS, False)
     batch = SimpleNamespace(changed=lines(git("diff", "--name-only", "--no-renames", base, tree)), errors="",
-                            findings="", notes="", hit=[], risks={}, coded=[], governed=set(), touched=0,
+                            findings="", notes="", hit=[], risks={}, coded=[], governed=set(), owned={}, touched=0,
                             emails=emails, not_code=not_code(base, tree), hidden=[])
     drift(batch, base, tree, message)
     size(batch, base, tree, message)
@@ -135,7 +136,55 @@ def check(base, tree, message):
     if batch.quiz == "off":
         batch.level = "none"
     batch.high = [name for name in batch.hit if batch.risks[name] == "high"] if batch.level == "high" else []
+    batch.citable = set(contracts(tree) + [path for path in quiz.MAPS if in_tree(tree, path)])
+    risky = flagged + [path for name in batch.high for path in batch.owned.get(name, [])]
+    batch.asks = {"code": [path for path in dict.fromkeys(risky) if not batch.not_code(path)],
+                  "contract": contract_asked(batch, base, tree), "map": map_asked(base, tree)}
     return batch
+
+
+def contract_asked(batch, base, tree):
+    """Why the batch's quiz asks a contract question, None when it need not: a contract whose criteria change, or a
+    module another depends on."""
+    for path in dict.fromkeys(contracts(tree) + contracts(base)):
+        if path in batch.changed and criteria(f"{tree}:{path}") != criteria(f"{base}:{path}"):
+            return f"{path} changes its criteria"
+    for path in contracts(tree):
+        used = [name for name in depends(f"{tree}:{path}") if name in batch.hit]
+        if used:
+            return f"{module(path)} depends on {used[0]}"
+    return None
+
+
+def map_asked(base, tree):
+    """Why the batch's quiz asks a map question, None when it need not: a module, a depends link or a row of the map
+    that the batch adds."""
+    for path in contracts(tree):
+        if path not in contracts(base):
+            return f"the batch adds {path}"
+        added = set(depends(f"{tree}:{path}")) - set(depends(f"{base}:{path}"))
+        if added:
+            return f"{module(path)} depends on {sorted(added)[0]} now"
+    if map_rows(tree) - map_rows(base):
+        return f"the batch adds a row to {quiz.MAPS[0]}"
+    return None
+
+
+def criteria(revision):
+    """A contract's criteria: the lines past its front matter that start a list item or continue one."""
+    body = re.split(r"^---[^\S\n]*$", (show(revision) or "").replace("\r", ""), maxsplit=2, flags=re.M)[-1]
+    return [line for line in body.split("\n") if re.match(r"- |\s+\S", line)]
+
+
+def depends(revision):
+    """The modules a contract builds on, as its depends line lists them."""
+    return re.sub(r"[][,]", " ", own_setting(revision, "depends") or "").split()
+
+
+def map_rows(tree):
+    """The table rows of the map, without their separator lines."""
+    return {line for line in lines(show(f"{tree}:{quiz.MAPS[0]}") or "")
+            if line.startswith("|") and not re.fullmatch(r"[|:\s-]+", line)}
 
 
 def quiz_level(tree, contract, checked):

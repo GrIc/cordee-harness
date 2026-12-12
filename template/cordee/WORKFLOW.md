@@ -94,8 +94,14 @@ harness.
   this line goes, why this option over that one); the promise for a contract or `product.md`; the structure for
   `depends`, `governs` or `architecture.md`; what a test pins and what it misses for tests alone; the rejected option
   for a decision. A question is answered by reading the lines its `See` cites, never by following a change of the code
-  through other files. Each question has a `See`
-  line citing one to three places of the batch, `file:line` or `file:line-line`, separated by `, `, and 2 to 4 boxes.
+  through other files. Each question has a `See` line that starts with its level and cites one to three places,
+  `file:line` or `file:line-line`, separated by `, `, and 2 to 4 boxes. `code` cites a changed file other than a
+  contract or the map; `contract` a contract's criteria; `map` the map (`cordee/README.md`, `architecture.md`) or a
+  contract's `depends`; a contract or the map may be cited unchanged. The batch's impact sets the levels, never its
+  size: a sensitive or `risk: high` file of code asks a `code` question citing it (one for several), a contract whose
+  criteria change or a module another `depends` on a `contract` question, a new module, `depends` link or row of the
+  map a `map` question; otherwise one `contract` or `map` question is enough. `audit` and the hook refuse a quiz that
+  misses one.
   The place of the right box is drawn at random for each question, independently of the others (an agent does not
   draw at random in its head: `echo $((RANDOM % 3))` in bash does for three boxes). The same box twice, or at every
   question, is normal. Everything the human reads is in their language: the title and the line under it,
@@ -108,7 +114,7 @@ harness.
 
   ## 1. What does parse_duration return for "2 hours 30"?
 
-  See src/durations.py:14
+  See code src/durations.py:14
 
   - [ ] 150 minutes
   - [ ] 2 hours
@@ -135,10 +141,11 @@ boxes never change the grade. If the batch changed since the quiz was written, t
 when the changes touch what it asks. A human with a reason to skip the quiz writes `Bypass-Quiz: <reason>` in the
 message; the history keeps it.
 
-The trailer says how much of the batch the quiz covers: `Quiz: 3/3, covers 5/7` counts the hunks of
+The trailer counts the questions of each level and says how much of the batch the quiz covers:
+`Quiz: 3/3, code 1 contract 1 map 1, covers 5/7` counts the hunks of
 `git diff --cached -U0` outside Markdown, those git files and what `not-code` lists that a `See` range meets. A new
 file is one hunk; a hunk that only deletes is met at the line before it or the one after, so a deleted file at its
-line 1. Without a hunk of code, the trailer is `Quiz: 3/3`. It is a fact about the code, never about the dev.
+line 1. Without a hunk of code, the trailer is `Quiz: 3/3, contract 3`. It is a fact about the code, never about the dev.
 
 Once the commit of a passed quiz exists, each question the dev flagged or commented goes to
 `$(git rev-parse --git-common-dir)/cordee/quiz-journal`, on this machine only and shared by the clone's worktrees: one
@@ -199,7 +206,7 @@ keeps its text.
 | `Spec-Unchanged(<module>): <reason>` | the author | spares that module from the drift check and the one-module limit |
 | `Large-Batch: <reason>` | the human | lifts the size limits (`batch-lines` in `cordee/config.yml`, one module) |
 | `Bypass-Quiz: <reason>` | the human, never the agent | the hook asks no quiz; drift and size still apply |
-| `Quiz: 3/3, covers 5/7` | the hook | records the passed quiz, its questions and the hunks of code they cite |
+| `Quiz: 3/3, code 1 contract 2, covers 5/7` | the hook | records the passed quiz, its questions, their levels and the hunks of code they cite |
 
 A co-author address listed under `agent-emails` (see Contracts) counts as `Agent-Assisted: yes`, and so does a batch
 whose quiz key holds its fingerprint: the hook then adds the trailer. Any other commit is the human's own. The

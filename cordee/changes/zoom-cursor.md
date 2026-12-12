@@ -8,15 +8,6 @@ plan, not at every nail: the map in `cordee/README.md` (gold), the contracts (si
 sensitive (bronze). Feedback mode is worth nothing while answers can be guessed, so the answer fix of the roadmap
 comes first.
 
-## Impact sets the zoom (quiz)
-
-- Each question names its level: `code` (cites hunks), `contract` (cites a criterion), or `map` (cites the map).
-- A batch touching a `sensitive` file or a `risk: high` module asks at least one `code` question on that file.
-- A batch changing a contract's criteria, or a module that another module `depends` on, asks a `contract` question.
-- A batch that adds a module, a `depends` link or a row of the map asks a `map` question.
-- Otherwise one `contract` or `map` question is enough, whatever the line count.
-- The trailer counts the levels: `Quiz: 3/3, code 1 contract 1 map 1, covers 2/7`.
-
 ## Size warns, impact gates (checks)
 
 - Over `batch-lines`, an agent batch gets a note, not a refusal, unless it touches a `sensitive` file or a

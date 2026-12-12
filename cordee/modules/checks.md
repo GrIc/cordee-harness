@@ -33,8 +33,9 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   changes or deletes a file a `sensitive` list of the parent or of the batch matches is judged at `normal` at least:
   [test_a_sensitive_file_always_asks_a_quiz](/test/run).
 - `quiz` in `cordee/config.yml` or a contract is `gate` by default, as above. At `feedback` a wrong answer never refuses
-  the commit: the hook writes its block, prints its hint and writes `Quiz: feedback 2/3`. At `off` an agent batch asks
-  no quiz and gets no trailer, and `cordee next` says to hand off; drift and size still apply:
+  the commit: the hook writes its block, prints its hint and writes `Quiz: feedback 2/3, code 3`, with the levels as
+  [quiz](quiz.md) counts them. At `off` an agent batch asks no quiz and gets no trailer, and `cordee next` says to
+  hand off; drift and size still apply:
   [test_quiz_feedback_never_refuses_and_says_the_score](/test/run),
   [test_quiz_off_asks_no_quiz_and_still_checks_drift_and_size](/test/run). A batch takes the strictest, in the order
   `off`, `feedback`, `gate`, of the modules it changes, in the parent or in the batch, and the repo's for code in none;
