@@ -1112,19 +1112,7 @@ to try take a script.
 _Rejected:_ an HMAC with a secret (where to keep it that the agent cannot read?); reading both formats (an old key would
 keep its letters in clear for as long as nobody resends it).
 
-## 109. The quiz is off, feedback or a gate, set by the repo or a module (2026-12-12)
-
-A team wants its agents to deliver with no quiz, then a quiz that only gives feedback, before a gate (change
-zoom-cursor). `quiz` in `cordee/config.yml` or a contract is `gate` by default, as before. At `feedback`, a wrong answer
-gets its block in `QUIZ.md` and its hint printed by the hook, since `QUIZ.md` goes once the commit is made, and the
-commit goes on with `Quiz: feedback 2/3`; a batch without `QUIZ.md` is still refused, the reviewer writes one. At `off`,
-the batch is judged as at risk none: no quiz asked, `next` says to hand off, CI does not count it among the batches
-without a quiz, and a quiz written anyway is graded. No trailer marks it: each check reads the setting in the tree. A
-batch takes the strictest setting of the modules it changes, in the parent and in the batch, so that it never lowers
-its own quiz, and the repo's for code in no module, as for risk. Another value stops every commit, like risk.
-_Rejected:_ the first module's setting, or a mean (a sensitive module would lose its gate in a batch that touches
-another); a `Quiz-Off` trailer (it restates the tree); keeping `QUIZ.md` after a feedback commit so that the dev can
-flag the wrong answers (the journal changes, in the quiz module: a batch of its own if wanted).
+## 109. Superseded by 116.
 
 ## 110. Each quiz question names its level, and the batch's impact sets which levels it asks (2026-12-12)
 
@@ -1194,3 +1182,28 @@ Tools that do not say (Codex and the other readers) keep naming from the whole w
 _Rejected:_ the settings files (`.claude/settings.local.json` is Claude Code's, the kit would read a tool's private
 format a second time); a delay before a cut server drops out (the dev reads a hint already applied); falling back to
 the previous log when the latest has no delta (it brings the stale hint back after a cut of every server).
+
+## 116. Supervision modes (manual, supervised, auto) replace commit-level quiz feedback (2026-12-12)
+
+Supersedes decision 109 (`quiz: off | feedback | gate` stays in the code only until
+`cordee/changes/supervision-modes.md` ships) while keeping the zoom levels (decision 110), impact-gated size (decision
+111), `cordee map` (decision 112), and check-before-prose routing (decision 113). A non-blocking per-commit quiz that
+deletes `QUIZ.md` on commit neither unlocks multi-batch feature execution nor turns human corrections into checks.
+Cordee moves to `mode: manual | supervised | auto`: `manual` keeps the per-commit quiz; `supervised` lets an agent
+chain a feature's planned batches on a feature branch or worktree (hooks still enforce drift, size, tests, and refuse
+agent commits on the default branch, while `git push` stays denied to agents), finishes the whole loop without pausing
+mid-feature, and runs one consolidated high-level quiz over `base..HEAD` focused on structural and functional
+understanding (Gold/Silver) plus targeted `code` (Bronze) questions scaled by risk for any sensitive, `risk: high`, or
+`manual` module touched; `auto` relies on accumulated checks once questions per feature converge toward zero. A module
+never weakens the repo's mode (`auto < supervised < manual`): touching a `supervised` or `manual` module in an `auto`
+repo raises the feature to `supervised`, and inside a `supervised` loop a `manual` module raises end-of-feature quiz
+depth to Bronze `code` rather than pausing mid-feature. Locally, `pre-push` guards before unquizzed `supervised` work
+leaves the machine (covering both local merge to `main` plus push and feature-branch push for a PR/MR), and CI audits
+the PR/MR range. Every human correction on a quiz routes immediately before closing the batch or feature into a `check`
+(test or lint rule), a `note` (contract or ADR), or `drop`. Delivery follows three ordered changes: project piloting,
+supervision modes, then correction routing and convergence.
+_Rejected:_ keeping commit-level `quiz: feedback` (ambiguous next to `gate` and discards feedback on commit); pausing a
+`supervised` loop mid-feature on every critical module instead of zooming the end-of-feature quiz (breaks asynchronous
+feature flow); logging low-level per-batch micro-decisions instead of reviewing high-level structural and functional
+impact; hooking only forge-side PR/MR merges (git has no universal client hook for remote merges, whereas `pre-push`
+covers both local merge plus push and PR branch pushes).

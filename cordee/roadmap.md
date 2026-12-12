@@ -7,16 +7,15 @@
 
 ## Next
 
-- [Zoom cursor: quiz depth follows impact](changes/zoom-cursor.md), after the answer fix above.
+1. [Project piloting: module status, issue triage and chained feature plans](changes/project-piloting.md).
+2. [Supervision modes: manual, supervised and auto](changes/supervision-modes.md).
+3. [Correction routing and convergence toward auto](changes/correction-routing.md).
 
 ## Then
 
-- A step back: the agent reads the issues, the changes and the map, and proposes this roadmap as now, next and later,
-  each item saying what a user can do once it ships and what it waits on. The human asks for it, or `cordee brief`
-  suggests it when issues pile up with no change to carry them.
-- A spoken review: a small optional add-on, outside the kit, that hands a batch's decisions and `QUIZ.md` to a voice
-  client and writes the answers back, so the dev talks a batch through instead of ticking boxes. The core stays
-  standard library, with no daemon.
+- A spoken review: a small optional add-on, outside the kit, that hands a feature's structural changes and `QUIZ.md` to
+  a voice client and writes the answers back, so the dev talks a feature through instead of ticking boxes. The core
+  stays standard library, with no daemon.
 - Shared lessons: a check that several repos adopt from their quiz feedback becomes a pinned component each repo
   pulls through mise.
 - Measure the harness: the same tasks with and without Cordee, to keep only what changes the result.
