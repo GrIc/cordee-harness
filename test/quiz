@@ -101,7 +101,6 @@ test_below_high_risk_a_quiz_asks_one_to_three_questions() {
   says 'QUIZ.md needs 1 to 3 questions'
   write_quiz src/search/a.py 'B'
   succeeds bash cordee/bin/cordee audit
-  lacks 'vary it'
   answer B
   succeeds agent_commit 'Change search'
   git log -1 --format=%B | grep -qx 'Quiz: 1/1, covers 1/1'
@@ -305,9 +304,10 @@ test_a_learn_quiz_cites_the_module_at_its_commit() {
   git add -A
   git commit -qm 'Test search'
   echo '[test_search](/test/run)' >> cordee/modules/search.md
-  write_learn test/run:2 'A'
+  write_learn test/run:2 'A A'
   succeeds bash cordee/bin/cordee learn --audit
   says 'OK: LEARN.md and its key fit search.'
+  lacks 'NOTE LEARN.md'
   sed 's/^See .*/See src\/search\/a.py:2/' LEARN.md > QUIZ.tmp && mv QUIZ.tmp LEARN.md
   fails bash cordee/bin/cordee learn --audit
   says 'Question 1 needs a See line citing one to three places in the files search governs or the tests its contract'
@@ -544,7 +544,7 @@ test_audit_checks_the_quiz_before_the_human() {
   says 'Question 3 has no right box in the key'
   write_quiz src/search/a.py 'B B B'
   succeeds bash cordee/bin/cordee audit
-  says 'NOTE QUIZ.md: the right answer is box B every time, vary it.'
+  lacks 'NOTE QUIZ.md'
   rm "$(git rev-parse --git-path cordee/quiz-key)"
   fails bash cordee/bin/cordee audit
   says 'QUIZ.md has no key'

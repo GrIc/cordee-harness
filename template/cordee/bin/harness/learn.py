@@ -24,9 +24,6 @@ def start(module):
 def audit():
     """The reviewer's part, so that a malformed quiz never reaches the dev."""
     module, found = form()
-    ranks = "".join(question.right for question in found)
-    if len(ranks) > 1 and ranks == ranks[0] * len(ranks):
-        print(f"NOTE {LEARN}: the right answer is box {ranks[0]} every time, vary it.", file=sys.stderr)
     print(f"OK: {LEARN} and its key fit {module}.")
 
 

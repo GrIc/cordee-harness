@@ -1087,3 +1087,14 @@ window; here it only skips the logs that can hold none, which does not go agains
 _Rejected:_ the skip in `logs()` for every caller, as Codex has it (`calls()` would skip the old logs too, and a server
 called only before the window would turn "never called" in `hints`); a cache of mtimes or offsets between two
 commits (a state to keep, for a gain the skip already gives).
+
+## 107. The place of the right box is drawn at random, and nothing checks it (2026-12-12)
+
+`audit` and `learn --audit` noted "the right answer is box B every time, vary it", and the workflow asked the reviewer
+to change the box from one question to the next. Reviewers then avoided repeating a letter, and two answers gave the
+third by elimination (issue random-quiz-answers). The note goes, and so does `batch.ranks`, which only it read. The
+reviewer now draws each right box at random, independently of the other questions, with `echo $((RANDOM % 3))` for three
+boxes (an agent does not draw at random in its head): `A A A` is a quiz like any other.
+_Rejected:_ warning on other patterns (all different, the run A B C): a pattern forbidden makes another one to avoid,
+and on three questions a draw has no pattern to check; a command that shuffles the boxes of `QUIZ.md` and rewrites the
+key (it would touch the key, which the first issue of the roadmap changes, and a draw by the reviewer is enough).

@@ -39,8 +39,8 @@ def answers(found, quiz, key, again):
 
 
 def form(batch):
-    """The reviewer's part: QUIZ.md and its key fit the staged batch. Notes in batch its questions, the right letters in
-    order (ranks) and its coverage. Needs batch.changed and batch.level, set by the checks."""
+    """The reviewer's part: QUIZ.md and its key fit the staged batch. Notes in batch its questions and its
+    coverage. Needs batch.changed and batch.level, set by the checks."""
     key = key_path()
     if not os.path.isfile(key):
         sys.exit("QUIZ.md has no key: the reviewer sends it to bash cordee/bin/cordee key (see cordee/WORKFLOW.md).")
@@ -54,7 +54,6 @@ def form(batch):
     if batch.level != "high" and not 1 <= batch.count <= 3:
         sys.exit('QUIZ.md needs 1 to 3 questions, each under a "## " heading.')
     cites = shape(batch.questions, lambda file, first, last: file in batch.changed, "of this batch")
-    batch.ranks = "".join(question.right for question in batch.questions)
     batch.coverage = cover(cites, batch.not_code, batch.hidden)
 
 

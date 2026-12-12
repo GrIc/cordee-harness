@@ -6,7 +6,7 @@ a batch touches the system, not its line count: close to the code on a sensitive
 personal data), at the level of behavior and architecture everywhere else. Understanding coverage aims at the floor
 plan, not at every nail: the map in `cordee/README.md` (gold), the contracts (silver), the code only where it is
 sensitive (bronze). Feedback mode is worth nothing while answers can be guessed, so
-[hashed-quiz-key](../issues/hashed-quiz-key.md) and [random-quiz-answers](../issues/random-quiz-answers.md) come first.
+[hashed-quiz-key](../issues/hashed-quiz-key.md) comes first.
 
 ## A quiz setting with three levels (checks)
 

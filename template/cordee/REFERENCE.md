@@ -116,8 +116,9 @@ it at the path printed by `bash cordee/bin/cordee fingerprint`.
   - `depends`, `governs`, or `architecture.md` changes: how the structure changes;
   - test-only batches: what a test pins and what it misses;
   - `decisions.md`: what option was rejected and why.
-- Each question has 2 to 4 `- [ ]` options, with the right box varied across questions. Everything the human reads is
-  written in their language.
+- Each question has 2 to 4 `- [ ]` options, the right one drawn at random for each question (`echo $((RANDOM % 3))`
+  in bash for three), so the same box at every question is normal. Everything the human reads is written in their
+  language.
 - On commit, the `commit-msg` hook grades `QUIZ.md` offline against the key and appends `Quiz: <n>/<n>, covers <c>/<t>`
   to the commit message, where `<c>/<t>` is the number of changed code hunks in `git diff --cached -U0` whose line
   range overlaps a `See` range.

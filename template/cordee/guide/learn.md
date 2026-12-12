@@ -12,8 +12,9 @@ lives in `LEARN.md` and its own key, so a batch's `QUIZ.md` can wait beside it.
 3. Spawn a fresh reviewer, as in step 6 of COMPILE, in the dev's language. It reads the contract, the code and its
    tests, and writes `LEARN.md` in the form of a batch's quiz: one to three questions on what the module does and why,
    the promise of its contract, the options its decisions rejected. Each `See` line cites the files the module governs
-   or the tests its contract links. It sends the key, the fingerprint line then one line per question as for a batch,
-   to `bash cordee/bin/cordee learn --key` on its standard input, and runs `bash cordee/bin/cordee learn --audit`
+   or the tests its contract links. The place of each right box is drawn at random, as in the workflow's Quiz section.
+   It sends the key, the fingerprint line then one line per question as for a batch, to
+   `bash cordee/bin/cordee learn --key` on its standard input, and runs `bash cordee/bin/cordee learn --audit`
    until it passes. It reports how many questions it wrote and what the audit printed, never a right box.
 4. The dev ticks the boxes and runs `bash cordee/bin/cordee learn --grade`. A wrong answer gets its hint and the boxes
    to say why, as in a batch's quiz; when the dev types *quiz feedback*, read `LEARN.md` as the block in `AGENTS.md`

@@ -95,8 +95,10 @@ harness.
   `depends`, `governs` or `architecture.md`; what a test pins and what it misses for tests alone; the rejected option
   for a decision. A question is answered by reading the lines its `See` cites, never by following a change of the code
   through other files. Each question has a `See`
-  line citing one to three places of the batch, `file:line` or `file:line-line`, separated by `, `, and 2 to 4 boxes;
-  the right box changes place. Everything the human reads is in their language: the title and the line under it,
+  line citing one to three places of the batch, `file:line` or `file:line-line`, separated by `, `, and 2 to 4 boxes.
+  The place of the right box is drawn at random for each question, independently of the others (an agent does not
+  draw at random in its head: `echo $((RANDOM % 3))` in bash does for three boxes). The same box twice, or at every
+  question, is normal. Everything the human reads is in their language: the title and the line under it,
   questions, boxes, hints; the marks `## `, `See` and `- [ ]` stay as shown.
 
   ```markdown
