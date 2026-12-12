@@ -166,7 +166,8 @@ CLI) without sending anything over the network:
   files).
 - `bash cordee/bin/cockpit hints`: run by `cordee hints` at handoff when `tokens: true`; prints a hint at most once
   per 10 agent batches when MCP servers or plugins go unused above the cost threshold, when context exceeds 150k
-  tokens, or when a log format change prevents reading replies or token counts.
+  tokens, or when a log format change prevents reading replies or token counts, or replies come with no skill
+  listing.
 
 ### 7.2 Anonymous team ledger (`cordee/bin/ledger`)
 

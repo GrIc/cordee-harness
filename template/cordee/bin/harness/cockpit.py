@@ -100,7 +100,9 @@ def hints():
 
 def unread(seen):
     """What tells a format the reader no longer reads, whose figures are then wrong without a word: logs with entries in
-    the window but no reply it finds, or replies without a token count it knows."""
+    the window but no reply it finds, replies without a token count it knows, or replies and no skill listing, which
+    Claude Code sends at each session start (a missing mcp_instructions_delta or hook_additional_context says nothing:
+    no server or hook is a fair reason)."""
     found, name = {}, seen.reader.NAME
     tell = "its format may have changed: send bash cordee/bin/cordee doctor's output in a bug report to the kit."
     if seen.sent.logs and not seen.roles:
@@ -108,6 +110,9 @@ def unread(seen):
     if seen.sent.blank:
         found["tokens " + name] = (f"{seen.sent.blank} of {name}'s replies in this window hold no token count the"
                                    f" cockpit reads, so its figures are too low: {tell}")
+    if seen.total and seen.sent.listings == 0:
+        found["listing " + name] = (f"{name}'s logs hold replies in this window but no skill listing, which it sends at"
+                                    f" each session start: {tell}")
     return found
 
 

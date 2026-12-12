@@ -1172,3 +1172,13 @@ No check reads it: `audit` already lets unknown trailers through, and a wrong mo
 history. _Rejected:_ writing the trailer automatically (nothing knows which batch answers the hint); checking that the
 module exists (`Spec-Unchanged` does because it spares a check, this one spares none); a trailer that lifts the size
 or drift checks for such a batch (a check from the quiz is code like any other).
+
+## 114. The format guard looks for the skill listing (2026-12-12)
+
+Decision 72 left the attachments out. Measured on 194 Claude Code logs of this machine with replies, 177 hold a
+`skill_listing`; the 17 others are logs with replies and none, some of them long, so the guard looks at all the logs the reader reads, not one: replies in
+the window and no listing in any log means the attachment was probably renamed, and `report` and `hints` note it as
+they note the other two cases, never block. `mcp_instructions_delta` and `hook_additional_context` stay out: a repo
+with no MCP server or no hook never sends them, so their absence proves nothing.
+_Rejected:_ the same note for those two (it would fire on every repo without a server or a hook); a listing required
+in each log (17 of 194 have none); the guard for the other tools (they send no such list).

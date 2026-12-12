@@ -59,6 +59,7 @@ def calls(repo, start, end, sent):
     """Each reply in the window, from every log of the repo. Adds to sent what is sent along, and, once every log is
     read, which MCP servers and plugins were called, in the window or not."""
     tools = set()
+    sent.listings = 0
     for path, role in logs(repo):
         yield from trace(path, role, start, end, sent, tools)
     # Claude Code names a server's tools mcp__<server>__<tool>, its name's other signs turned to "_".
@@ -107,6 +108,7 @@ def pieces(entry, names, sent, tools):
     attachment = entry.get("attachment") or {}
     kind = attachment.get("type")
     if kind == "skill_listing":
+        sent.listings += 1
         sizes = Counter()
         for line in attachment.get("content", "").splitlines():
             sizes[plugin(line[2:].split(": ")[0])] += len(line)

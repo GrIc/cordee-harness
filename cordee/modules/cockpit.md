@@ -59,7 +59,9 @@ gives away is `usage`, the sums the [ledger](ledger.md) asks for.
   The batches, the window and when a hint comes back are the [quiz](quiz.md) journal's, which `cordee hints` reads
   first and which runs `cockpit hints` after it when `tokens: true`.
 - A format the reader no longer reads gives no wrong figure without a word: `report` notes it and `hints` names it
-  when the logs with entries in the window hold no reply it finds, or replies without a token count it knows:
+  when the logs with entries in the window hold no reply it finds, replies without a token count it knows, or replies
+  and no skill listing in any log (Claude Code sends one at each session start; a missing `mcp_instructions_delta` or
+  `hook_additional_context` says nothing, since no server or hook is a fair reason):
   [test_report_and_hints_say_when_the_format_is_not_read](/test/cockpit).
 
 Constraints: as [checks](checks.md); a new tool is one reader in `harness/logs/`, which `usage` finds by itself,

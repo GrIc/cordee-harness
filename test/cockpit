@@ -382,6 +382,7 @@ test_hints_name_what_else_is_sent_along_and_a_long_context() {
     echo '{"attachment":{"type":"hook_additional_context","hookEvent":"SessionStart","content":"'\
 "$(printf '%02400d' 0)"'"}}'
     echo '{"attachment":{"type":"nested_memory","content":"'"$(printf '%01400d' 0)"'"}}'
+    echo '{"attachment":{"type":"skill_listing","content":"- a: b"}}'
     reply m1 "$now" claude-opus-5-5 0 10 0 100
     reply m2 "$now" claude-opus-5-5 0 10 150001 0
   } > "$claude/s1.jsonl"
@@ -412,8 +413,15 @@ test_report_and_hints_say_when_the_format_is_not_read() {
   hour=$(($(date +%s) - 3600))
   if bash "$kit/template/cordee/bin/cockpit" report "$repo" "$hour" "$(date +%s)" > "$tmp/out" 2>&1; then return 1; fi
   if grep -q '^NOTE' "$tmp/out"; then sed 's/^/    | /' "$tmp/out"; return 1; fi
-  # Well-formed logs say nothing of the kind.
+  # Replies and no skill listing in any log: Claude Code sends one at each session start. One in an earlier session
+  # of the repo is enough, and a missing mcp_instructions_delta or hook_additional_context says nothing.
   reply m3 "$now" claude-opus-5-5 0 10 0 100 > "$claude/s1.jsonl"
+  if bash "$kit/template/cordee/bin/cockpit" report "$repo" > "$tmp/out" 2>&1; then :; fi
+  grep -q "^NOTE Claude Code's logs hold replies in this window but no skill listing, which it sends" "$tmp/out"
+  bash "$kit/template/cordee/bin/cockpit" hints > "$tmp/out"
+  grep -q "^HINT Claude Code's logs hold replies in this window but no skill listing" "$tmp/out"
+  # Well-formed logs say nothing of the kind.
+  echo '{"type":"attachment","attachment":{"type":"skill_listing","content":"- a: b"}}' > "$claude/s2.jsonl"
   bash "$kit/template/cordee/bin/cockpit" report "$repo" > "$tmp/out" 2>&1
   if grep -q '^NOTE' "$tmp/out"; then sed 's/^/    | /' "$tmp/out"; return 1; fi
 }
