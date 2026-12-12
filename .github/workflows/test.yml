@@ -25,6 +25,8 @@ jobs:
         shell: bash
       - run: bash test/quiz
         shell: bash
+      - run: bash test/brief
+        shell: bash
       - run: bash test/ledger
         shell: bash
       - run: bash test/cockpit

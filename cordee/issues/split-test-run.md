@@ -7,4 +7,4 @@ refusal, or `Spec-Unchanged(checks)` each time).
 What: move each module's tests to its own file (test/quiz, test/brief, test/contracts), governed by that module, as
 test/cockpit and test/ledger are, and run them in CI.
 
-Quiz done on 2026-12-11 (decision 102): `test/quiz`. Brief and contracts remain.
+Quiz and brief done on 2026-12-11 (decision 102): `test/quiz`, `test/brief`. Contracts remains.
