@@ -51,6 +51,9 @@ test_claude_code_splits_writer_and_reviewer_once_per_reply() {
       sed 's/"content":\[\]/"content":[{"input":{"usage":{"input_tokens":7},"timestamp":"2026-10-23T09:00:00Z"}}]/'
     reply m4 2026-10-23T10:59:00Z claude-opus-5-5 1 10 100 1000 | cut -c 1-150 | tr -d '\n'
   } > "$claude/s1.jsonl"
+  # A log last written two days before the window is not read, whatever it holds.
+  reply m6 2026-10-23T10:30:00Z claude-opus-5-5 1 10 100 1000 > "$claude/s0.jsonl"
+  touch -t 202610210000 "$claude/s0.jsonl"
   reply r1 2026-10-23T10:50:00Z claude-sonnet-5-5 2 20 200 2000 > "$claude/s1/subagents/agent-a.jsonl"
   echo '{"agentType":"general-purpose","description":"Review batch 2, write quiz"}' \
     > "$claude/s1/subagents/agent-a.meta.json"

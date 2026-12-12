@@ -22,6 +22,9 @@ PRICES = f"cache read x{READ}, cache write x{WRITE} or x{WRITE_HOUR}, output x{O
 def usage(repo, start, end):
     seen = set()
     for path, role in logs(repo):
+        # Written before the window, a log holds no reply in it; calls reads them all, for the servers called before.
+        if os.path.getmtime(path) < start:
+            continue
         for entry in entries(path):
             message = entry.get("message") or {}
             if reply(message, seen) and start < epoch(entry["timestamp"]) <= end:

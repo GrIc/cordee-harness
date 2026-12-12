@@ -2,7 +2,6 @@
 
 ## Fixes
 
-- [Claude Code log reader scans entire history on every commit](issues/claude-logs-mtime.md).
 - [The quiz key reveals answers in plain text](issues/hashed-quiz-key.md).
 - [Quiz answers follow predictable patterns](issues/random-quiz-answers.md).
 - [A wrong answer is fixed by ticking another box of the same question](issues/retry-same-question.md).

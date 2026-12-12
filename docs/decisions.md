@@ -1075,3 +1075,15 @@ _Rejected:_ the check in `contracts.py`, as the issue also proposed (`tokens` is
 spread the check over a second module); checking it in the `commit-msg` hook too (that hook does not read `tokens`);
 accepting `yes`, `on` or `True` as synonyms (a second dialect to keep up, and `deploy --tokens` already takes only
 `true` and `false`).
+
+## 106. Claude Code's usage skips a log not written to since the window started (2026-12-12)
+
+`claude_code.usage()` opened and read every log of the repo's folder on each commit under `tokens: true`, through the
+ledger's `post-commit`: 221 logs (147 MB) took over 640 ms, for replies none of them held in the window (issue
+claude-logs-mtime). It now skips a log whose mtime is before the window's start, as Codex's reader does: a file last
+written before `start` holds no entry dated after it. `calls()` still reads every log, to know which MCP servers and
+plugins were called in the window or not. Decision 72 refused the mtime to tell whether a log has entries in the
+window; here it only skips the logs that can hold none, which does not go against it.
+_Rejected:_ the skip in `logs()` for every caller, as Codex has it (`calls()` would skip the old logs too, and a server
+called only before the window would turn "never called" in `hints`); a cache of mtimes or offsets between two
+commits (a state to keep, for a gain the skip already gives).

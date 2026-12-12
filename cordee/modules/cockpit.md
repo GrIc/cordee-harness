@@ -13,8 +13,9 @@ gives away is `usage`, the sums the [ledger](ledger.md) asks for.
   each. Without Python, it says nothing: [test_without_python_only_the_commit_msg_hook_stops](/test/cockpit).
 - Claude Code: each reply counts once, a half-written last line, a sub-agent's result and what a tool call's input
   holds are no reply; the session is the writer, a sub-agent whose description names a review or a quiz is the
-  reviewer: [test_claude_code_splits_writer_and_reviewer_once_per_reply](/test/cockpit). A sub-agent revived in
-  another session counts once, even after the repo or its log folder moved:
+  reviewer, and `usage` does not read a log not written to since the window started:
+  [test_claude_code_splits_writer_and_reviewer_once_per_reply](/test/cockpit). A sub-agent revived in another session
+  counts once, even after the repo or its log folder moved:
   [test_claude_code_reads_a_revived_sub_agent_once](/test/cockpit).
 - Codex: a log per thread, which opens on the thread's folder, the repo or a folder of it; input without the cache,
   output with its reasoning; a count said again is no new reply, a half-written line and a count without figures
