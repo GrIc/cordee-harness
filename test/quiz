@@ -562,6 +562,17 @@ test_a_see_line_cites_three_places_at_most() {
   succeeds agent_commit 'Change search'
 }
 
+test_a_see_line_ignores_blanks_and_refuses_an_inverted_range() {
+  batch
+  write_quiz src/search/a.py 'A'
+  answer A
+  see 1 'src/search/a.py:2-1'
+  fails agent_commit 'Change search'
+  says 'Question 1 cites src/search/a.py:2-1, a range that ends before it starts'
+  see 1 "src/search/a.py:1-2 , cordee/modules/search.md:2 "$'\t'
+  succeeds agent_commit 'Change search'
+}
+
 names=${*:-$(declare -F | awk '$3 ~ /^test_/ { print $3 }')}
 failed=0
 for t in $names; do

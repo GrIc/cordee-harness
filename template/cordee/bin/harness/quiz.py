@@ -63,7 +63,7 @@ def shape(found, fits, where):
     first and last line, may be cited; where says which may. Returns the places cited."""
     cites = []
     for question in found:
-        places = question.see.split(", ")
+        places = [place.strip() for place in question.see.split(", ")]
         too_many = sum(1 for place in places if place) > 3
         for place in places:
             file, _, span = place.rpartition(":")
@@ -72,6 +72,9 @@ def shape(found, fits, where):
             if too_many or not cite or not fits(*cite):
                 sys.exit(f"Question {question.number} needs a See line citing one to three places {where}, as"
                          " 'See a.py:4, b.py:10-12'.")
+            if cite[1] > cite[2]:
+                sys.exit(f"Question {question.number} cites {place}, a range that ends before it starts: write the"
+                         " lines it means, the first one first.")
             cites.append(cite)
         if not 2 <= question.boxes <= 4:
             sys.exit(f"Question {question.number} needs 2 to 4 boxes.")
@@ -118,7 +121,7 @@ def questions(quiz, key_file):
         if line.startswith("## "):
             found.append(SimpleNamespace(number=len(found) + 1, boxes=0, ticks=0, pick="-", see="-"))
         elif found and line.startswith("See "):
-            found[-1].see = line[4:].lstrip(" ") or "-"
+            found[-1].see = line[4:].strip() or "-"
         elif found and re.match(r"- \[[ xX]\]", line):
             found[-1].boxes += 1
             if re.match(r"- \[[xX]\]", line):

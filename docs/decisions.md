@@ -1051,3 +1051,14 @@ hook, of `audit`, `fingerprint` and `brief`, before the commit exists, so it wou
 hook then refuses, and it returns at once when there is no quiz, the very case of the issue); `<=` in
 `brief.step_left` in this batch (a second module, and it would judge stale a message written in the second after a
 commit); comparing the message with HEAD's (the hook's trailers and git's cleanup change it).
+
+## 104. A See line ignores the blanks around its places and refuses an inverted range (2026-12-12)
+
+`quiz.questions()` kept a trailing blank of the `See` line, so `See a.py:4 ` failed on a line that looks right, and
+`shape()` let `a.py:20-10` through with its first line after its last (issue quiz-see-whitespace). The line and each
+of its places are now stripped of spaces and tabs, so `a.py:4 , b.py:5` passes too, and `shape()` refuses an inverted
+range with a message that names it. The check sits in `shape()`, which reads the first and last lines and serves both
+the hook and `learn --audit`.
+_Rejected:_ the check in `form()` alone, as the issue proposed (`learn --audit` would let the same range through);
+putting an inverted range back in order in silence (it is most likely a typo on one number, and turning it around
+could cite other lines than the reviewer meant).

@@ -42,6 +42,8 @@ The questions that make the human understand an agent batch before it is committ
   [test_before_the_first_commit_touched_says_so_and_the_hints_say_nothing](/test/run).
 - `audit` checks its form, so that the reviewer, not the human, meets a malformed quiz:
   [test_audit_checks_the_quiz_before_the_human](/test/quiz), [test_a_see_line_cites_three_places_at_most](/test/quiz).
+  A `See` line ignores the blanks around its places and refuses a range that ends before it starts:
+  [test_a_see_line_ignores_blanks_and_refuses_an_inverted_range](/test/quiz).
   It only notes a quiz older than its batch and, past one question, a right answer always in the same place:
   [test_a_quiz_older_than_the_batch_only_warns](/test/quiz).
 - The trailer says how many hunks of code the quiz cites, outside what `not-code` lists:
