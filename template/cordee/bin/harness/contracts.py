@@ -72,6 +72,24 @@ def own_setting(revision, key):
     return value(front_matter(show(revision) or ""), key)
 
 
+def depends(revision):
+    """The modules a contract builds on, as its depends line lists them."""
+    return re.sub(r"[][,]", " ", own_setting(revision, "depends") or "").split()
+
+
+def graph(tree):
+    """The modules of a tree as a Mermaid graph, drawn from each contract's governs and depends: sorted, so that two runs
+    print the same text. A depends on no module is left out."""
+    paths = sorted(contracts(tree), key=module)
+    names = [module(path) for path in paths]
+    out = ["graph TD"]
+    for path in paths:
+        out.append(f'  {module(path)}["{module(path)}<br/>{", ".join(governs(f"{tree}:{path}"))}"]')
+    for path in paths:
+        out += [f"  {module(path)} --> {name}" for name in sorted(depends(f"{tree}:{path}")) if name in names]
+    return "\n".join(out)
+
+
 def config(tree, key):
     """A setting of the repo in cordee/config.yml of the tree, None without one."""
     return value(lines(show(f"{tree}:cordee/config.yml") or ""), key)

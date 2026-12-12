@@ -5,8 +5,8 @@ import sys
 from types import SimpleNamespace
 
 from harness import quiz
-from harness.contracts import (config, contracts, governs, highest, in_tree, listed, matches, module, own_setting,
-                                risk, sensitive, show)
+from harness.contracts import (config, contracts, depends, governs, highest, in_tree, listed, matches, module,
+                                own_setting, risk, sensitive, show)
 from harness.drift import drift
 from harness.git import AGENT_EMAILS, commit_or, empty_tree, exists, git, is_agent, lines, try_git
 from harness.journal import committed
@@ -187,11 +187,6 @@ def criteria(revision):
     """A contract's criteria: the lines past its front matter that start a list item or continue one."""
     body = re.split(r"^---[^\S\n]*$", (show(revision) or "").replace("\r", ""), maxsplit=2, flags=re.M)[-1]
     return [line for line in body.split("\n") if re.match(r"- |\s+\S", line)]
-
-
-def depends(revision):
-    """The modules a contract builds on, as its depends line lists them."""
-    return re.sub(r"[][,]", " ", own_setting(revision, "depends") or "").split()
 
 
 def map_rows(tree):

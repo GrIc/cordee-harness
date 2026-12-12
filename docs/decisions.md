@@ -1153,3 +1153,12 @@ as in decision 110: the kit's list holds the contracts, and nearly every batch c
 unchanged. _Rejected:_ a higher `batch-lines` (it moves the squeeze, decision 9); counting sensitive Markdown (every
 batch would gate again); gating on the quiz setting instead of risk (a module at `quiz: off` can still be sensitive); a
 note over several lines (a note never blocks and stays one line).
+
+## 112. The map is printed, never written (2026-12-12)
+
+Part of the zoom cursor: `cordee map` prints a Mermaid graph of the modules from each contract's `governs` and
+`depends`, and writes nothing; the dev pastes it into `cordee/README.md` if they want it there. `audit` notes, on one
+line, a contract whose `depends` changed while `cordee/README.md` did not. A note, not a finding: the map may already
+say it. A `depends` that names no module is left out of the graph. _Rejected:_ writing the graph into the README (a
+command that edits a file the human curates by hand); a finding that blocks (the map is gold but a hand-written table
+may be right already); an LLM drawing the map (the contracts already hold what it needs).

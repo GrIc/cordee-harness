@@ -34,6 +34,9 @@ How the script reads a contract, written as the workflow's Contracts section say
   where the kit denies commits: [test_the_kit_lists_what_steers_agents](/test/contracts). `agent-emails` and
   `not-code` in `cordee/config.yml` are written and checked the same way, each replacing a list of the kit's when set:
   [test_the_config_lists_the_agent_emails](/test/run), [test_the_config_lists_what_is_not_code](/test/run).
+- `cordee map` prints a Mermaid graph of the staged tree's modules, with no LLM call: one node per contract with the
+  paths it governs, one arrow per `depends` entry that names a module, both sorted so that two runs print the same
+  text. It writes nothing: [test_map_draws_the_modules_from_the_contracts](/test/contracts).
 - To learn a module, its contract is read from the file on disk as it stands, committed or not, with the links the
   dev just added: [test_a_learn_quiz_cites_the_module_at_its_commit](/test/quiz).
 

@@ -2,8 +2,11 @@
 import re
 import sys
 
-from harness.contracts import contracts, governs, highest, in_tree, links, module, modules, risk
+from harness.contracts import contracts, depends, governs, highest, in_tree, links, module, modules, risk
 from harness.git import commit_or, empty_tree, git, lines
+
+
+MAP = "cordee/README.md"
 
 
 def drift(batch, base, tree, message):
@@ -27,6 +30,9 @@ def drift(batch, base, tree, message):
             if not governs(f"{tree}:{contract}"):
                 batch.errors += f"ERROR {contract}: governs is empty. List the paths this module owns.\n"
                 continue
+            if depends(f"{tree}:{contract}") != depends(f"{base}:{contract}") and MAP not in batch.changed:
+                batch.notes += (f"NOTE {contract}: depends changed, {MAP} did not. Update its map, or run"
+                                " 'bash cordee/bin/cordee map' to see the graph the contracts draw.\n")
             broken = links(tree, contract)
             if broken:
                 batch.findings += "\n".join(broken) + "\n      Fix the link, or the name of the test it points to.\n"

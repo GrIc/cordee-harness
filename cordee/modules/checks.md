@@ -143,7 +143,9 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   nothing: [test_audit_notes_the_markdown_ratio](/test/run), [test_markdown_ratio_leaves_out_the_kit_docs](/test/run),
   [test_audit_points_out_governs_paths_that_match_nothing](/test/run). `audit` names the code a batch changes in no
   module, for its contract to be written first where the intent is not obvious:
-  [test_discover_sums_the_code_by_folder_and_audit_names_code_in_no_module](/test/brief).
+  [test_discover_sums_the_code_by_folder_and_audit_names_code_in_no_module](/test/brief). It notes a contract whose
+  `depends` changed while `cordee/README.md` did not in the same batch, and says to update the map or to run `cordee
+  map`: [test_a_changed_depends_without_the_map_is_noted](/test/contracts).
 
 Constraints: Python 3.10, standard library only, behind a `sh` launcher, and git, on Linux, macOS and Windows (Git
 Bash). `audit` of one batch takes under 3 s in a repo of 40 contracts:

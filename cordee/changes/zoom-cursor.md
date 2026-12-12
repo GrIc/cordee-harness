@@ -8,11 +8,6 @@ plan, not at every nail: the map in `cordee/README.md` (gold), the contracts (si
 sensitive (bronze). Feedback mode is worth nothing while answers can be guessed, so the answer fix of the roadmap
 comes first.
 
-## The map, drawn from the contracts (contracts)
-
-- `cordee map` prints a Mermaid graph of the modules from each contract's `governs` and `depends`, with no LLM call.
-- `audit` notes a contract whose `depends` changed while `cordee/README.md` did not.
-
 ## Feedback proposes a check before a rule (quiz)
 
 - When `cordee hints` names a module flagged twice, it asks the agent to propose a test or a lint rule first, and a

@@ -8,7 +8,7 @@ import sys
 # Run as a folder, Python puts the folder itself on the path: its parent holds the package.
 sys.path[0] = os.path.dirname(os.path.abspath(sys.path[0]))
 
-from harness import brief, checks, deploy, discover, hooks, journal, learn, quiz
+from harness import brief, checks, contracts, deploy, discover, hooks, journal, learn, quiz
 from harness.doctor import doctor
 from harness.drift import touched
 from harness.git import git
@@ -97,6 +97,8 @@ def cordee_command(args):
     elif command == "touched":
         for module, lines in touched(args[1] if len(args) > 1 else "HEAD"):
             print(f"{module}\t{lines}")
+    elif args == ["map"]:
+        print(contracts.graph(git("write-tree")))
     elif command == "brief":
         brief.brief(args[1] if len(args) > 1 else "")
     elif command == "next":
@@ -117,7 +119,7 @@ def cordee_command(args):
         return misuse("usage: bash cordee/bin/cordee hook <message-file>\n"
                       "       bash cordee/bin/cordee audit [--message <file> | --message - | --range <base>..<tip>]\n"
                       "       bash cordee/bin/cordee fingerprint | key | install-hook | touched [<commit>]\n"
-                      "       bash cordee/bin/cordee brief [<module>] | next | hints | quiet <command>... | doctor\n"
+                      "       bash cordee/bin/cordee brief [<module>] | next | map | hints | quiet <command>... | doctor\n"
                       "       bash cordee/bin/cordee discover [<folder>]\n"
                       "       bash cordee/bin/cordee learn <module> | learn --key | learn --audit | learn --grade\n"
                       "       bash <kit>/template/cordee/bin/cordee deploy <source> <tag> [--forge github|gitlab]\n"

@@ -280,6 +280,33 @@ test_a_worktree_hook_reads_relative_links() {
   succeeds agent_commit 'Change search'
 }
 
+test_map_draws_the_modules_from_the_contracts() {
+  printf -- '---\ngoverns: [src/search/]\ndepends: [import, ghost]\n---\n# search\n' > cordee/modules/search.md
+  git add -A
+  succeeds bash cordee/bin/cordee map
+  says 'graph TD'
+  says 'import["import<br/>src/import"]'
+  says 'search --> import'
+  lacks 'ghost'
+  [ "$(grep -c -- '-->' "$out")" -eq 1 ]
+  cp "$out" "$tmp/first"
+  bash cordee/bin/cordee map > "$out" 2>&1
+  cmp -s "$out" "$tmp/first"
+}
+
+test_a_changed_depends_without_the_map_is_noted() {
+  printf -- '---\ngoverns: [src/search/]\ndepends: [import]\n---\n# search\n' > cordee/modules/search.md
+  git add -A
+  succeeds bash cordee/bin/cordee audit
+  says 'NOTE cordee/modules/search.md: depends changed, cordee/README.md did not'
+  says "bash cordee/bin/cordee map"
+  [ "$(grep -c '^NOTE.*depends changed' "$out")" -eq 1 ]
+  echo '| search | import |' > cordee/README.md
+  git add -A
+  succeeds bash cordee/bin/cordee audit
+  lacks 'depends changed'
+}
+
 names=${*:-$(declare -F | awk '$3 ~ /^test_/ { print $3 }')}
 failed=0
 for t in $names; do
