@@ -1,0 +1,290 @@
+#!/usr/bin/env bash
+# Runs the contracts module of template/cordee/bin/cordee against throwaway git repos.
+# Usage: bash test/contracts [test_name...]
+set -u
+
+kit=$(cd "$(dirname "$0")/.." && pwd)
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export GIT_AUTHOR_NAME=Dev GIT_AUTHOR_EMAIL=dev@example.test GIT_COMMITTER_NAME=Dev GIT_COMMITTER_EMAIL=dev@example.test
+
+contract() { printf -- '---\ngoverns: [%s]\n---\n# %s\n' "$2" "$1" > "cordee/modules/$1.md"; }
+
+# An empty repo in $tmp/$1, the working directory from then on.
+new_repo() { mkdir "$tmp/$1" && cd "$tmp/$1" && git -c init.defaultBranch=main init -q; }
+
+# A repo with the harness and two contracts, search and import, each governing its src/ folder.
+setup() {
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  new_repo repo
+  git config core.autocrlf false
+  mkdir -p cordee/bin cordee/modules src/search src/import
+  cp -R "$kit/template/cordee/bin/." cordee/bin/
+  contract search src/search/
+  contract import src/import
+  echo one > src/search/a.py
+  echo one > src/import/a.py
+  git add -A
+  git commit -qm 'Adopt Cordee'
+  bash cordee/bin/cordee install-hook > /dev/null
+  msg=$tmp/msg
+  out=$tmp/out
+}
+
+succeeds() { "$@" > "$out" 2>&1 || { echo "    expected success: $*"; sed 's/^/    | /' "$out"; return 1; }; }
+fails() { if "$@" > "$out" 2>&1; then echo "    expected failure: $*"; sed 's/^/    | /' "$out"; return 1; fi; }
+says() { grep -qF -- "$1" "$out" || { echo "    output lacks: $1"; sed 's/^/    | /' "$out"; return 1; }; }
+lacks() { if grep -qF -- "$1" "$out"; then echo "    output has: $1"; sed 's/^/    | /' "$out"; return 1; fi; }
+agent_commit() { git commit -q -m "$1" -m 'Agent-Assisted: yes'; }
+
+# A ready agent batch on search: code and contract.
+batch() {
+  echo two >> src/search/a.py
+  echo 'More intent.' >> cordee/modules/search.md
+  git add -A
+}
+
+# The reviewer's side: QUIZ.md citing file $1, and the key with answers $2 (like "A B C"), one question each.
+write_quiz() {
+  local fingerprint a i=0
+  fingerprint=$(bash cordee/bin/cordee fingerprint | sed -n 's/^fingerprint: //p')
+  {
+    echo "$fingerprint"
+    for a in $2; do echo "$a Because of $a."; done
+  } | bash cordee/bin/cordee key
+  {
+    echo '# Quiz for this batch'
+    for a in $2; do
+      i=$((i + 1))
+      printf '\n## %s. Question %s?\n\nSee %s:2\n\n- [ ] one\n- [ ] two\n- [ ] three\n' "$i" "$i" "$1"
+    done
+  } > QUIZ.md
+}
+
+# The human's side: tick box $2 (A, B or C) of question $1 of $quiz (QUIZ.md by default), and clear its other boxes.
+tick() {
+  awk -v q="$1" -v pick="$2" '
+    /^## / { n++; box = 0 }
+    n == q && /^- \[[ x]\]/ { box++; sub(/\[[ x]\]/, substr("ABCD", box, 1) == pick ? "[x]" : "[ ]") }
+    { print }' "${quiz:-QUIZ.md}" > QUIZ.tmp
+  mv QUIZ.tmp "${quiz:-QUIZ.md}"
+}
+
+answer() {
+  local i=0 a
+  for a in "$@"; do
+    i=$((i + 1))
+    tick "$i" "$a"
+  done
+}
+
+test_multiline_governs_is_read_fully() {
+  printf -- '---\ngoverns:\n  [\n    src/search/a.py,\n    lib/search/,\n  ]\ndepends: [import]\n---\n# search\n' \
+    > cordee/modules/search.md
+  git add -A
+  git commit -qm 'Reshape the contract'
+  mkdir -p lib/search
+  echo one > lib/search/b.py
+  git add -A
+  fails bash cordee/bin/cordee audit
+  says 'DRIFT cordee/modules/search.md: lib/search/b.py changed'
+}
+
+# YAML's other ways to write a list: one path, or "- path" lines, flush or indented. The next key is no path.
+test_governs_reads_a_scalar_or_a_block_list() {
+  printf -- '---\ngoverns: src/search/\nrisk: high\n---\n# search\n' > cordee/modules/search.md
+  printf -- '---\ngoverns:\n# owned here\n  - src/import/a.py  # the code\n- lib/\nrisk: high\n---\n# import\n' \
+    > cordee/modules/import.md
+  git add -A
+  git commit -qm 'Write governs as YAML lists' 2> /dev/null
+  echo two >> src/import/a.py
+  git add -A
+  fails bash cordee/bin/cordee audit
+  says 'DRIFT cordee/modules/import.md: src/import/a.py changed'
+  says 'NOTE cordee/modules/import.md: lib/ matches no tracked file'
+  lacks 'risk: matches'
+  lacks 'high matches'
+  lacks 'here matches'
+  lacks 'code matches'
+}
+
+test_a_governs_path_outside_the_repo_says_what_to_do() {
+  contract search ../shared/
+  git add -A
+  fails git commit -qm 'Share search'
+  says 'ERROR cordee/modules/search.md: governs ../shared/, outside the repo. Write each path from the repo root.'
+  lacks 'fatal'
+  contract search /shared/
+  git add -A
+  fails git commit -qm 'Share search'
+  says 'ERROR cordee/modules/search.md: governs /shared/, outside the repo.'
+}
+
+# The shell must not expand the glob: b.py is gone from the working tree, a.py is still there.
+test_governs_takes_git_pathspecs() {
+  contract search 'src/search/*.py'
+  echo one > src/search/b.py
+  git add -A
+  git commit -qm 'Glob the paths' 2> /dev/null
+  git rm -q src/search/b.py
+  fails bash cordee/bin/cordee audit
+  says 'DRIFT cordee/modules/search.md: src/search/b.py changed'
+}
+
+# A contract for search whose criterion links to $1.
+linked_contract() {
+  printf -- '---\ngoverns: [src/search/]\n---\n# search\n\n- Some behavior: %s\n' "$1" > cordee/modules/search.md
+}
+
+test_a_link_to_a_missing_file_is_drift() {
+  linked_contract '[test_x](/tests/test_missing.py).'
+  git add -A
+  fails bash cordee/bin/cordee audit
+  says 'DRIFT cordee/modules/search.md: links "test_x" to /tests/test_missing.py, a file the commit does not have.'
+}
+
+test_a_link_to_a_missing_test_name_is_drift() {
+  mkdir -p tests
+  echo 'def test_x_twice():' > tests/test_search.py
+  linked_contract '[test_x](/tests/test_search.py), [a missing
+  name](/tests/test_search.py).'
+  git add -A
+  fails bash cordee/bin/cordee audit
+  says 'DRIFT cordee/modules/search.md: links "test_x", not found in tests/test_search.py.'
+  says 'DRIFT cordee/modules/search.md: links "a missing name", not found in tests/test_search.py.'
+  succeeds git commit -qm 'Link the tests'
+  says 'Warnings only'
+}
+
+test_audit_accepts_links_to_names_groups_and_files() {
+  mkdir -p tests
+  printf 'class TestTagSearch:\n    def test_typo(self):\n        """corrects a misspelled term"""\n' \
+    > tests/test_search.py
+  linked_contract '[corrects a misspelled
+  term](../../tests/test_search.py), [TestTagSearch](/tests/test_search.py#top),
+  [test_search.py](/tests/test_search.py),
+  [tests/test_search.py](../../tests/test_search.py), [the docs](https://example.com/docs), [workflow](../WORKFLOW.md),
+  [the search code](/src/search/), [the tests](/tests), [the vendored lib](/vendor/lib).'
+  # Written on Windows: CRLF must not split the wrapped link.
+  awk '{ printf "%s\r\n", $0 }' cordee/modules/search.md > crlf.md && mv crlf.md cordee/modules/search.md
+  git add -A
+  # A submodule, whose commit this repo does not hold.
+  git update-index --add --cacheinfo 160000,1111111111111111111111111111111111111111,vendor/lib
+  succeeds bash cordee/bin/cordee audit
+  lacks 'DRIFT'
+}
+
+test_the_config_sets_the_risk_a_contract_overrides() {
+  printf '# Every module handles money.\nrisk: "high"  # until the audit\n' > cordee/config.yml
+  git add -A
+  git commit -qm 'Put the repo at high risk'
+  batch
+  echo two >> src/import/a.py
+  git add -A
+  printf 'Change both\n\nAgent-Assisted: yes\nSpec-Unchanged(import): renames only\nLarge-Batch: one rename\n' > "$msg"
+  succeeds bash cordee/bin/cordee audit --message "$msg"
+  says 'NOTE import, search: high risk'
+  printf -- '---\ngoverns: [src/search/]\nrisk: normal\n---\n# search\n' > cordee/modules/search.md
+  git add -A
+  git commit -q --no-verify -m 'Keep search at normal risk'
+  echo three >> src/search/a.py
+  echo three >> src/import/a.py
+  echo 'More.' >> cordee/modules/search.md
+  git add -A
+  succeeds bash cordee/bin/cordee audit --message "$msg"
+  says 'NOTE import: high risk'
+}
+
+test_a_risk_is_one_of_three_values() {
+  printf -- '---\ngoverns: [src/search/]\nrisk: High\n---\n# search\n' > cordee/modules/search.md
+  git add -A
+  fails git commit -qm 'Search is risky'
+  says 'ERROR cordee/modules/search.md: risk is High. Write none, normal or high.'
+  git commit -q --no-verify -m 'Search is risky'
+  printf -- '---\ngoverns: [src/search/]\nrisk: none\n---\n# search\n' > cordee/modules/search.md
+  git add -A
+  succeeds git commit -qm 'Search asks no quiz'
+  printf 'risk: medium\n' > cordee/config.yml
+  echo two >> src/import/a.py
+  git add -A
+  fails git commit -qm 'Change import'
+  says 'ERROR cordee/config.yml: risk is medium. Write none, normal or high.'
+}
+
+test_the_kit_lists_what_steers_agents() {
+  printf 'risk: none\n' > cordee/config.yml
+  git add -A
+  git commit -qm 'Put the repo at risk none'
+  for file in src/AGENTS.md docs/claude.md .claude/settings.json .github/workflows/ci.yml .gitlab-ci.yml \
+    kilo.jsonc; do
+    mkdir -p "$(dirname "$file")"
+    echo '{}' > "$file"
+    git add -A
+    fails agent_commit "Write $file"
+    says 'No quiz for this agent-assisted batch'
+    git reset -q --hard
+  done
+}
+
+test_sensitive_takes_files_folders_and_expressions() {
+  printf 'risk: none\nsensitive: tools  # a file, not the folder\n' > cordee/config.yml
+  mkdir tools
+  echo one > tools/a.sh
+  git add -A
+  git commit -qm 'Settings'
+  echo two >> tools/a.sh
+  git add -A
+  succeeds agent_commit 'Change a tool'
+  printf 'risk: none\nsensitive: [tools/, db/]\n' > cordee/config.yml
+  git add -A
+  fails git commit -qm 'Settings'
+  says 'ERROR cordee/config.yml: sensitive is [tools/, db/]. Write one entry per line below the key, as "  - tools/".'
+  printf 'risk: none\nsensitive:\n  - /(/\n' > cordee/config.yml
+  git add -A
+  fails git commit -qm 'Settings'
+  says 'ERROR cordee/config.yml: sensitive lists /(/, a regular expression that does not compile'
+  git commit -q --no-verify -m 'Settings'
+  # In the base it is left out, so that the commit fixing it passes.
+  printf 'risk: none\nsensitive:\n  - tools/, db/\n' > cordee/config.yml
+  git add -A
+  succeeds git commit -qm 'Fix the settings'
+  echo three >> tools/a.sh
+  git add -A
+  succeeds agent_commit 'Change a tool'
+  printf 'risk: none\nsensitive:\n  - tools/\n' > cordee/config.yml
+  git add -A
+  git commit -qm 'Settings'
+  echo four >> tools/a.sh
+  git add -A
+  fails agent_commit 'Change a tool'
+  says 'No quiz for this agent-assisted batch'
+  git reset -q --hard
+  git rm -q tools/a.sh
+  fails agent_commit 'Drop a tool'
+  says 'No quiz for this agent-assisted batch'
+}
+
+test_a_worktree_hook_reads_relative_links() {
+  mkdir tests
+  echo 'def test_x(): pass' > tests/test_search.py
+  printf -- '---\ngoverns: [src/search/]\n---\n# search\n\n- X: [test_x](../../tests/test_search.py).\n' \
+    > cordee/modules/search.md
+  git add -A
+  git commit -qm 'Link a test'
+  git worktree add -q "$tmp/other" -b other
+  cd "$tmp/other"
+  batch
+  write_quiz src/search/a.py 'A B C'
+  answer A B C
+  succeeds agent_commit 'Change search'
+}
+
+names=${*:-$(declare -F | awk '$3 ~ /^test_/ { print $3 }')}
+failed=0
+for t in $names; do
+  ( set -e; setup; "$t" )
+  # Quiet when green: the agent that runs the tests reads every line.
+  if [ $? -ne 0 ]; then echo "FAIL $t"; failed=$((failed + 1)); fi
+done
+echo "$failed failed of $(wc -w <<< "$names" | tr -d ' ')"
+[ "$failed" -eq 0 ]
