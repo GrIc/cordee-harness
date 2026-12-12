@@ -308,7 +308,7 @@ test_next_and_brief_install_the_hooks_missing() {
 }
 
 test_next_sends_size_to_step_5_and_skips_a_quiz_not_asked() {
-  echo 'More intent.' >> cordee/modules/search.md
+  printf -- '---\ngoverns: [src/search/]\nrisk: high\n---\n# search\n' > cordee/modules/search.md
   seq 1 300 > src/search/a.py
   git add -A
   propose 'Change search' '' 'Agent-Assisted: yes'

@@ -65,7 +65,7 @@ it states what the batch does and carries any `Spec-Unchanged(<module>): <reason
 |---|---|---|
 | `DRIFT <contract>: <path> changed, its contract did not` | Code in a module's governed paths changed without its contract. | The agent updates the contract, fixes the code, or adds `Spec-Unchanged(<module>): <reason>` to the commit message if behavior is unchanged. |
 | `DRIFT <contract>: links "<name>" ...` | A link in the contract points to a missing file or a test name no longer in that file. | Fix the link target or test name in the contract. |
-| `SIZE <n> changed lines of code and tests, over <limit>` | The batch exceeds `batch-lines` (200 by default) by more than 5%. | Split the batch, or add `Large-Batch: <reason>` to the commit message yourself. |
+| `SIZE <n> changed lines of code and tests, over <limit>` | The batch exceeds `batch-lines` (200 by default) by more than 5% and changes sensitive code or a module at `risk: high`; elsewhere it only gets a `NOTE`. | Split the batch, or add `Large-Batch: <reason>` to the commit message yourself. |
 | `SIZE the batch changes code of <n> modules` | The batch touches governed code in more than one unspared module. | Split by module, spare a module whose behavior did not change with `Spec-Unchanged(<module>): <reason>`, or add `Large-Batch: <reason>`. |
 | `QUIZ.md: question <n> has 0/2 boxes ticked. Tick one.` | A question has zero or multiple boxes ticked. | Tick a single `- [x]` box per question and save `QUIZ.md`. |
 | `Question <n> is wrong: read the hint in QUIZ.md.` | A quiz answer does not match the key. | Read the hint block in `QUIZ.md` and the lines `See` cites, fix your box, and commit again (or type `quiz feedback`). |

@@ -42,8 +42,8 @@ A file is created when first needed.
    it, keep the batch small, tell the reviewer so that its quiz asks why rather than which line, and suggest pairing
    with one of the devs it names.
 2. Build the smallest coherent change, with the tests it deserves ([coding style](coding-style.md#tests)). Run the
-   project's checks. Never cut a user text, a test or a name to fit the size limit: split the batch, or ask the human
-   for `Large-Batch`.
+   project's checks. Never cut a user text, a test or a name to fit the size limit: split the batch; over the limit on
+   sensitive or high risk code, ask the human for `Large-Batch`.
 3. Update the contract if the intent changed. An intent that goes against `cordee/decisions.md`, even at the human's
    request, comes with a new decision that supersedes the old one. A batch from a plan moves its criteria into its
    module's contract, in place of what they restate, and deletes its section; a batch without a module drops them.
@@ -181,8 +181,9 @@ stricter quiz. `cordee/config.yml` sets the repo's `risk` and `batch-lines` (200
 default), as flat `key: value` lines with comments allowed; a contract's own `risk` wins, so `risk: normal` keeps its
 module at normal risk in a repo at `risk: high`. A contract's `batch-lines` replaces the repo's for a batch that
 changes its module's code, higher or lower. A batch that changes a `batch-lines` is judged on its new value, with a note
-for the human, and SIZE says where the limit is set. `sensitive` lists the files that steer the project or the harness,
-which ask a quiz at any risk: one entry on the key's line or one per `- ` line below it, never split, as a path from the
+for the human. Over it, a batch gets a note; it gets SIZE, which says where the limit is set, only on sensitive code or
+at high risk. `sensitive` lists the files that steer the project or the harness, which ask a quiz at any risk: one entry
+on the key's line or one per `- ` line below it, never split, as a path from the
 repo root, a folder ending with `/`, or a regular expression between slashes, found anywhere in the path. Unset in
 `cordee/config.yml`, it is the kit's list, shown there; set, it replaces it, and `sensitive: []` lists none. A
 contract's list adds to the repo's, for any file of a batch. `agent-emails`, the co-author addresses that mark an agent
@@ -209,11 +210,11 @@ keeps its text.
 | `Quiz: 3/3, code 1 contract 2, covers 5/7` | the hook | records the passed quiz, its questions, their levels and the hunks of code they cite |
 
 A co-author address listed under `agent-emails` (see Contracts) counts as `Agent-Assisted: yes`, and so does a batch
-whose quiz key holds its fingerprint: the hook then adds the trailer. Any other commit is the human's own. The
-script prints ERROR when every commit must stop; DRIFT (code against its contract, or a contract link to a missing test
-or file) and SIZE (more than 5% over `batch-lines`, or a second module), which refuse an agent batch and only warn on
-the human's own; and NOTE, guidance that never refuses. CI replays drift and size on every pushed commit, never the
-quiz. Everything here can be bypassed: it is there to help, not to lock.
+whose quiz key holds its fingerprint: the hook then adds the trailer. Any other commit is the human's own. The script
+prints ERROR when every commit must stop; DRIFT (code against its contract, or a contract link to a missing test or
+file) and SIZE (a second module, or more than 5% over `batch-lines` on sensitive or high risk code), which refuse an
+agent batch and only warn on the human's own; and NOTE, guidance that never refuses. CI replays drift and size on every
+pushed commit, never the quiz. Everything here can be bypassed: it is there to help, not to lock.
 
 When amending a quizzed commit (`Quiz:` in the message and no `QUIZ.md`), the hook checks drift and size against
 `HEAD^` and asks no new quiz; to redo the batch with a new quiz, run `git reset --soft HEAD^`. It checks nothing when

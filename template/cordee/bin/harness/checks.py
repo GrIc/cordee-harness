@@ -114,7 +114,6 @@ def check(base, tree, message):
                             findings="", notes="", hit=[], risks={}, coded=[], governed=set(), owned={}, touched=0,
                             emails=emails, not_code=not_code(base, tree), hidden=[])
     drift(batch, base, tree, message)
-    size(batch, base, tree, message)
     # A file that steers the project or the harness asks a quiz at any risk; the base's list too, so that the batch
     # emptying the list is judged by it.
     steering = sensitive(tree, True) + sensitive(base, False)
@@ -123,8 +122,9 @@ def check(base, tree, message):
     # Code outside every module takes the repo's risk. Markdown and git's own files there ask no quiz: the human reads
     # their diff.
     loose = any(path not in batch.governed and not PROSE_OR_GIT.search(path) for path in batch.changed)
-    if loose:
-        risks += [risk(tree, None, True), risk(base, None, False)]
+    repo = [risk(tree, None, True), risk(base, None, False)] if loose else []
+    risks += repo
+    size(batch, base, tree, message, gated(batch, flagged, "high" in repo))
     batch.level = highest(risks or ["none"])
     if flagged:
         batch.level = highest([batch.level, "normal"])
@@ -141,6 +141,19 @@ def check(base, tree, message):
     batch.asks = {"code": [path for path in dict.fromkeys(risky) if not batch.not_code(path)],
                   "contract": contract_asked(batch, base, tree), "map": map_asked(base, tree)}
     return batch
+
+
+def gated(batch, flagged, loose_high):
+    """What the batch changes that makes it refused over batch-lines, None when it only gets a note: sensitive code,
+    code of a module at high risk, or code in no module in a repo at high risk. A contract is Markdown: it does not
+    gate."""
+    code = [path for path in flagged if not batch.not_code(path)]
+    if code:
+        return f"sensitive {code[0]}"
+    high = [name for name in batch.hit if batch.risks[name] == "high" and f"cordee/modules/{name}.md" in batch.coded]
+    if high:
+        return f"{high[0]}, a module at high risk"
+    return "code in no module, at high risk" if loose_high else None
 
 
 def contract_asked(batch, base, tree):

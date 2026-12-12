@@ -5,8 +5,8 @@ import sys
 from harness.contracts import config, listed, matches, own_setting
 from harness.git import git, lines, run
 
-# The lines of code and tests an agent batch may change when cordee/config.yml sets no batch-lines. Up to 5% over only
-# gets a note.
+# The lines of code and tests an agent batch may change when cordee/config.yml sets no batch-lines. Over it, a batch
+# gets a note, and a refusal only above 5% on sensitive or high risk code.
 MAX_LINES = 200
 
 # Files that ask no quiz when a batch changes only them, outside every module: prose and the files git itself reads.
@@ -25,8 +25,9 @@ def not_code(base, tree):
         any(matches(entry, path) for entry in entries) for entries in found)
 
 
-def size(batch, base, tree, message):
-    """Notes in batch what is over the limits from base to tree, counting the modules drift found touched."""
+def size(batch, base, tree, message, gated):
+    """Notes in batch what is over the limits from base to tree, counting the modules drift found touched. gated says
+    what the batch changes that makes too many lines a refusal, None when they only get a note."""
     count, specs = 0, []
     for added, _, old, new in numstat(base, tree):
         if batch.not_code(old) and batch.not_code(new):
@@ -51,8 +52,12 @@ def size(batch, base, tree, message):
         if batch.touched > 1:
             batch.notes += f"NOTE the batch changes code of {batch.touched} modules: Large-Batch lifts it.\n"
         return
-    if count > limit * 105 // 100:
-        batch.findings += (f"SIZE {count} changed lines of code and tests, over {limit} ({where}) by more than 5%.\n"
+    if count > limit and not gated:
+        batch.notes += (f"NOTE {count} changed lines of code and tests, over {limit} ({where}): nothing sensitive or at"
+                        " risk: high, so it goes on; split the next batch if this one was hard to read.\n")
+    elif count > limit * 105 // 100:
+        batch.findings += (f"SIZE {count} changed lines of code and tests, over {limit} ({where}) by more than 5%,"
+                           f" and it changes {gated}.\n"
                            "      Split the batch, or the human adds 'Large-Batch: <reason>' to the message.\n")
     elif count > limit:
         batch.notes += f"NOTE {count} changed lines of code and tests, over {limit} ({where}) but within 5%.\n"

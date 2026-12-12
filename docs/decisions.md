@@ -1142,3 +1142,14 @@ _Rejected:_ a `Level:` line of its own (the level says what the `See` line cites
 per sensitive file (below high risk a quiz has at most three questions, and at high risk every hunk is cited already);
 requiring a `contract` or `map` question on every other batch (a reviewer may still ask about the code there); a `code`
 question on sensitive Markdown; reading `depends` written one entry per line (every contract writes it in brackets).
+
+## 111. Size warns, impact gates (2026-12-12)
+
+Narrows decision 9 (change zoom-cursor): over `batch-lines`, an agent batch gets a note that says it goes on, and SIZE
+only when it changes sensitive code, code of a module at `risk: high`, or code in no module in a repo at high risk;
+there the 5% margin and `Large-Batch: <reason>` stay as they were. In this repo, 20 of 150 commits carry `Large-Batch`,
+and 5 of them change sensitive code: the other 15 bought a trailer, not a safer read. Sensitive Markdown does not gate,
+as in decision 110: the kit's list holds the contracts, and nearly every batch changes one. The one-module limit is
+unchanged. _Rejected:_ a higher `batch-lines` (it moves the squeeze, decision 9); counting sensitive Markdown (every
+batch would gate again); gating on the quiz setting instead of risk (a module at `quiz: off` can still be sensitive); a
+note over several lines (a note never blocks and stays one line).

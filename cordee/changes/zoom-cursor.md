@@ -8,12 +8,6 @@ plan, not at every nail: the map in `cordee/README.md` (gold), the contracts (si
 sensitive (bronze). Feedback mode is worth nothing while answers can be guessed, so the answer fix of the roadmap
 comes first.
 
-## Size warns, impact gates (checks)
-
-- Over `batch-lines`, an agent batch gets a note, not a refusal, unless it touches a `sensitive` file or a
-  `risk: high` module, where `Large-Batch: <reason>` stays required.
-- Records a decision that narrows decision 9, with its `Rejected:` line.
-
 ## The map, drawn from the contracts (contracts)
 
 - `cordee map` prints a Mermaid graph of the modules from each contract's `governs` and `depends`, with no LLM call.

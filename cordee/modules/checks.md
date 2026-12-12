@@ -50,7 +50,7 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   [test_errors_stop_even_a_human_commit](/test/run). A file two contracts govern is the one's whose path holds it
   most closely, so a module inside the folder of another is judged alone, on its own settings; a path both name is in
   both: [test_a_module_inside_another_owns_its_folder](/test/run).
-- Size: at most `batch-lines` changed lines of code and tests, and one module, unless `Large-Batch: <reason>`, which
+- Size: one module, and `batch-lines` changed lines of code and tests as below, unless `Large-Batch: <reason>`, which
   still notes what it lifts. `batch-lines` comes from `cordee/config.yml`, `MAX_LINES` without it. A batch that changes
   the value is judged on its own, and gets a note saying so; only its own value stops a commit when it is not a number:
   [test_the_config_sets_the_batch_lines_of_the_repo](/test/run). A contract's `batch-lines` replaces it for a batch that
@@ -62,7 +62,10 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   back, counts whole: [test_a_rename_counts_only_its_edits](/test/run). Blank lines count for nothing, added or deleted:
   [test_blank_lines_do_not_count](/test/run). A file is binary by its content, a NUL in its first 8000 bytes, never by
   `.gitattributes`: code marked `binary` or `-diff` counts, with a note that says how to read it:
-  [test_code_marked_binary_still_counts](/test/run). Up to 5% over only gets a note:
+  [test_code_marked_binary_still_counts](/test/run). Over `batch-lines`, a batch gets a note that says it goes on; only
+  sensitive code (Markdown aside: it holds the contracts), code of a module at `risk: high`, or code in no module in a
+  repo at high risk, makes it SIZE, which names what it changes:
+  [test_over_batch_lines_refuses_only_sensitive_or_high_risk_code](/test/run). There, up to 5% over only gets a note:
   [test_over_max_lines_blocks_an_agent_warns_a_human](/test/run), [test_up_to_five_percent_over_only_notes](/test/run),
   [test_two_modules_block_an_agent](/test/run), [test_large_batch_lifts_both_limits](/test/run).
 - `install-hook` writes the `commit-msg` and `post-commit` hooks (and, when `tokens: true` in `cordee/config.yml`,

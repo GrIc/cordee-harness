@@ -64,7 +64,7 @@ test_a_module_inside_another_owns_its_folder() {
   printf 'Change rank\n\nAgent-Assisted: yes\n' > "$msg"
   fails bash cordee/bin/cordee audit --message "$msg"
   says 'DRIFT cordee/modules/rank.md: src/search/rank/a.py changed, its contract did not.'
-  says 'SIZE 2 changed lines of code and tests, over 1 (batch-lines in cordee/modules/rank.md)'
+  says 'NOTE 2 changed lines of code and tests, over 1 (batch-lines in cordee/modules/rank.md)'
   lacks 'cordee/modules/search.md'
   lacks 'modules.'
   lacks 'high risk'
@@ -398,21 +398,57 @@ test_deploy_refuses_a_kit_inside_the_repo() {
 }
 
 test_over_max_lines_blocks_an_agent_warns_a_human() {
-  echo 'More intent.' >> cordee/modules/search.md
+  printf -- '---\ngoverns: [src/search/]\nrisk: high\n---\n# search\n' > cordee/modules/search.md
   seq 1 211 > src/search/big.py
   git add -A
   fails bash cordee/bin/cordee audit
-  says "SIZE 211 changed lines of code and tests, over 200 (the kit's default) by more than 5%."
+  says "SIZE 211 changed lines of code and tests, over 200 (the kit's default) by more than 5%,"
+  says 'and it changes search, a module at high risk.'
   succeeds git commit -qm 'Add a big search'
   says "Warnings only, nothing marks this commit as an agent's; if one wrote it, add Agent-Assisted: yes and ask for"
 }
 
 test_up_to_five_percent_over_only_notes() {
-  echo 'More intent.' >> cordee/modules/search.md
+  printf -- '---\ngoverns: [src/search/]\nrisk: high\n---\n# search\n' > cordee/modules/search.md
   seq 1 210 > src/search/big.py
   git add -A
   succeeds bash cordee/bin/cordee audit
   says "NOTE 210 changed lines of code and tests, over 200 (the kit's default) but within 5%."
+}
+
+# Over batch-lines, only sensitive or high risk code needs Large-Batch: the contract, sensitive Markdown, does not.
+test_over_batch_lines_refuses_only_sensitive_or_high_risk_code() {
+  printf -- '---\ngoverns: [src/import]\nrisk: high\n---\n# import\n' > cordee/modules/import.md
+  seq 1 211 > tool.py
+  git add -A
+  succeeds bash cordee/bin/cordee audit
+  says 'NOTE 211 changed lines of code and tests'
+  git commit -q --no-verify -m 'Add a tool, import at high risk'
+  echo 'More intent.' >> cordee/modules/search.md
+  seq 1 211 > src/search/big.py
+  git add -A
+  succeeds bash cordee/bin/cordee audit
+  says "NOTE 211 changed lines of code and tests, over 200 (the kit's default): nothing sensitive or at risk: high,"
+  says 'so it goes on; split the next batch if this one was hard to read.'
+  lacks 'SIZE'
+  printf 'sensitive:\n  - src/search/big.py\n' > cordee/config.yml
+  git add -A
+  git commit -q --no-verify -m 'Add a big search, sensitive'
+  seq 1 212 > src/search/big.py
+  seq 1 211 > src/search/more.py
+  echo 'More intent.' >> cordee/modules/search.md
+  git add -A
+  fails bash cordee/bin/cordee audit
+  says 'and it changes sensitive src/search/big.py.'
+  says "Split the batch, or the human adds 'Large-Batch: <reason>' to the message."
+  git commit -q --no-verify -m 'Add more search'
+  echo 'risk: high' > cordee/config.yml
+  git add -A
+  git commit -q --no-verify -m 'Everything at high risk'
+  seq 1 211 > other.py
+  git add -A
+  fails bash cordee/bin/cordee audit
+  says 'and it changes code in no module, at high risk.'
 }
 
 test_the_config_sets_the_batch_lines_of_the_repo() {
@@ -423,7 +459,7 @@ test_the_config_sets_the_batch_lines_of_the_repo() {
   seq 1 105 > src/search/big.py
   git add -A
   succeeds bash cordee/bin/cordee audit
-  says 'NOTE 105 changed lines of code and tests, over 100 (batch-lines in cordee/config.yml) but within 5%.'
+  says 'NOTE 105 changed lines of code and tests, over 100 (batch-lines in cordee/config.yml): nothing sensitive'
   seq 1 300 > src/search/big.py
   echo 'batch-lines: 500' > cordee/config.yml
   git add -A
@@ -448,7 +484,7 @@ test_the_config_sets_the_batch_lines_of_the_repo() {
 
 test_a_contract_sets_the_batch_lines_of_its_module() {
   echo 'batch-lines: 300' > cordee/config.yml
-  printf -- '---\ngoverns: [src/search/]\nbatch-lines: 50\n---\n# search\n' > cordee/modules/search.md
+  printf -- '---\ngoverns: [src/search/]\nbatch-lines: 50\nrisk: high\n---\n# search\n' > cordee/modules/search.md
   printf -- '---\ngoverns: [src/import]\nbatch-lines: 400\n---\n# import\n' > cordee/modules/import.md
   git add -A
   git commit -qm 'Set the batch size of each module' 2> /dev/null
@@ -462,7 +498,7 @@ test_a_contract_sets_the_batch_lines_of_its_module() {
   seq 1 60 > src/search/big.py
   git add -A
   fails bash cordee/bin/cordee audit
-  says 'SIZE 60 changed lines of code and tests, over 50 (batch-lines in cordee/modules/search.md) by more than 5%.'
+  says 'SIZE 60 changed lines of code and tests, over 50 (batch-lines in cordee/modules/search.md) by more than 5%,'
   # Raised in the batch itself, it holds at once, with a note for the human.
   sed 's/batch-lines: 50/batch-lines: 100/' cordee/modules/search.md > cordee/modules/search.tmp
   mv cordee/modules/search.tmp cordee/modules/search.md
@@ -495,8 +531,8 @@ test_code_marked_binary_still_counts() {
   seq 1 211 > src/search/big.py
   head -c 3000 /dev/zero > src/search/logo.png
   git add -A
-  fails bash cordee/bin/cordee audit
-  says "SIZE 211 changed lines of code and tests, over 200 (the kit's default) by more than 5%."
+  succeeds bash cordee/bin/cordee audit
+  says "NOTE 211 changed lines of code and tests"
   says 'NOTE src/search/big.py: an attribute marks it binary, but it is text.'
   lacks 'NOTE src/search/logo.png'
 }
@@ -512,12 +548,12 @@ test_a_rename_counts_only_its_edits() {
   succeeds bash cordee/bin/cordee audit
   seq 1 211 >> src/search/large.py
   git add -A
-  fails bash cordee/bin/cordee audit
-  says "SIZE 211 changed lines of code and tests, over 200 (the kit's default) by more than 5%."
+  succeeds bash cordee/bin/cordee audit
+  says "NOTE 211 changed lines of code and tests"
   echo '*.py binary' > .gitattributes
   git add -A
-  fails bash cordee/bin/cordee audit
-  says "SIZE 211 changed lines of code and tests"
+  succeeds bash cordee/bin/cordee audit
+  says "NOTE 211 changed lines of code and tests"
   says 'NOTE src/search/large.py: an attribute marks it binary, but it is text.'
   # Prose renamed to code counts whole.
   git reset -q --hard
@@ -525,20 +561,20 @@ test_a_rename_counts_only_its_edits() {
   echo 'More intent.' >> cordee/modules/search.md
   git mv notes.md src/search/notes.py
   git add -A
-  fails bash cordee/bin/cordee audit
-  says "SIZE 300 changed lines of code and tests"
+  succeeds bash cordee/bin/cordee audit
+  says "NOTE 300 changed lines of code and tests"
   echo '*.py binary' > .gitattributes
   git add -A
-  fails bash cordee/bin/cordee audit
-  says "SIZE 300 changed lines of code and tests"
+  succeeds bash cordee/bin/cordee audit
+  says "NOTE 300 changed lines of code and tests"
 }
 
 test_blank_lines_do_not_count() {
   echo 'More intent.' >> cordee/modules/search.md
   seq 1 211 | awk '{ print; print ""; print "  " }' > src/search/big.py
   git add -A
-  fails bash cordee/bin/cordee audit
-  says "SIZE 211 changed lines of code and tests, over 200 (the kit's default) by more than 5%."
+  succeeds bash cordee/bin/cordee audit
+  says "NOTE 211 changed lines of code and tests"
   git commit -qm 'Add a big search' 2> /dev/null
   echo 'More intent.' >> cordee/modules/search.md
   grep -v '^ *$' src/search/big.py > "$tmp/big.py"
@@ -556,8 +592,8 @@ test_a_batch_of_many_files_counts_them_all() {
   for n in $(seq 1 120); do git mv "src/search/f$n.py" "src/search/g$n.py"; echo more >> "src/search/g$n.py"; done
   seq 1 100 > src/search/more.py
   git add -A
-  fails bash cordee/bin/cordee audit
-  says "SIZE 220 changed lines of code and tests"
+  succeeds bash cordee/bin/cordee audit
+  says "NOTE 220 changed lines of code and tests"
 }
 
 # Each contract costs a few git calls, much slower on Windows: over 3 s there, contracts.py is to cache git show.
@@ -814,7 +850,7 @@ test_bypass_quiz_still_checks_drift() {
 }
 
 test_bypass_quiz_still_checks_size() {
-  echo 'More intent.' >> cordee/modules/search.md
+  printf -- '---\ngoverns: [src/search/]\nrisk: high\n---\n# search\n' > cordee/modules/search.md
   seq 1 300 > src/search/big.py
   git add -A
   fails git commit -q -m 'Add a big search' -m 'Agent-Assisted: yes' -m 'Bypass-Quiz: urgent'
@@ -1163,13 +1199,13 @@ test_the_config_lists_what_is_not_code() {
   seq 1 300 > generated/schema.py
   git add -A
   succeeds bash cordee/bin/cordee audit
-  lacks 'SIZE'
+  lacks 'changed lines'
   # The kit's lock files count again: the list replaces the kit's.
   seq 1 300 > Gemfile.lock
   git add -A
-  fails bash cordee/bin/cordee audit
-  says 'SIZE 300 changed lines of code and tests'
-  # A batch that widens the list is judged by the list it had.
+  succeeds bash cordee/bin/cordee audit
+  says 'NOTE 300 changed lines of code and tests'
+  # A batch that widens the list is judged by the list it had, and the config is sensitive code.
   git rm -q --cached Gemfile.lock
   printf 'not-code:\n  - generated/\n  - src/\n' > cordee/config.yml
   seq 1 300 > src/search/big.py
