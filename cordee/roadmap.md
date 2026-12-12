@@ -2,7 +2,6 @@
 
 ## Fixes
 
-- [The tokens setting in config.yml is never validated](issues/tokens-config-validation.md).
 - [Claude Code log reader scans entire history on every commit](issues/claude-logs-mtime.md).
 - [The quiz key reveals answers in plain text](issues/hashed-quiz-key.md).
 - [Quiz answers follow predictable patterns](issues/random-quiz-answers.md).

@@ -1062,3 +1062,16 @@ the hook and `learn --audit`.
 _Rejected:_ the check in `form()` alone, as the issue proposed (`learn --audit` would let the same range through);
 putting an inverted range back in order in silence (it is most likely a typo on one number, and turning it around
 could cite other lines than the reviewer meant).
+
+## 105. A tokens value other than true or false stops the command (2026-12-12)
+
+`hooks.tokens_on()` read `tokens: yes`, `tokens: True` or `tokens: on` as `false` without a word, where the other
+settings of `cordee/config.yml` stop on a wrong value (issue tokens-config-validation). It now stops with
+`ERROR cordee/config.yml: tokens is yes. Write true or false.`, as `risk` does; an absent key stays `false`.
+`install-hook` (through `active_hooks()`, before it writes a hook), `doctor`, `hints`, and `brief` and `next` (which
+look for missing hooks) all go through it, and the comment in `config.yml` says to run `install-hook` after
+changing it: that is where the dev sees the error.
+_Rejected:_ the check in `contracts.py`, as the issue also proposed (`tokens` is no contract setting, and it would
+spread the check over a second module); checking it in the `commit-msg` hook too (that hook does not read `tokens`);
+accepting `yes`, `on` or `True` as synonyms (a second dialect to keep up, and `deploy --tokens` already takes only
+`true` and `false`).

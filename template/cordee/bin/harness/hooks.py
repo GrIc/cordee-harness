@@ -99,10 +99,14 @@ def active_hooks():
 
 
 def tokens_on():
-    """Whether cordee/config.yml turns the cockpit and the token ledger on."""
+    """Whether cordee/config.yml turns the cockpit and the token ledger on. Another value than true or false stops the
+    command."""
     path = os.path.join(git("rev-parse", "--show-toplevel"), "cordee/config.yml")
     text = quiz.read_lines(path) if os.path.isfile(path) else lines(try_git("show", "HEAD:cordee/config.yml") or "")
-    return value(text, "tokens") == "true"
+    found = value(text, "tokens") or "false"
+    if found not in ("true", "false"):
+        sys.exit(f"ERROR cordee/config.yml: tokens is {found}. Write true or false.")
+    return found == "true"
 
 
 def install_one(name, line):

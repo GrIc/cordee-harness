@@ -158,6 +158,15 @@ test_install_hook_keeps_the_last_line_of_exclude() {
   [ "$(cat "$exclude")" = "$(printf '*.log\n/QUIZ.md')" ]
 }
 
+test_install_hook_refuses_a_tokens_value_other_than_true_or_false() {
+  hooks=$(git rev-parse --git-path hooks)
+  rm "$hooks/commit-msg" "$hooks/post-commit"
+  echo 'tokens: yes' > cordee/config.yml
+  fails bash cordee/bin/cordee install-hook
+  says 'ERROR cordee/config.yml: tokens is yes. Write true or false.'
+  [ ! -e "$hooks/commit-msg" ] && [ ! -e "$hooks/post-commit" ]
+}
+
 test_install_hook_adds_the_ledger_hooks_that_pass_without_it() {
   hooks=$(git rev-parse --git-path hooks)
   committed='[ ! -f cordee/bin/cordee ] || bash cordee/bin/cordee committed'

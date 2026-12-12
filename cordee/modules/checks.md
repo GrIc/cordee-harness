@@ -65,7 +65,9 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   [test_install_hook_keeps_the_last_line_of_exclude](/test/run),
   [test_install_hook_respects_an_existing_hook](/test/run),
   [test_install_hook_adds_the_ledger_hooks_that_pass_without_it](/test/run),
-  [test_the_line_for_a_shared_hook](/test/run).
+  [test_the_line_for_a_shared_hook](/test/run). A `tokens` other than `true` or `false` stops it before it writes a
+  hook, as it stops `brief`, `next`, `doctor` and `hints`:
+  [test_install_hook_refuses_a_tokens_value_other_than_true_or_false](/test/run).
 - `deploy <source> <tag>`, run from the kit's clone, writes the kit's own files (`cordee/bin/`, `cordee/guide/`,
   `cordee/WORKFLOW.md`, `cordee/GETTING-STARTED.md` and `cordee/REFERENCE.md`, deleting what `bin/` and `guide/` no
   longer have), copies the rest of the template that the repo lacks with the CI file of the forge `origin` names,
