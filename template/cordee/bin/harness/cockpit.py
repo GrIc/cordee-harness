@@ -122,7 +122,9 @@ def cuts(seen, count):
     if not seen.total:
         return found
     servers = {name: cost for (kind, name), cost in sent.costs.items() if kind == MCP}
-    unused = sorted(set(servers) - sent.servers_called)
+    # A server cut since is no longer listed by the latest session: older sessions still weigh it, but it is not named.
+    kept = set(servers) if sent.listed is None else set(servers) & sent.listed
+    unused = sorted(kept - sent.servers_called)
     if unused:
         found["mcp"] = (f"MCP servers never called in this repo's logs, whose instructions cost"
                         f" {short(sum(servers[server] for server in unused) / count)} tokens a batch:"

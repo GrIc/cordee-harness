@@ -71,11 +71,18 @@ def trace(path, role, start, end, sent, tools):
     """Each reply of a log in the window. Adds to sent.costs what each piece sent along costs: written once, then read
     again with every later call until a compaction drops it."""
     live, pending, names, replies, rank, active = Counter(), Counter(), {}, set(), 0, False
+    listed, last = set(), 0
     for entry in entries(path):
         # A log with no entry in the window, empty or resumed without a prompt, owes the window no reply.
-        if not active and "timestamp" in entry and start < epoch(entry["timestamp"]) <= end:
-            active = True
-            sent.logs += 1
+        if "timestamp" in entry and start < epoch(entry["timestamp"]) <= end:
+            last = epoch(entry["timestamp"])
+            if not active:
+                active = True
+                sent.logs += 1
+        attachment = entry.get("attachment") or {}
+        if attachment.get("type") == "mcp_instructions_delta":
+            listed |= set(attachment.get("addedNames", []))
+            listed -= set(attachment.get("removedNames", []))
         if entry.get("subtype") == "compact_boundary":
             live.clear()
         message = entry.get("message") or {}
@@ -100,6 +107,9 @@ def trace(path, role, start, end, sent, tools):
             pending.clear()
         for source, size in pieces(entry, names, sent, tools):
             pending[source] += size
+    # The servers a session lists are what the dev has kept: the session with the latest entry in the window says.
+    if role == "writer" and last > sent.latest:
+        sent.latest, sent.listed = last, listed
 
 
 def pieces(entry, names, sent, tools):

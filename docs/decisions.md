@@ -1182,3 +1182,15 @@ they note the other two cases, never block. `mcp_instructions_delta` and `hook_a
 with no MCP server or no hook never sends them, so their absence proves nothing.
 _Rejected:_ the same note for those two (it would fire on every repo without a server or a hook); a listing required
 in each log (17 of 194 have none); the guard for the other tools (they send no such list).
+
+## 115. The MCP hint names the servers the latest session lists (2026-12-12)
+
+`hints` summed the logs of the whole window, so a server the dev denied afterwards was still named until the window
+moved past it (seen on 2026-11-15). The latest session is the writer log with the most recent entry in the window, and
+a server counts if a `mcp_instructions_delta` of that log added it and none removed it. An older session still weighs
+in the sums, but a server it alone lists is neither named nor counted in the hint's cost. A latest log with no delta,
+resumed or opened with no server, lists none, so the hint stays quiet: simpler than guessing which older log to trust.
+Tools that do not say (Codex and the other readers) keep naming from the whole window.
+_Rejected:_ the settings files (`.claude/settings.local.json` is Claude Code's, the kit would read a tool's private
+format a second time); a delay before a cut server drops out (the dev reads a hint already applied); falling back to
+the previous log when the latest has no delta (it brings the stale hint back after a cut of every server).

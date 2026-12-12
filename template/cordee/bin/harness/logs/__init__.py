@@ -43,7 +43,8 @@ class Sent:
     """What a tool sends along with its calls besides the conversation. costs holds each source's cost, estimated from
     its size; plugin_sizes, the largest size each plugin's skills had in the listing. logs counts the logs with an entry
     in the window, blank the replies there without a token count the reader knows, listings the skill listings any log
-    read holds, none for a tool that sends no such list."""
+    read holds, none for a tool that sends no such list. listed holds the MCP servers the latest session in the window
+    lists (latest is its last entry's time), none for a tool that does not say."""
     costs: Counter = field(default_factory=Counter)
     servers_called: set = field(default_factory=set)
     plugin_sizes: dict = field(default_factory=dict)
@@ -51,6 +52,8 @@ class Sent:
     logs: int = 0
     blank: int = 0
     listings: int = None
+    listed: set = None
+    latest: float = 0
 
 
 def label(source):

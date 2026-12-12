@@ -46,8 +46,9 @@ gives away is `usage`, the sums the [ledger](ledger.md) asks for.
   [test_report_reads_the_last_ten_batches_by_default](/test/cockpit). For Codex, what is sent along is the tool results,
   the skill listing and `AGENTS.md`: [test_codex_reads_a_thread_per_log_and_weighs_what_is_sent_along](/test/cockpit).
 - `hints` prints what the dev's last 10 agent batches show to cut, by batch: MCP servers whose
-  instructions are sent but whose tools were never called, plugins never called when the skill listing weighs 5% of
-  the cost or more, anything else sent along at 5% or more, a context over 150k tokens:
+  instructions are sent but whose tools were never called and that the latest session still lists
+  ([test_hints_leave_out_an_mcp_server_the_latest_session_no_longer_lists](/test/cockpit)), plugins never called when
+  the skill listing weighs 5% of the cost or more, anything else sent along at 5% or more, a context over 150k tokens:
   [test_hints_name_what_else_is_sent_along_and_a_long_context](/test/cockpit). The window counts batches, not days,
   so that a slow dev and a busy one get the same advice; a teammate's batch is not the dev's, who is the address git
   would write, through the mailmap and in any case:

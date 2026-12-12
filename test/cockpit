@@ -361,6 +361,24 @@ test_hints_say_what_to_cut_once_in_ten_batches() {
   fails "$(hints | wc -l | tr -d ' ')" 2
 }
 
+# A server the dev cut since is listed by older sessions only: the latest session's list says what is still sent.
+test_hints_leave_out_an_mcp_server_the_latest_session_no_longer_lists() {
+  real_repo
+  batch "@$(($(date +%s) - 7200)) +0000"
+  block=$(printf '%02000d' 0)
+  list() { echo '{"attachment":{"type":"mcp_instructions_delta","addedNames":['"$1"'],"addedBlocks":['"$2"']}}'; }
+  {
+    list '"docs","mail"' '"'"$block"'","'"$block"'"'
+    reply m1 "$(ago 3600)" claude-opus-5-5 0 10 0 100
+  } > "$claude/s1.jsonl"
+  {
+    list '"mail"' '"'"$block"'"'
+    reply m2 "$(date -u +%Y-%m-%dT%H:%M:%SZ)" claude-opus-5-5 0 10 0 100
+  } > "$claude/s2.jsonl"
+  bash "$kit/template/cordee/bin/cockpit" hints > "$tmp/out"
+  grep -q "^HINT MCP servers never called in this repo's logs, .* tokens a batch: mail\\.$" "$tmp/out"
+}
+
 test_report_reads_the_last_ten_batches_by_default() {
   real_repo
   reply m0 "$(ago 172800)" claude-opus-5-5 0 10 0 100 > "$claude/s0.jsonl"
