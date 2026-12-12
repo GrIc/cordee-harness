@@ -60,7 +60,9 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   adds the ledger to `post-commit`, writes `pre-push` and says how to turn the ledger off; when off, it removes its own
   `pre-push` and the core runs even without the cockpit and ledger files), or prints the line to add to a hook it did
   not write; each line passes in a repo without the harness. It adds `/QUIZ.md` to `.git/info/exclude` on a line of
-  its own: [test_install_hook_keeps_the_last_line_of_exclude](/test/run),
+  its own. The `post-commit` hook deletes the proposed message, `.git/cordee/message`, once the commit is made; a commit
+  the `commit-msg` hook refuses keeps it: [test_post_commit_removes_the_proposed_message](/test/run),
+  [test_install_hook_keeps_the_last_line_of_exclude](/test/run),
   [test_install_hook_respects_an_existing_hook](/test/run),
   [test_install_hook_adds_the_ledger_hooks_that_pass_without_it](/test/run),
   [test_the_line_for_a_shared_hook](/test/run).

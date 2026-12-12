@@ -818,6 +818,18 @@ test_bypass_quiz_without_a_reason_asks_the_quiz() {
   says 'No quiz for this agent-assisted batch'
 }
 
+test_post_commit_removes_the_proposed_message() {
+  batch
+  message=$(git rev-parse --git-path cordee/message)
+  printf 'Change search\n\nAgent-Assisted: yes\n' > "$message"
+  fails git commit -q -F "$message"
+  says 'No quiz for this agent-assisted batch'
+  [ -f "$message" ]
+  printf 'Bypass-Quiz: a test\n' >> "$message"
+  succeeds git commit -q -F "$message"
+  [ ! -e "$message" ]
+}
+
 test_risk_none_asks_no_quiz() {
   printf 'risk: none\n' > cordee/config.yml
   printf -- '---\ngoverns: [src/import/]\nrisk: normal\n---\n# import\n' > cordee/modules/import.md

@@ -52,6 +52,11 @@ def cordee_command(args):
         hooks.hook(args[1])
     elif command == "committed":
         journal.committed()
+        # Not in journal.committed(), which also runs before a commit the commit-msg hook may still refuse: the human
+        # reruns the same git commit -F.
+        message = git("rev-parse", "--git-path", "cordee/message")
+        if os.path.isfile(message):
+            os.remove(message)
     elif args == ["audit", "--message", "-"]:
         path = git("rev-parse", "--git-path", "cordee/message")
         save_input(path)

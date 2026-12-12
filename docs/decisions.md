@@ -1034,3 +1034,20 @@ name the suites as the files of `test/`, so that a new suite only adds a step to
 _Rejected:_ a shared `test/lib` sourced by every suite (governed by a single module, it would bring the issue back at
 each change of a helper); the three modules in one batch (too large to read and quiz); a loop over `test/` in CI (one
 step per suite says which one failed).
+
+## 103. The proposed message goes with the commit that took it (2026-12-12)
+
+`.git/cordee/message`, written at step 5 of COMPILE, outlived the commit, and `brief` judged it stale only when its
+mtime was older than the last commit's time: a commit in the same second, frequent with `risk: none` or `Bypass-Quiz`
+where no quiz is written, let the previous batch's message pass for the next one's (issue clean-message-file). The
+`post-commit` hook, through `cordee committed`, now deletes it: that hook runs only once the commit is made, even with
+`--no-verify`, so a commit the `commit-msg` hook refuses keeps its message and the human reruns the same
+`git commit -F`. It deletes without checking that the commit came from this message: after a commit, the index the
+message described is committed, and a partial commit or a `git reset --soft HEAD^` calls for a new message, which
+`next` asks for at step 5 when the file is missing. The mtime test of `brief.step_left` stays, as the net of a clone
+without the `post-commit` hook.
+_Rejected:_ deleting in `journal.committed()`, as the issue proposed (it also runs at the start of the `commit-msg`
+hook, of `audit`, `fingerprint` and `brief`, before the commit exists, so it would take the message of a commit the
+hook then refuses, and it returns at once when there is no quiz, the very case of the issue); `<=` in
+`brief.step_left` in this batch (a second module, and it would judge stale a message written in the second after a
+commit); comparing the message with HEAD's (the hook's trailers and git's cleanup change it).
