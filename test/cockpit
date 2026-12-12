@@ -442,8 +442,9 @@ test_hints_name_a_module_whose_quiz_is_flagged_twice() {
   [ -z "$(bash "$kit/template/cordee/bin/cockpit" hints)" ]
   hints() { bash "$kit/template/cordee/bin/cordee" hints; }
   text='were flagged unclear or not what you wanted'
-  fails "$(hints)" "HINT Quiz answers in import $text 2 times: propose the rule you would write.
-HINT Quiz answers in search $text 4 times: propose the rule you would write."
+  check='propose a test or a lint rule that checks it, or a line of prose if no check can.'
+  fails "$(hints)" "HINT Quiz answers in import $text 2 times: $check
+HINT Quiz answers in search $text 4 times: $check"
   fails "$(hints)" ''
   # Nor in another worktree of the clone, until ten batches there, though its branch has fewer.
   git worktree add -q --detach "$tmp/other" HEAD~5 && cd "$tmp/other"
@@ -462,7 +463,8 @@ test_hints_find_a_dev_with_a_plus_or_a_mailmap() {
   mkdir -p .git/cordee
   printf 'v2\t%s\tsearch\tunclear\t%s\t-\n' "$(date +%s)" One "$(date +%s)" Two > .git/cordee/quiz-journal
   fails "$(bash "$kit/template/cordee/bin/cordee" hints)" \
-    'HINT Quiz answers in search were flagged unclear or not what you wanted 2 times: propose the rule you would write.'
+    "HINT Quiz answers in search were flagged unclear or not what you wanted 2 times: propose a test or a lint rule \
+that checks it, or a line of prose if no check can."
 }
 
 names=${*:-$(declare -F | awk '$3 ~ /^test_/ { print $3 }')}

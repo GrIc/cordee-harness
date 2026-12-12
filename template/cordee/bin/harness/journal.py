@@ -109,12 +109,12 @@ def flagged(start):
 
 def hints():
     """The modules whose quiz answers the dev flagged unclear or not what they wanted twice over their last batches,
-    for the agent to propose a rule. Silent before the first batch and when nothing is new."""
+    for the agent to propose a check first. Silent before the first batch and when nothing is new."""
     times = batches(git("rev-parse", "--show-toplevel"))
     if not times:
         return
     found = {f"quiz {module}": (f"Quiz answers in {module} were flagged unclear or not what you wanted {flags} times:"
-                                " propose the rule you would write.")
+                                " propose a test or a lint rule that checks it, or a line of prose if no check can.")
              for module, flags in sorted(flagged(window(times)[0]).items()) if flags >= 2}
     show(found, times)
 

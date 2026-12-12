@@ -7,9 +7,3 @@ personal data), at the level of behavior and architecture everywhere else. Under
 plan, not at every nail: the map in `cordee/README.md` (gold), the contracts (silver), the code only where it is
 sensitive (bronze). Feedback mode is worth nothing while answers can be guessed, so the answer fix of the roadmap
 comes first.
-
-## Feedback proposes a check before a rule (quiz)
-
-- When `cordee hints` names a module flagged twice, it asks the agent to propose a test or a lint rule first, and a
-  line of prose only when no check can say it.
-- A check accepted on a *yes* is committed like any batch, with a `From-Quiz: <module>` trailer.

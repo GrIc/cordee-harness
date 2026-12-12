@@ -40,7 +40,9 @@ The questions that make the human understand an agent batch before it is committ
   [test_a_quiz_rewritten_for_the_same_batch_journals_its_flags](/test/quiz).
 - `cordee hints`, at handoff and whatever `tokens` says, names a module whose answers were flagged unclear or not what
   the dev wanted twice or more over their last 10 agent batches, counted once per question title and cause, then the
-  cockpit's hints when `tokens: true`. A hint comes back 10 batches later at the earliest, once per clone:
+  cockpit's hints when `tokens: true`. It asks the agent for a test or a lint rule first, and a line of prose only when
+  no check can say it; a check the human accepts is a batch of its own, with `From-Quiz: <module>`, which no check
+  reads. A hint comes back 10 batches later at the earliest, once per clone:
   [test_hints_name_a_module_whose_quiz_is_flagged_twice](/test/cockpit),
   [test_hints_find_a_dev_with_a_plus_or_a_mailmap](/test/cockpit). Before the first commit it says nothing:
   [test_before_the_first_commit_touched_says_so_and_the_hints_say_nothing](/test/run).

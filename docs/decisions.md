@@ -1162,3 +1162,13 @@ line, a contract whose `depends` changed while `cordee/README.md` did not. A not
 say it. A `depends` that names no module is left out of the graph. _Rejected:_ writing the graph into the README (a
 command that edits a file the human curates by hand); a finding that blocks (the map is gold but a hand-written table
 may be right already); an LLM drawing the map (the contracts already hold what it needs).
+
+## 113. A quiz hint asks for a check before a rule (2026-12-12)
+
+Part of the zoom cursor: when `cordee hints` names a module flagged twice, it asks the agent for a test or a lint rule
+first, and a line of prose only when no check can say it: a check keeps holding when nobody reads the prose. The check
+the human accepts is a batch like any other, with a `From-Quiz: <module>` trailer that the agent or the human writes.
+No check reads it: `audit` already lets unknown trailers through, and a wrong module name costs nothing but a line of
+history. _Rejected:_ writing the trailer automatically (nothing knows which batch answers the hint); checking that the
+module exists (`Spec-Unchanged` does because it spares a check, this one spares none); a trailer that lifts the size
+or drift checks for such a batch (a check from the quiz is code like any other).

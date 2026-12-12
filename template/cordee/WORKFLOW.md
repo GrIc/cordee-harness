@@ -68,8 +68,10 @@ A file is created when first needed.
    .git/cordee/message`. Start the next batch in a fresh session: a long one reads its whole history again with every
    call. Then run `bash cordee/bin/cordee hints`: it prints a line only when this dev's quiz answers in a module were
    flagged twice or, when `tokens: true` in `cordee/config.yml`, their costs show something new to cut. Put each to
-   the human as a question, with the change you would make (turn off a plugin or an MCP server, fold an output, write a
-   rule in the contract, the coding style or the quiz instructions), and make it only on a yes, in a batch of its own.
+   the human as a question, with the change you would make (turn off a plugin or an MCP server, fold an output; for a
+   quiz hint, a test or a lint rule first, a line of prose in the contract, the coding style or the quiz instructions
+   only when no check can say it), and make it only on a yes, in a batch of its own, with `From-Quiz: <module>` for a
+   quiz hint.
 
 Wherever a fresh reviewer is asked for (plan, batch, module), a tool that cannot spawn one does its part itself and
 says so; one that cannot pick a model or resume a sub-agent skips that.
@@ -207,6 +209,7 @@ keeps its text.
 | `Spec-Unchanged(<module>): <reason>` | the author | spares that module from the drift check and the one-module limit |
 | `Large-Batch: <reason>` | the human | lifts the size limits (`batch-lines` in `cordee/config.yml`, one module) |
 | `Bypass-Quiz: <reason>` | the human, never the agent | the hook asks no quiz; drift and size still apply |
+| `From-Quiz: <module>` | the author | none: the history says which module's quiz hint the batch answers |
 | `Quiz: 3/3, code 1 contract 2, covers 5/7` | the hook | records the passed quiz, its questions, their levels and the hunks of code they cite |
 
 A co-author address listed under `agent-emails` (see Contracts) counts as `Agent-Assisted: yes`, and so does a batch

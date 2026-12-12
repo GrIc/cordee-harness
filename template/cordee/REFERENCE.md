@@ -142,6 +142,7 @@ it at the path printed by `bash cordee/bin/cordee fingerprint`.
 | `Spec-Unchanged(<module>): <reason>` | Agent or human | Spares `<module>` from the contract drift check and from the single-module limit (its changed lines still count toward `batch-lines`). |
 | `Large-Batch: <reason>` | Human | Lifts both size limits (`batch-lines` and the single-module limit) while printing a `NOTE`. |
 | `Bypass-Quiz: <reason>` | Human (never the agent) | Skips the quiz even at `risk: high`; drift and size checks still apply. |
+| `From-Quiz: <module>` | Agent or human | None: records that the batch answers a quiz hint of `cordee hints` for `<module>`. |
 | `Quiz: 3/3, code 1 contract 2, covers 5/7` | `commit-msg` hook | Records the passed quiz, its levels and its hunk coverage. |
 
 ## 7. Optional module: Cockpit and Token Ledger (`tokens: true`)
@@ -195,7 +196,7 @@ Tracks what each product module costs in tokens per month, never per developer:
 | `bash cordee/bin/cordee install-hook` | Install `QUIZ.md` in `.git/info/exclude` and write the active git hooks (`commit-msg`, `post-commit`, and `pre-push` when `tokens: true`). |
 | `bash cordee/bin/cordee quiet <command>...` | Run a command, printing one summary line on success or the last 30 lines on failure. |
 | `bash cordee/bin/cordee doctor` | Print version, environment, hook status, token/ledger status, and audit timing, with `NOTE` lines for anything to fix. |
-| `bash cordee/bin/cordee hints` | At handoff, name a module whose quiz answers were flagged *unclear* or *not-wanted* twice in the last 10 batches, then the cockpit's cost hints when `tokens: true` (each at most once every 10 batches). |
+| `bash cordee/bin/cordee hints` | At handoff, name a module whose quiz answers were flagged *unclear* or *not-wanted* twice in the last 10 batches, asking for a test or a lint rule before a line of prose, then the cockpit's cost hints when `tokens: true` (each at most once every 10 batches). |
 | `bash cordee/bin/cordee map` | Print a Mermaid graph of the modules, drawn from each contract's `governs` and `depends` with no LLM call; it writes nothing, so paste it into `cordee/README.md` by hand. `audit` notes a contract whose `depends` changed while `cordee/README.md` did not. |
 | `bash cordee/bin/cordee touched [<commit>]` | List the modules changed by `<commit>` (`HEAD` by default) with their changed line counts. |
 | `bash <kit>/template/cordee/bin/cordee deploy <source> <tag> [--forge github\|gitlab] [--tokens true\|false] [--batch-lines N] [--risk none\|normal\|high] [--review-wait-hours N] [--abandoned-days N]` | Deploy or upgrade Cordee from a kit clone into the current repository, writing the settings given into `cordee/config.yml`. On a first deploy at a terminal, it asks the settings no option gave. |
