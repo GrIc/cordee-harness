@@ -41,6 +41,12 @@ def save_input(path):
         file.write(sys.stdin.buffer.read())
 
 
+def save_key(path):
+    """Writes a quiz key read on the standard input, its right letters sealed."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    quiz.write_lines(path, quiz.sealed(quiz.split_lines(sys.stdin.buffer.read().decode("utf-8", "replace"))))
+
+
 def misuse(text):
     print(text, file=sys.stderr)
     return 2
@@ -75,9 +81,9 @@ def cordee_command(args):
         print("quiz: QUIZ.md")
         print(f"key: {quiz.key_path()}")
     elif args == ["key"]:
-        save_input(quiz.key_path())
+        save_key(quiz.key_path())
     elif args == ["learn", "--key"]:
-        save_input(learn.key_path())
+        save_key(learn.key_path())
     elif args == ["learn", "--audit"]:
         learn.audit()
     elif args == ["learn", "--grade"]:

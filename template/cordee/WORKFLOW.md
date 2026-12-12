@@ -115,12 +115,12 @@ harness.
   - [ ] an error
   ```
 
-- the key, sent to `bash cordee/bin/cordee key` on its standard input, which writes it at the printed path: the
-  fingerprint, then one line per question with the right letter (A for the first box) and a hint for a wrong answer:
-  where to look, never which box. No question asks for a computation nobody does when reading code. For a human who
-  does not write in English, eight more lines word the block the hook writes under a wrong answer: wrong, hint, the
-  call to type *quiz feedback*, the question why, the three reasons (code not understood, question unclear, code not
-  what they wanted) in that order, and other, ending with `:`.
+- the key, sent to `bash cordee/bin/cordee key` on its standard input, which writes it at the printed path with each
+  letter hashed: the fingerprint, then one line per question with the right letter (A for the first box) and a hint
+  for a wrong answer: where to look, never which box. No question asks for a computation nobody does when reading
+  code. For a human who does not write in English, eight more lines word the block the hook writes under a wrong
+  answer: wrong, hint, the call to type *quiz feedback*, the question why, the three reasons (code not understood,
+  question unclear, code not what they wanted) in that order, and other, ending with `:`.
 
   ```
   3f2a9c...

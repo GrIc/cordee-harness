@@ -110,7 +110,8 @@ batches small and asks the [quiz](quiz.md) of an agent batch. It helps, it never
   prints the quiz journal's hints, then the cockpit's when `tokens: true`, as [quiz](quiz.md) says.
 - An agent whose sandbox keeps `.git/` read-only sends what the harness keeps there on the standard input:
   `audit --message -` saves the message at `.git/cordee/message` and audits it, `key` writes the quiz's key and
-  `learn --key` the key of a module to learn: [test_audit_saves_a_message_read_on_its_input](/test/run),
+  `learn --key` the key of a module to learn, their right letters hashed as [quiz](quiz.md) says:
+  [test_audit_saves_a_message_read_on_its_input](/test/run),
   [test_audit_checks_the_quiz_before_the_human](/test/quiz), [test_a_learn_quiz_is_graded_without_a_commit](/test/quiz).
   With Codex in `workspace-write`, once `bash cordee/bin/cordee` and `git add -A` are approved for good, a batch asks
   no other approval from the first read to the handoff: checked by hand, with Codex.

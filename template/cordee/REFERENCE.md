@@ -183,7 +183,7 @@ Tracks what each product module costs in tokens per month, never per developer:
 | `bash cordee/bin/cordee next` | Print the next step of `COMPILE` from git state, plus stale hooks and untracked files. |
 | `bash cordee/bin/cordee discover [<folder>]` | Sum the tracked code by folder, with how much a contract governs and the prose beside it, to map a repo that lived before the harness ([guide/discover.md](guide/discover.md)). |
 | `bash cordee/bin/cordee fingerprint` | Print the staged batch fingerprint and quiz/key paths, journaling any replaced quiz flags. |
-| `bash cordee/bin/cordee key` | Write the quiz key read on standard input at the path `fingerprint` prints, for a sandbox that keeps `.git/` read-only. |
+| `bash cordee/bin/cordee key` | Write the quiz key read on standard input at the path `fingerprint` prints, its right letters hashed so a `cat` does not show them; it also serves a sandbox that keeps `.git/` read-only. |
 | `bash cordee/bin/cordee learn <module>` | Start a quiz on a module no batch changes, in `LEARN.md` and its own key; `learn --key` writes the key read on standard input, `learn --audit` checks the quiz, `learn --grade` grades it without a commit ([guide/learn.md](guide/learn.md)). |
 | `bash cordee/bin/cordee install-hook` | Install `QUIZ.md` in `.git/info/exclude` and write the active git hooks (`commit-msg`, `post-commit`, and `pre-push` when `tokens: true`). |
 | `bash cordee/bin/cordee quiet <command>...` | Run a command, printing one summary line on success or the last 30 lines on failure. |

@@ -1098,3 +1098,16 @@ boxes (an agent does not draw at random in its head): `A A A` is a quiz like any
 _Rejected:_ warning on other patterns (all different, the run A B C): a pattern forbidden makes another one to avoid,
 and on three questions a draw has no pattern to check; a command that shuffles the boxes of `QUIZ.md` and rewrites the
 key (it would touch the key, which the first issue of the roadmap changes, and a draw by the reviewer is enough).
+
+## 108. The quiz key holds each right letter hashed (2026-12-12)
+
+The key kept each right letter in clear (`A Because of A.`): a `cat` of it, by a distracted human or a tool that reads
+`.git/`, gave every answer without reading the diff (issue hashed-quiz-key). `key` and `learn --key` still take the
+letters, and write in their place the SHA-256 of the fingerprint, the question's number and the letter; grading hashes
+the ticked box the same way. The hint stays in clear: `feedback` copies it into `QUIZ.md`. A `-`, or a letter past D,
+stays as written, and a hash that matches none of the boxes reads as no right box. A key with a letter in clear is
+refused, with the command to send it again to: a clone mid-quiz when it upgrades resends one key. This replaces
+decision 10 on hashed answers. The hash keeps out a casual or automatic read, not an agent set on cheating: four letters
+to try take a script.
+_Rejected:_ an HMAC with a secret (where to keep it that the agent cannot read?); reading both formats (an old key would
+keep its letters in clear for as long as nobody resends it).

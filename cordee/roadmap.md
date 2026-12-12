@@ -2,7 +2,6 @@
 
 ## Fixes
 
-- [The quiz key reveals answers in plain text](issues/hashed-quiz-key.md).
 - [A wrong answer is fixed by ticking another box of the same question](issues/retry-same-question.md).
 - [The format guard does not see a renamed attachment](issues/attachment-format-guard.md).
 - [The cockpit's tests read only logs the kit wrote](issues/real-log-excerpts.md).
@@ -10,7 +9,7 @@
 
 ## Next
 
-- [Zoom cursor: quiz depth follows impact](changes/zoom-cursor.md), after the quiz key and answer fixes above.
+- [Zoom cursor: quiz depth follows impact](changes/zoom-cursor.md), after the answer fix above.
 
 ## Then
 

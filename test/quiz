@@ -216,6 +216,41 @@ test_feedback_never_changes_the_grade() {
   git log -1 --format=%B | grep -qx 'Quiz: 3/3, covers 1/1'
 }
 
+test_the_key_seals_its_right_letters() {
+  local key
+  key=$(git rev-parse --git-path cordee/quiz-key)
+  batch
+  write_quiz src/search/a.py 'A - C'
+  [ "$(grep -c '^[0-9a-f]\{64\} Because of [AC]\.$' "$key")" -eq 2 ]
+  grep -qx -- '- Because of -.' "$key"
+  answer A B C
+  fails bash cordee/bin/cordee audit
+  says 'Question 2 has no right box in the key'
+  write_quiz src/search/a.py 'A B C'
+  ! grep -q '^[A-D] ' "$key"
+  answer A C C
+  fails agent_commit 'Change search'
+  says 'Question 2 is wrong'
+  lacks 'Question 1 is wrong'
+  answer A B C
+  succeeds agent_commit 'Change search'
+}
+
+test_a_key_with_a_letter_in_clear_is_refused() {
+  local key
+  key=$(git rev-parse --git-path cordee/quiz-key)
+  batch
+  write_quiz src/search/a.py 'A B C'
+  printf '%s\n' "$(head -n 1 "$key")" 'A Because of A.' 'B Because of B.' 'C Because of C.' > key.txt
+  cp key.txt "$key"
+  answer A B C
+  fails agent_commit 'Change search'
+  says 'gives the right letter of question 1 in clear'
+  bash cordee/bin/cordee key < key.txt
+  rm key.txt
+  succeeds agent_commit 'Change search'
+}
+
 journal() { cat "$(git rev-parse --git-common-dir)/cordee/quiz-journal"; }
 
 # Fails questions 2 and 3, ticks "unclear" under 2 and writes words with a tab under 3, fails again, then passes.

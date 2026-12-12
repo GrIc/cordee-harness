@@ -17,6 +17,9 @@ The questions that make the human understand an agent batch before it is committ
 - A batch that changes or deletes a module declaring `risk: high` asks three or more, and `audit` fails until their
   `See` lines cite every hunk of code, the hook never: [test_a_high_risk_quiz_covers_every_hunk](/test/quiz),
   [test_a_deleted_high_risk_contract_is_high_risk](/test/quiz).
+- `key` and `learn --key` write the key with each right letter hashed with the fingerprint and the question's
+  number, and grading hashes the ticked box the same way; a key with a letter in clear is refused:
+  [test_the_key_seals_its_right_letters](/test/quiz), [test_a_key_with_a_letter_in_clear_is_refused](/test/quiz).
 - A wrong answer writes its block once, in the dev's language when the key words it, and the boxes never change the
   grade: [test_a_wrong_answer_writes_a_hint_block_in_the_quiz](/test/quiz),
   [test_a_new_try_keeps_the_feedback_ticked](/test/quiz), [test_feedback_never_changes_the_grade](/test/quiz),

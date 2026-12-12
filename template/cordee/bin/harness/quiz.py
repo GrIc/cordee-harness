@@ -96,7 +96,11 @@ def state():
 def read_lines(path):
     """A file's lines, without the CR a Windows editor adds."""
     with open(path, encoding="utf-8", errors="replace", newline="") as file:
-        text = file.read().replace("\r", "")
+        return split_lines(file.read())
+
+
+def split_lines(text):
+    text = text.replace("\r", "")
     return text.split("\n")[:-1] if text.endswith("\n") else text.split("\n")
 
 
@@ -111,10 +115,29 @@ def fingerprint(tree, parent):
     return hashlib.sha1(b"blob %d\0" % len(text) + text).hexdigest()
 
 
+def seal(batch, number, letter):
+    """What the key holds for a question's right letter. A cat of the key does not show the letter; hashing the four
+    letters does, but that takes a script written to cheat."""
+    return hashlib.sha256(f"{batch} {number} {letter}".encode()).hexdigest()
+
+
+def sealed(rows):
+    """A key as the reviewer writes it, each right letter sealed. Its question lines are those right after the
+    fingerprint that start with one letter or a -: the words of the block come after them."""
+    for number, row in enumerate(rows[1:], 1):
+        letter, space, hint = row.partition(" ")
+        if not re.fullmatch("[A-Z-]", letter):
+            break
+        if letter in "ABCD":
+            rows[number] = seal(rows[0], number, letter) + space + hint
+    return rows
+
+
 def questions(quiz, key_file):
-    """Each question of a quiz: its number, boxes, ticked boxes, the ticked letter, what its See cites, the key's
-    letter for it (- when the key has none among the boxes) and the key's hint. The one reader of the key's answers."""
+    """Each question of a quiz: its number, boxes, ticked boxes, the ticked box's seal, what its See cites, the key's
+    seal for it (- when it seals none of the boxes) and the key's hint. The one reader of the key's answers."""
     key = read_lines(key_file)
+    batch = key[0] if key else ""
     found = []
     for line in read_lines(quiz):
         if line.startswith("## "):
@@ -126,11 +149,15 @@ def questions(quiz, key_file):
             if re.match(r"- \[[xX]\]", line):
                 found[-1].ticks += 1
                 # Past the fourth box, no letter: the form refuses it.
-                found[-1].pick = "ABCD"[found[-1].boxes - 1: found[-1].boxes]
+                found[-1].pick = seal(batch, len(found), "ABCD"[found[-1].boxes - 1: found[-1].boxes])
     for question in found:
         answer = key[question.number] if question.number < len(key) else ""
         right, _, hint = answer.partition(" ")
-        question.right = right if len(right) == 1 and right in "ABCD"[: question.boxes] else "-"
+        if re.fullmatch("[A-D]", right):
+            sys.exit(f"{key_file} gives the right letter of question {question.number} in clear: the reviewer sends the"
+                     " key again to bash cordee/bin/cordee key (learn --key for LEARN.md), which seals it.")
+        boxes = [seal(batch, question.number, letter) for letter in "ABCD"[: question.boxes]]
+        question.right = right if right in boxes else "-"
         question.hint = hint.lstrip(" ").replace("\t", " ")
         question.see = question.see.replace("\t", " ")
     return found
