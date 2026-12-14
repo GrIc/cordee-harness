@@ -1,16 +1,17 @@
-# Developing Cordee
+# Developing Cordee 5.0
 
-- `template/` is what lands in user repos. Edit it; never copy it elsewhere in the kit.
-- The kit follows its own rules and runs its own harness: `template/AGENTS.md`, `template/cordee/WORKFLOW.md` and
-  `template/cordee/coding-style.md` apply here, `cordee/bin/cordee` runs the template's script, and its contracts are
-  `cordee/modules/checks.md` and the modules it links.
-- Rules the coding style leaves to settle, for the kit: no formatter or linter, two-space indents (PEP 8 in Python),
-  120 columns, snake_case functions, an error says what to do next, the command dispatch last (bash defines before it
-  calls).
-- Run each suite in `test/` before proposing a batch, as `bash cordee/bin/cordee quiet bash test/<suite>`, which
-  prints one line when it passes.
-- Keep shell output short: long commands through `bash cordee/bin/cordee quiet`, files read by range (`sed -n`, `head`,
-  `grep -n`), never a whole file or diff when a range will do.
-- `docs/feedback/` is local input from field use: read it, never commit it.
-- Decisions about the kit go to `docs/decisions.md`, with a `Rejected:` line.
+Cordee 5.0 is the rope: a zero-token loop that quizzes the human on each agent batch before the commit, and slows the
+agent down in a zone when the human loses track. Spec: `docs/rope.md`. Read it before any change.
+
+- Python 3.10 or later, standard library only, PEP 8, 120 columns. No dependency, no network, no LLM call.
+- Code in `src/cordee/`, entry point `bin/cordee`, tests in `tests/` with `unittest`.
+- Nothing is ever written in the user's repo: state lives under `$CORDEE_HOME` (default `~/.cordee`).
+- Tests build their git repos with `tests/helpers.py`, which isolates them from the user's git config and hooks.
+  Never write to `~/.git-hooks` or any global git config.
+- Run all tests before handing a batch over: `python3 -m unittest discover -s tests -q` prints `OK`.
+- Write the test first and watch it fail.
+- Comments are rare and say why. Messages say what to do next.
+- Decisions about the tool go to `docs/decisions.md`, with a `Rejected:` line.
 - Never commit, push or tag: the human does.
+- 4.x lives on branch `v4`, frozen at 4.3.0. Its code is a source to port from (`git show v4:<path>`), never to
+  merge back.
