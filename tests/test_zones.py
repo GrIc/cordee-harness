@@ -1,0 +1,42 @@
+from cordee import diff, zones
+from cordee.workspace import Config
+from tests.helpers import RepoTest, commit
+from tests.helpers import git as run_git
+
+
+class ZonesTest(RepoTest):
+    def test_zone_of(self):
+        self.assertEqual(zones.zone_of("src/billing/a/b.py", 2), "src/billing")
+        self.assertEqual(zones.zone_of("README.md", 2), ".")
+        self.assertEqual(zones.zone_of("src/x.py", 2), "src")
+        self.assertEqual(zones.zone_of("src/billing/a/b.py", 3), "src/billing/a")
+
+    def test_of_change(self):
+        commit(self.repo, {"README.md": "hi\n"})
+        for path in ("src/billing/a.py", "src/billing/b.py", "lib/c.py", "d.py"):
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text("x = 1\n")
+        self.assertEqual(zones.of_change(diff.measure(str(self.repo)), 2), [".", "lib", "src/billing"])
+
+    def test_familiar_after_own_commit(self):
+        top, cfg = str(self.repo), Config()
+        self.assertFalse(zones.familiar(top, "src/billing", "dev@example.com", cfg))
+        run_git(self.repo, "-c", "user.email=other@example.com", "commit", "-q", "--allow-empty", "-m", "start")
+        (self.repo / "src/billing").mkdir(parents=True)
+        (self.repo / "src/billing/a.py").write_text("x = 1\n")
+        run_git(self.repo, "add", "-A")
+        run_git(self.repo, "-c", "user.email=other@example.com", "commit", "-q", "-m", "theirs")
+        self.assertFalse(zones.familiar(top, "src/billing", "dev@example.com", cfg))
+        commit(self.repo, {"src/billing/a.py": "x = 2\n"})
+        self.assertTrue(zones.familiar(top, "src/billing", "DEV@example.com", cfg))
+        self.assertFalse(zones.familiar(top, "src", "dev@example.com", cfg))
+
+    def test_doc_commit_does_not_make_familiar(self):
+        commit(self.repo, {"src/billing/README.md": "hi\n", "src/billing/test_a.py": "x = 1\n"})
+        self.assertFalse(zones.familiar(str(self.repo), "src/billing", "dev@example.com", Config()))
+
+    def test_root_zone(self):
+        commit(self.repo, {"src/a.py": "x = 1\n"})
+        self.assertFalse(zones.familiar(str(self.repo), ".", "dev@example.com", Config()))
+        commit(self.repo, {"setup.py": "x = 1\n"})
+        self.assertTrue(zones.familiar(str(self.repo), ".", "dev@example.com", Config()))
