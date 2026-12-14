@@ -3,7 +3,7 @@
 ## Upgrade
 
 1. The first line of `cordee/README.md` gives `<source>` and the deployed tag `<old>`; without a URL there, `<source>`
-   is `https://github.com/GrIc/cordee-harness`. `git ls-remote --tags --refs <source>` gives the latest `vX.Y.Z`
+   is `https://github.com/GrIc/cordee-harness`. `git ls-remote --tags --refs <source>` gives the latest `v4.Y.Z`
    (`<new>`).
 2. `git clone --branch <new> <source> <tmp>`. A repo with `sdd/bin/sdd` instead of `cordee/bin/cordee` follows
    [from-sdd-fabrik.md](from-sdd-fabrik.md) from here.

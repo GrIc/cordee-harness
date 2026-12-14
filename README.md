@@ -1,5 +1,8 @@
 # Cordee
 
+> 4.x is frozen at 4.3.0: no fix and no feature from now on, known limits are in `cordee/roadmap.md`. Cordee
+> 5.0 is built on `main` and is not an upgrade path: a repo on 4.x stays on `v4` tags.
+
 Coding agents write code faster than a team can read it. Most agent harnesses help them write even more: longer
 prompts, more autonomy, bigger changes. Cordee does the opposite: agent code enters the repository only as fast as
 a human understands it.
@@ -184,7 +187,7 @@ flowchart LR
 
 ## Deploy
 
-Without an agent, run this from the repository, in bash (Git Bash on Windows), with the latest `vX.Y.Z` of the
+Without an agent, run this from the repository, in bash (Git Bash on Windows), with the latest `v4.Y.Z` of the
 [tags](https://github.com/GrIc/cordee-harness/tags) for `<tag>`:
 
 ```
@@ -204,7 +207,7 @@ former name: follow [the switch](template/cordee/guide/from-sdd-fabrik.md) inste
 
 1. Check the dependencies: `git`, and Python 3.10 or later as `python3`, `python` or `py -3` (`python3 --version`).
    If one is missing, tell the human how to install it for their system, and stop.
-2. Fetch the latest release into a temporary directory, taking the highest `vX.Y.Z` from the first command. `<source>`
+2. Fetch the latest release into a temporary directory, taking the highest `v4.Y.Z` from the first command. `<source>`
    is the URL the human gave, such as an internal mirror, or else `https://github.com/GrIc/cordee-harness`:
 
    ```

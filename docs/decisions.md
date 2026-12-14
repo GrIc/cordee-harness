@@ -1207,3 +1207,15 @@ still tell a quizzed batch.
 _Rejected:_ no trailer at `feedback` (CI replay and amends read it to tell a quizzed batch from an unquizzed one); the
 score in a git note that is never pushed (one more ref to keep local, for a number nobody else needs); dropping `n/n`
 at `gate` too (4.2 history and its readers use it, and it holds no score).
+
+## 117. 4.x is frozen at 4.3.0; 5.0 starts from a clean tree on main (2026-12-14)
+
+4.x asks for module contracts, a quiz at the commit and logs read from six tools: too much to keep up for one
+maintainer, and too slow for teams just starting with agents. 4.3.0 ships what was done (quiz off, feedback or gate,
+levels by impact, no score in the history) and the line stops there: branch `v4`, no fix, open issues kept as known
+limits in `cordee/roadmap.md`. The deploy and upgrade guides now take the highest `v4` tag, so a 4.x repo never
+fetches 5.0, which keeps no file in the repo and is not an upgrade path. 5.0 grows on `main` in the same repository,
+from a clean tree.
+_Rejected:_ a new repository (it loses the URL already shared); rewriting history (nothing pushed needed undoing);
+fixing the open issues first (each would reopen the line); an upgrade path to 5.0 (nothing of 4.x lives on in a 5.0
+repo).
