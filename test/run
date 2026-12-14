@@ -965,7 +965,7 @@ test_quiz_off_asks_no_quiz_and_still_checks_drift_and_size() {
   says 'SIZE the batch changes code of 2 modules'
 }
 
-test_quiz_feedback_never_refuses_and_says_the_score() {
+test_quiz_feedback_never_refuses_and_keeps_the_score_local() {
   printf 'quiz: feedback\n' > cordee/config.yml
   git add -A
   git commit -qm 'Quiz for feedback only'
@@ -976,7 +976,7 @@ test_quiz_feedback_never_refuses_and_says_the_score() {
   answer A C C
   succeeds agent_commit 'Change search'
   says 'Question 2 is wrong. Hint: Because of B.'
-  git log -1 --format=%B | grep -qx 'Quiz: feedback 2/3, code 3, covers 1/1'
+  git log -1 --format=%B | grep -qx 'Quiz: feedback, code 3, covers 1/1'
   succeeds bash cordee/bin/cordee audit --range HEAD~1..HEAD
   says '1 quizzed'
 }

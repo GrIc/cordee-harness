@@ -15,7 +15,7 @@ from harness.size import PROSE_OR_GIT, not_code, size
 
 QUIZ_STATES = {"quizzed": "quizzed", "bypassed": "bypassed with a reason", "own": "the human's own",
                "neither": "an agent's with neither quiz nor reason"}
-QUIZZED = r"^Quiz:[^\S\n]*(feedback[^\S\n]+)?[0-9]+/[0-9]+"
+QUIZZED = r"^Quiz:[^\S\n]*(feedback\b|[0-9]+/[0-9]+)"
 QUIZ_LEVELS = ("off", "feedback", "gate")
 
 

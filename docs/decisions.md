@@ -1194,3 +1194,16 @@ Tools that do not say (Codex and the other readers) keep naming from the whole w
 _Rejected:_ the settings files (`.claude/settings.local.json` is Claude Code's, the kit would read a tool's private
 format a second time); a delay before a cut server drops out (the dev reads a hint already applied); falling back to
 the previous log when the latest has no delta (it brings the stale hint back after a cut of every server).
+
+## 116. A feedback quiz leaves no score in the history (2026-12-14)
+
+At `quiz: feedback` the hook wrote `Quiz: feedback 2/3`: how many answers a dev got right, in a commit pushed under
+their name, which the workflow itself rules out ("a fact about the code, never about the dev"). Before a wider rollout,
+a per-person result in a shared history is a matter for staff representatives, and it teaches nothing the hint on the
+dev's machine does not. The trailer is now `Quiz: feedback`, with the levels and the coverage; the hint, the block and
+the journal stay on the machine. At `gate`, `Quiz: 3/3` stays: a wrong answer refuses the commit, so the count is
+always full and says what the batch asked, not how the dev did. `QUIZZED` reads both forms, so CI replay and amends
+still tell a quizzed batch.
+_Rejected:_ no trailer at `feedback` (CI replay and amends read it to tell a quizzed batch from an unquizzed one); the
+score in a git note that is never pushed (one more ref to keep local, for a number nobody else needs); dropping `n/n`
+at `gate` too (4.2 history and its readers use it, and it holds no score).

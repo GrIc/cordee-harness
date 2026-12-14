@@ -53,7 +53,9 @@ def hook(message_file):
     if re.search(r"^Bypass-Quiz:[^\S\n]*$", message, re.M):
         print("Bypass-Quiz needs a reason after the colon: without one, the quiz is still asked.", file=sys.stderr)
     if batch.quiz == "feedback" and os.path.isfile(quiz.QUIZ):
-        trailer = f"Quiz: feedback {grade_feedback(batch)}/{batch.count}"
+        grade_feedback(batch)
+        # The history is shared: how many answers were right stays on this machine.
+        trailer = "Quiz: feedback"
     else:
         quiz.grade(batch)
         trailer = f"Quiz: {batch.count}/{batch.count}"
@@ -66,7 +68,7 @@ def hook(message_file):
 
 def grade_feedback(batch):
     """Grades the quiz of a batch at quiz: feedback, which never refuses the commit: writes a block under each wrong
-    answer and prints its hint, since QUIZ.md goes once the commit is made. Returns how many answers are right."""
+    answer and prints its hint, since QUIZ.md goes once the commit is made."""
     quiz.form(batch)
     wrong = {question.number: question.hint for question in batch.questions
              if question.ticks != 1 or question.pick != question.right}
@@ -74,7 +76,6 @@ def grade_feedback(batch):
         print(f"Question {number} is wrong. Hint: {hint}", file=sys.stderr)
     if wrong:
         quiz.feedback(wrong, batch.count, quiz.QUIZ, quiz.key_path())
-    return batch.count - len(wrong)
 
 
 def read_message(message_file):
