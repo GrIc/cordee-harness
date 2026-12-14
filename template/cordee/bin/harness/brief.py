@@ -9,7 +9,7 @@ from collections import Counter
 
 from harness import quiz
 from harness.checks import check, quiz_form
-from harness.contracts import config, governs
+from harness.contracts import config, from_disk, governs
 from harness.doctor import missing
 from harness.git import commit_or, empty_tree, exists, git, lines, me, try_git
 from harness.hooks import exclude, install
@@ -19,6 +19,8 @@ from harness.size import PROSE_OR_GIT
 # The defaults of cordee/config.yml's review-wait-hours and abandoned-days: a pushed branch waits for a review once its
 # last commit is this many hours old, and counts as abandoned past this many days.
 REVIEW_WAIT_HOURS, ABANDONED_DAYS = 4, 14
+# Unplanned issues in cordee/issues/ before brief points to cordee status.
+UNPLANNED_ISSUE_HINT = 3
 # Not the project's code: what deploy writes besides cordee/ (CI files and tool settings, at the root or in a dot
 # folder), and the legal files a forge creates with a new repo.
 NOT_CODE_YET = re.compile(r"^(cordee/|\.|opencode\.json$|kilo\.jsonc$|(LICEN[CS]E|COPYING|NOTICE)(\.txt)?$)")
@@ -37,7 +39,131 @@ def brief(module):
     if module:
         for line in newcomer(address, module):
             print(line)
+    unplanned = unplanned_issues(git("rev-parse", "--show-toplevel"))
+    if len(unplanned) >= UNPLANNED_ISSUE_HINT:
+        print(f"{len(unplanned)} unplanned issues in cordee/issues/: run bash cordee/bin/cordee status to triage or"
+              " plan them.")
     install_missing_hooks()
+
+
+def status():
+    """Modules with their state, upcoming roadmap changes and unplanned issues, read from git and cordee/."""
+    top = git("rev-parse", "--show-toplevel")
+    os.chdir(top)
+    changes, per_module = open_changes(top)
+    tree, governed, rows = git("write-tree"), set(), []
+    modules_dir = os.path.join(top, "cordee/modules")
+    contracts = sorted(name[:-3] for name in (os.listdir(modules_dir) if os.path.isdir(modules_dir) else [])
+                       if name.endswith(".md") and os.path.isfile(os.path.join(modules_dir, name)))
+    for name in contracts:
+        rel = f"cordee/modules/{name}.md"
+        from_disk(tree, rel)
+        patterns = governs(f"{tree}:{rel}")
+        files = lines(git("ls-files", "--", *patterns, cwd=top)) if patterns else []
+        governed.update(files)
+        batches = per_module[name]
+        if batches:
+            state = f"wip: {batches} {'batch' if batches == 1 else 'batches'} left"
+        elif any(not PROSE_OR_GIT.search(path) for path in files):
+            state = "done"
+        else:
+            state = "defined"
+        rows.append(f"  {name}: {state}")
+    for name in sorted(set(readme_modules(top)) - set(contracts)):
+        rows.append(f"  {name}: to define")
+    ungoverned = Counter()
+    for path in lines(git("ls-files", cwd=top)):
+        if path not in governed and not PROSE_OR_GIT.search(path) and not NOT_CODE_YET.match(path):
+            ungoverned[path.split("/", 1)[0] + "/" if "/" in path else "(root)"] += 1
+    for folder, count in sorted(ungoverned.items()):
+        rows.append(f"  {folder}: to define ({count} {'file' if count == 1 else 'files'})")
+    print("Modules:\n" + ("\n".join(rows) if rows else "  (none)"))
+    print("Roadmap:")
+    if changes:
+        for rel, count, mods, listed in changes:
+            batches = f"{count} {'batch' if count == 1 else 'batches'} left" if count else "no batches yet"
+            who = f" ({', '.join(mods)})" if mods else ""
+            note = "" if listed else " [not in roadmap]"
+            print(f"  {rel}: {batches}{who}{note}")
+    else:
+        print("  (none)")
+    print("Unplanned issues:")
+    unplanned = unplanned_issues(top)
+    print("\n".join(f"  {rel}: {title}" if title else f"  {rel}" for rel, title in unplanned) or "  (none)")
+
+
+def open_changes(top):
+    """Open cordee/changes/*.md plans, roadmap order first, with batch counts and modules touched."""
+    folder = os.path.join(top, "cordee/changes")
+    on_disk = sorted(f"changes/{name}" for name in (os.listdir(folder) if os.path.isdir(folder) else [])
+                     if name.endswith(".md") and os.path.isfile(os.path.join(folder, name)))
+    ordered = list(dict.fromkeys(re.findall(r"\[[^\]]+\]\((changes/[^)\s]+\.md)\)",
+                                            read_text(os.path.join(top, "cordee/roadmap.md")))))
+    listed = set(ordered)
+    paths = [rel for rel in ordered if rel in on_disk] + [rel for rel in on_disk if rel not in listed]
+    changes, per_module = [], Counter()
+    for rel in paths:
+        count, mods = 0, []
+        for match in re.finditer(r"(?m)^## .+\(([^()]+)\)\s*$", read_text(os.path.join(top, "cordee", rel))):
+            count += 1
+            tag = match.group(1).strip()
+            if tag != "no module":
+                if tag not in mods:
+                    mods.append(tag)
+                per_module[tag] += 1
+        changes.append((rel, count, mods, rel in listed))
+    return changes, per_module
+
+
+def readme_modules(top):
+    """Module names listed under ## Modules in cordee/README.md, none when the template placeholder is still there."""
+    text = read_text(os.path.join(top, "cordee/README.md"))
+    if not text or re.search(r"^# <Project>$", text, re.M):
+        return []
+    found, inside = [], False
+    for line in text.splitlines():
+        if re.match(r"^##\s+", line):
+            inside = bool(re.match(r"^##\s+Modules\s*$", line))
+        elif inside and line.lstrip().startswith("|"):
+            parts = line.split("|")
+            if len(parts) < 3:
+                continue
+            cell = parts[1].strip()
+            if cell.lower() == "module" or re.fullmatch(r"[-:\s]+", cell):
+                continue
+            linked = re.match(r"^\[([^\]]+)\]\([^)]+\)$", cell)
+            name = (linked.group(1) if linked else cell).strip("` ")
+            if name:
+                found.append(name)
+    return found
+
+
+def unplanned_issues(top):
+    """Files of cordee/issues/*.md not named by any open cordee/changes/*.md, as (rel, title)."""
+    issues_dir = os.path.join(top, "cordee/issues")
+    if not os.path.isdir(issues_dir):
+        return []
+    changes_dir = os.path.join(top, "cordee/changes")
+    planned = "\n".join(read_text(os.path.join(changes_dir, name))
+                        for name in (os.listdir(changes_dir) if os.path.isdir(changes_dir) else [])
+                        if name.endswith(".md") and os.path.isfile(os.path.join(changes_dir, name)))
+    found = []
+    for name in sorted(os.listdir(issues_dir)):
+        path = os.path.join(issues_dir, name)
+        if not name.endswith(".md") or not os.path.isfile(path):
+            continue
+        if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-]|\.\w)", planned):
+            continue
+        title = re.search(r"(?m)^#\s+(.+?)\s*$", read_text(path))
+        found.append((f"cordee/issues/{name}", title.group(1) if title else ""))
+    return found
+
+
+def read_text(path):
+    if not os.path.isfile(path):
+        return ""
+    with open(path, encoding="utf-8", errors="replace") as file:
+        return file.read()
 
 
 def first_batch():

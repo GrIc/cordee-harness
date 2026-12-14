@@ -19,14 +19,6 @@ User scenarios:
 - A developer asks an agent to execute a feature or advance up to a chosen roadmap milestone, knowing upfront how many
   batches it represents.
 
-## Show module status, planned roadmap and unplanned issues (brief)
-
-- `cordee status` prints three sections from git and `cordee/` without calling an LLM: modules with their state
-  (`done`, `wip: N batches left` from open `cordee/changes/*.md` sections naming that module, `defined` when a contract
-  exists with no code yet, `to define` for ungoverned source folders), upcoming roadmap changes with their impacted
-  modules and remaining batch counts, and unplanned files in `cordee/issues/`.
-- `cordee brief` surfaces a one-line pointer when unplanned issues pile up without a change carrying them.
-
 ## Triage issues and chain feature batches in PLAN (no module)
 
 - `template/cordee/guide/plan.md` defines how to collect, prioritize, and deduplicate `cordee/issues/`, and how to build

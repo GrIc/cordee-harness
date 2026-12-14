@@ -1207,3 +1207,16 @@ _Rejected:_ keeping commit-level `quiz: feedback` (ambiguous next to `gate` and 
 feature flow); logging low-level per-batch micro-decisions instead of reviewing high-level structural and functional
 impact; hooking only forge-side PR/MR merges (git has no universal client hook for remote merges, whereas `pre-push`
 covers both local merge plus push and PR branch pushes).
+
+## 117. status reads module states, open changes and unplanned issues from git and cordee/ (2026-12-13)
+
+`cordee status` computes module states (`wip: N batches left`, `done`, `defined`, `to define`), open
+`cordee/changes/*.md` plans (ordered by `cordee/roadmap.md`, then alphabetically), and unplanned `cordee/issues/*.md`
+files directly from git and plain files on disk, without calling an LLM or storing extra state. An issue is unplanned
+when its filename does not appear in any open change, and `cordee brief` points to `status` once three or more such
+issues pile up.
+_Rejected:_ adding a `status:` or `state:` front-matter key to contracts or a separate state file (the work tree and
+open `cordee/changes/` plans already hold the truth, and keeping state in two places would drift); printing the pointer
+in `brief` for a single issue (too noisy while `## Fixes` or `## Then` issues are waiting their turn); matching issue
+links only inside `cordee/roadmap.md` (`## Fixes` and `## Then` items are not planned as batches until a `change`
+carries them).

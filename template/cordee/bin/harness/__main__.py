@@ -101,6 +101,8 @@ def cordee_command(args):
         print(contracts.graph(git("write-tree")))
     elif command == "brief":
         brief.brief(args[1] if len(args) > 1 else "")
+    elif args == ["status"]:
+        brief.status()
     elif command == "next":
         brief.next_step()
     elif command == "discover" and len(args) <= 2:
@@ -119,8 +121,8 @@ def cordee_command(args):
         return misuse("usage: bash cordee/bin/cordee hook <message-file>\n"
                       "       bash cordee/bin/cordee audit [--message <file> | --message - | --range <base>..<tip>]\n"
                       "       bash cordee/bin/cordee fingerprint | key | install-hook | touched [<commit>]\n"
-                      "       bash cordee/bin/cordee brief [<module>] | next | map | hints | quiet <command>... | doctor\n"
-                      "       bash cordee/bin/cordee discover [<folder>]\n"
+                      "       bash cordee/bin/cordee brief [<module>] | status | next | map | hints\n"
+                      "       bash cordee/bin/cordee quiet <command>... | doctor | discover [<folder>]\n"
                       "       bash cordee/bin/cordee learn <module> | learn --key | learn --audit | learn --grade\n"
                       "       bash <kit>/template/cordee/bin/cordee deploy <source> <tag> [--forge github|gitlab]\n"
                       "         [--tokens true|false] [--batch-lines N] [--risk none|normal|high]"

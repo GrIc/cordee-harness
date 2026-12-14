@@ -38,5 +38,10 @@ batch, read from git rather than remembered.
   common kinds; then the prose in the folder itself. It is where an agent starts in a repo that lived before the
   harness, as [guide/discover.md](../../template/cordee/guide/discover.md) says:
   [test_discover_sums_the_code_by_folder_and_audit_names_code_in_no_module](/test/brief).
+- `status` prints, from git and `cordee/`, each module's state (`wip: N batches left`, `done`, `defined`, `to define`
+  from `cordee/README.md` and ungoverned folders), open changes in `cordee/changes/` (roadmap order first), and
+  unplanned `cordee/issues/*.md` files; `brief` points to `status` at three or more unplanned issues:
+  [test_status_shows_modules_roadmap_and_unplanned_issues](/test/brief),
+  [test_brief_notes_three_or_more_unplanned_issues](/test/brief).
 
 Constraints: as [checks](checks.md).

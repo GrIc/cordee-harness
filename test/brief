@@ -330,6 +330,45 @@ test_next_sends_size_to_step_5_and_skips_a_quiz_not_asked() {
   says 'step 7: hand off, then the human commits with'
 }
 
+test_status_shows_modules_roadmap_and_unplanned_issues() {
+  printf '# App\n\n## Modules\n\n| Module | Owns |\n|---|---|\n| search | search |\n| [billing](x) | billing |\n' \
+    > cordee/README.md
+  contract planned src/planned/
+  mkdir -p extra cordee/changes cordee/issues
+  echo x > extra/a.py
+  git add extra/a.py
+  printf '# Roadmap\n\n- [Feat](changes/feat.md)\n' > cordee/roadmap.md
+  printf '# Feat\n\nSee issues/fixed.md.\n\n## One (search)\n\n## Two (no module)\n' > cordee/changes/feat.md
+  printf '# Alpha\n\n## Later (no module)\n' > cordee/changes/alpha.md
+  printf '# Fixed issue\n' > cordee/issues/fixed.md
+  printf '# Open issue\n' > cordee/issues/open.md
+  succeeds bash -c 'cd src/search && bash ../../cordee/bin/cordee status'
+  says '  search: wip: 1 batch left'
+  says '  import: done'
+  says '  planned: defined'
+  says '  billing: to define'
+  says '  extra/: to define (1 file)'
+  says '  changes/feat.md: 2 batches left (search)'
+  says '  changes/alpha.md: 1 batch left [not in roadmap]'
+  awk '/changes\/feat\.md/{a=NR} /changes\/alpha\.md/{b=NR} END{exit !(a && b && a < b)}' "$out"
+  says '  cordee/issues/open.md: Open issue'
+  lacks 'fixed.md'
+}
+
+test_brief_notes_three_or_more_unplanned_issues() {
+  mkdir -p cordee/issues cordee/changes
+  printf '# One\n' > cordee/issues/one.md
+  printf '# Two\n' > cordee/issues/two.md
+  succeeds bash cordee/bin/cordee brief
+  lacks 'unplanned issues'
+  printf '# Three\n' > cordee/issues/three.md
+  succeeds bash cordee/bin/cordee brief
+  says '3 unplanned issues in cordee/issues/: run bash cordee/bin/cordee status to triage or plan them.'
+  printf '# Work\n\nCarries issues/one.md.\n' > cordee/changes/work.md
+  succeeds bash cordee/bin/cordee brief
+  lacks 'unplanned issues'
+}
+
 names=${*:-$(declare -F | awk '$3 ~ /^test_/ { print $3 }')}
 failed=0
 for t in $names; do
