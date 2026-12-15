@@ -37,6 +37,19 @@ class CheckTest(RepoTest):
         self.assertEqual(self.sealed.returncode, 0, self.sealed.stdout)
         self.key = (self.ws / "key").read_text().splitlines()
 
+    def test_sealed_quiz_has_a_header_and_still_grades(self):
+        lines = (self.ws / "quiz.md").read_text().split("\n")
+        self.assertTrue(lines[0].startswith("Zone a/b: normal"))
+        self.assertEqual(lines[1], "")
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        self.assertIn("Question 1: right", self.check().stdout)
+
+    def test_state_line_when_a_zone_turns_taut(self):
+        self.tick({1: self.wrong_letter(1), 2: self.right_letter(2)})
+        out = self.check().stdout
+        self.assertIn("a/b is now taut.", out)
+        self.assertTrue(out.index("The card") < out.index("a/b is now taut."))
+
     def right_letter(self, number):
         sealed = self.key[number].split()[0]
         return next(letter for letter in "ABC" if quiz.hash_letter(self.key[0], number, letter) == sealed)
@@ -87,6 +100,7 @@ class CheckTest(RepoTest):
         pending["zones"] = ["a/b", "c"]
         pending["dives"] = [f"{self.path}:1-2"]
         (self.ws / "pending.json").write_text(json.dumps(pending))
+        journal.append(self.ws, "old", "start", ["c"], "", "c=normal")
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
         self.check()
         self.assertEqual([r.zones for r in self.answers()], [["a/b", "c"], ["a/b"]])

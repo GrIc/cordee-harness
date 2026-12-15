@@ -1,7 +1,7 @@
 import json
 import random
 
-from cordee import diff, git, quiz, workspace
+from cordee import diff, git, journal, quiz, workspace
 from tests.helpers import RepoTest, run
 
 GOOD = """## 1. high: What happens when the file is missing?
@@ -31,6 +31,7 @@ class SealTest(RepoTest):
         self.pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
                         "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None}
         (self.ws / "pending.json").write_text(json.dumps(self.pending))
+        journal.append(self.ws, "old", "start", ["a/b"], "", "a/b=normal")
 
     def draft(self, text):
         (self.ws / "draft.md").write_text(text)

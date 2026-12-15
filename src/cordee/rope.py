@@ -6,7 +6,7 @@ import random
 import sys
 import time
 
-from cordee import diff, git, journal, level, paths, quiz, workspace, zones as zone_lib
+from cordee import diff, git, journal, level, paths, progress, quiz, workspace, zones as zone_lib
 
 SAYS = {"right": "right", "wrong": "wrong", "idk": "I don't know"}
 PENDING = "A quiz waits: answer it with cordee rope answer, or cordee rope skip."
@@ -63,6 +63,27 @@ def taut_zones(top, ws, cfg):
             named += [word.rpartition("=")[0] for word in record.words.split(",") if word]
     named = list(dict.fromkeys(named))
     return [zone for zone in named if tension_of(top, ws, zone, cfg) == "taut"]
+
+
+def start_steps(ws):
+    steps = {}
+    for record in journal.records(ws):
+        if record.kind == "start":
+            for word in record.words.split(","):
+                name, _, step = word.rpartition("=")
+                if name:
+                    steps.setdefault(name, step)
+    return steps
+
+
+def replayed(ws, zones):
+    starts = start_steps(ws)
+    return {zone: journal.tension(ws, zone, starts[zone]) for zone in zones}
+
+
+def month_start():
+    now = time.localtime()
+    return time.mktime((now.tm_year, now.tm_mon, 1, 0, 0, 0, 0, 0, -1))
 
 
 def measure(top, ws, cfg, keep, rng):
@@ -127,7 +148,8 @@ def seal(top, ws):
         print("\n".join(problems))
         return 1
     text, key = quiz.seal(questions, top, random.Random())
-    (ws / "quiz.md").write_text(text, encoding="utf-8")
+    line = progress.header(ws, pending["zones"], start_steps(ws))
+    (ws / "quiz.md").write_text(f"{line}\n\n{text}", encoding="utf-8")
     (ws / "key").write_text("\n".join(key) + "\n", encoding="utf-8")
     (ws / "draft.md").unlink()
     pending["sealed_at"] = time.time()
@@ -143,6 +165,7 @@ def check(top, ws, cfg):
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
     results = quiz.grade((ws / "quiz.md").read_text(encoding="utf-8"),
                          (ws / "key").read_text(encoding="utf-8").splitlines())
+    before = replayed(ws, pending["zones"])
     journal.append(ws, pending["batch"], "batch", pending["zones"], pending["level"])
     for result in results:
         zones = pending["zones"]
@@ -160,6 +183,8 @@ def check(top, ws, cfg):
         os.replace(ws / "card.md", ws / "last-card.md")
     else:
         (ws / "last-card.md").unlink(missing_ok=True)
+    for line in progress.after(before, replayed(ws, pending["zones"]), journal.caught(ws, month_start())):
+        print(line)
     pending["graded_at"] = time.time()
     (ws / "last.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
     for name in ("pending.json", "quiz.md", "key"):
