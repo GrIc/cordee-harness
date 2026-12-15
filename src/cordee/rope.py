@@ -8,6 +8,7 @@ import time
 
 from cordee import diff, git, journal, level, paths, quiz, workspace, zones as zone_lib
 
+SAYS = {"right": "right", "wrong": "wrong", "idk": "I don't know"}
 PENDING = "A quiz waits: answer it with cordee rope answer, or cordee rope skip."
 
 
@@ -107,11 +108,15 @@ def seal(top, ws):
         print(f"No draft: write {ws / 'draft.md'} first.")
         return 1
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
+    if diff.batch_id(top) != pending["batch"]:
+        print(f"The batch changed since cordee rope measure: delete {ws / 'draft.md'}, "
+              "then run cordee rope measure again.")
+        return 1
     questions, problems = quiz.parse_draft((ws / "draft.md").read_text(encoding="utf-8"))
     if len(questions) != pending["questions"]:
         problems.append(f"{len(questions)} questions, write {pending['questions']}.")
     for number, question in enumerate(questions, 1):
-        form = "high" if number == 1 else "dive"
+        form = quiz.form_of(number)
         if question.form != form:
             problems.append(f"Question {number}: form {question.form}, write {form}.")
         if form == "dive" and number - 2 < len(pending["dives"]):
@@ -131,6 +136,37 @@ def seal(top, ws):
     return 0
 
 
+def check(top, ws, cfg):
+    if not ((ws / "quiz.md").exists() and (ws / "key").exists()):
+        print("No quiz to check.")
+        return 1
+    pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
+    results = quiz.grade((ws / "quiz.md").read_text(encoding="utf-8"),
+                         (ws / "key").read_text(encoding="utf-8").splitlines())
+    journal.append(ws, pending["batch"], "batch", pending["zones"], pending["level"])
+    for result in results:
+        zones = pending["zones"]
+        if result.form == "dive":
+            hunk = pending["dives"][result.number - 2].rpartition(":")[0]
+            zones = [zone_lib.zone_of(os.path.relpath(hunk, top), cfg.zone_depth)]
+        journal.append(ws, pending["batch"], "answer", zones, f"{result.form}:{result.outcome}")
+        print(f"Question {result.number}: {SAYS[result.outcome]}")
+        if result.outcome != "right":
+            print(f"  Hint: {result.hint}")
+        if result.problem:
+            print(f"  Problem: {result.problem}")
+    if (ws / "card.md").exists():
+        print((ws / "card.md").read_text(encoding="utf-8"), end="")
+        os.replace(ws / "card.md", ws / "last-card.md")
+    else:
+        (ws / "last-card.md").unlink(missing_ok=True)
+    pending["graded_at"] = time.time()
+    (ws / "last.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
+    for name in ("pending.json", "quiz.md", "key"):
+        (ws / name).unlink()
+    return 0
+
+
 def main(argv):
     top = git.toplevel()
     ws = workspace.path(top)
@@ -142,10 +178,12 @@ def main(argv):
         return 0
     if argv[:1] == ["seal"]:
         return seal(top, ws)
+    cfg = workspace.config(ws)
+    if argv[:1] == ["check"]:
+        return check(top, ws, cfg)
     if (ws / "quiz.md").exists() or (ws / "draft.md").exists():
         print(PENDING)
         return 2
-    cfg = workspace.config(ws)
     if argv[:1] == ["measure"]:
         return measure(top, ws, cfg, "--keep" in argv, random.Random())
     if argv:

@@ -87,7 +87,7 @@ class SealTest(RepoTest):
         self.assertFalse((self.ws / "draft.md").exists())
         quiz_md = (self.ws / "quiz.md").read_text()
         self.assertIn(f"[a/b/x.py:1-3]({self.path}#L1-L3)", quiz_md)
-        key = (self.ws / "key").read_text().split("\n")
+        key = (self.ws / "key").read_text().splitlines()
         self.assertEqual(key[0], quiz.fingerprint(self.pending["batch"]))
         self.assertTrue(key[1].endswith(" read the loader"))
         self.assertTrue(key[2].endswith(" the early return"))

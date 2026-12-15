@@ -1,0 +1,177 @@
+import json
+
+from tests.helpers import RepoTest, run
+from cordee import diff, git, journal, quiz, workspace
+
+DRAFT = """## 1. high: What happens when the file is missing?
+See {path}:1-3
+Hint: read the loader
+- [x] It starts empty
+- [ ] It crashes
+- [ ] It retries
+
+## 2. dive: What does f return for 0?
+See {path}:2-2
+Hint: the early return
+- [x] 1
+- [ ] 0
+- [ ] None
+"""
+
+
+class CheckTest(RepoTest):
+    def setUp(self):
+        super().setUp()
+        self.top = git.toplevel(str(self.repo))
+        self.ws = workspace.path(self.top)
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("def f(n):\n    return 1\n")
+        self.path = str(self.repo / "a/b/x.py")
+        pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
+                   "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None}
+        (self.ws / "pending.json").write_text(json.dumps(pending))
+        journal.append(self.ws, "old", "start", ["a/b"], "", "a/b=normal")
+        (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
+        (self.ws / "card.md").write_text("The card\n")
+        self.sealed = run(self.repo, "rope", "seal")
+        self.assertEqual(self.sealed.returncode, 0, self.sealed.stdout)
+        self.key = (self.ws / "key").read_text().splitlines()
+
+    def right_letter(self, number):
+        sealed = self.key[number].split()[0]
+        return next(letter for letter in "ABC" if quiz.hash_letter(self.key[0], number, letter) == sealed)
+
+    def wrong_letter(self, number):
+        return next(letter for letter in "ABC" if letter != self.right_letter(number))
+
+    def tick(self, answers):
+        """answers maps a question number to the labels to tick: a letter or "idk"."""
+        out, number = [], 0
+        for line in (self.ws / "quiz.md").read_text().split("\n"):
+            if line.startswith("## "):
+                number = int(line[3:].split(".")[0])
+            label = line[6] if line[7:8] == "." else "idk"
+            if line.startswith("- [ ] ") and label in answers.get(number, ()):
+                line = "- [x]" + line[5:]
+            out.append(line)
+        (self.ws / "quiz.md").write_text("\n".join(out))
+
+    def check(self):
+        return run(self.repo, "rope", "check")
+
+    def answers(self):
+        return [r for r in journal.records(self.ws) if r.kind == "answer"]
+
+    def test_check_grades_and_journals(self):
+        self.tick({1: self.right_letter(1), 2: self.wrong_letter(2)})
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        lines = result.stdout.split("\n")
+        self.assertEqual(lines[0], "Question 1: right")
+        self.assertEqual(lines[1], "Question 2: wrong")
+        self.assertIn("  Hint: the early return", lines)
+        self.assertNotIn("Hint: read the loader", result.stdout)
+        records = journal.records(self.ws)
+        self.assertEqual([r.value for r in records if r.kind == "answer"], ["high:right", "dive:wrong"])
+        self.assertEqual([r.zones for r in records if r.kind == "answer"], [["a/b"], ["a/b"]])
+        self.assertEqual([r.value for r in records if r.kind == "batch"], ["L2"])
+        self.assertEqual(journal.tension(self.ws, "a/b", "normal"), "normal")
+
+    def test_wrong_high_makes_zone_taut(self):
+        self.tick({1: self.wrong_letter(1), 2: self.right_letter(2)})
+        self.check()
+        self.assertEqual(journal.tension(self.ws, "a/b", "normal"), "taut")
+
+    def test_dive_covers_its_hunk_zone(self):
+        pending = json.loads((self.ws / "pending.json").read_text())
+        pending["zones"] = ["a/b", "c"]
+        pending["dives"] = [f"{self.path}:1-2"]
+        (self.ws / "pending.json").write_text(json.dumps(pending))
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        self.check()
+        self.assertEqual([r.zones for r in self.answers()], [["a/b", "c"], ["a/b"]])
+
+    def test_idk_box(self):
+        self.tick({1: "idk", 2: self.right_letter(2)})
+        lines = self.check().stdout.split("\n")
+        self.assertEqual(lines[0:2], ["Question 1: I don't know", "  Hint: read the loader"])
+        self.assertEqual([r.value for r in self.answers()], ["high:idk", "dive:right"])
+
+    def test_badly_ticked_quiz(self):
+        self.tick({1: "A", 2: ""})
+        text = (self.ws / "quiz.md").read_text()
+        (self.ws / "quiz.md").write_text(text.replace("- [ ] I don't know", "- [x] I don't know", 1))
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:wrong"])
+        self.assertIn("  Problem: 2 boxes ticked", result.stdout)
+        self.assertIn("  Problem: no box ticked", result.stdout)
+
+    def test_crlf_quiz(self):
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        text = (self.ws / "quiz.md").read_text()
+        (self.ws / "quiz.md").write_bytes(text.replace("\n", "\r\n").encode())
+        self.check()
+        self.assertEqual([r.value for r in self.answers()], ["high:right", "dive:right"])
+
+    def test_damaged_structure(self):
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        text = (self.ws / "quiz.md").read_text()
+        (self.ws / "quiz.md").write_text(text.replace("- [ ] I don't know\n", "", 1))
+        result = self.check()
+        self.assertIn("  Problem: the question was damaged", result.stdout)
+        self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:right"])
+
+    def test_stale_last_card_removed(self):
+        (self.ws / "card.md").unlink()
+        (self.ws / "last-card.md").write_text("old\n")
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        self.check()
+        self.assertFalse((self.ws / "last-card.md").exists())
+
+    def test_edited_box_text(self):
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        text = (self.ws / "quiz.md").read_text().replace("It crashes", "It never crashes")
+        (self.ws / "quiz.md").write_text(text)
+        result = self.check()
+        self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:right"])
+        self.assertIn("  Problem: a box text was changed", result.stdout)
+
+    def test_mangled_quiz_does_not_crash(self):
+        (self.ws / "quiz.md").write_text("nothing left\n")
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:wrong"])
+        self.assertIn("  Problem: the question was damaged", result.stdout)
+
+    def test_card_shown_only_after_grading(self):
+        self.assertNotIn("The card", self.sealed.stdout)
+        self.assertNotIn("The card", run(self.repo, "rope", "measure").stdout)
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        self.assertIn("The card", self.check().stdout)
+
+    def test_files_rotate(self):
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        self.check()
+        for name in ("quiz.md", "key", "card.md", "pending.json"):
+            self.assertFalse((self.ws / name).exists(), name)
+        self.assertEqual((self.ws / "last-card.md").read_text(), "The card\n")
+        last = json.loads((self.ws / "last.json").read_text())
+        self.assertIsNotNone(last["sealed_at"])
+        self.assertIsNotNone(last["graded_at"])
+
+    def test_without_sealed_quiz(self):
+        (self.ws / "quiz.md").unlink()
+        result = self.check()
+        self.assertEqual((result.returncode, result.stdout.strip()), (1, "No quiz to check."))
+
+    def test_seal_refuses_when_batch_changed(self):
+        (self.ws / "quiz.md").unlink()
+        (self.ws / "key").unlink()
+        (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
+        (self.repo / "a/b/y.py").write_text("y = 2\n")
+        result = run(self.repo, "rope", "seal")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.strip(), f"The batch changed since cordee rope measure: delete "
+                                                f"{self.ws / 'draft.md'}, then run cordee rope measure again.")
+        self.assertFalse((self.ws / "quiz.md").exists())

@@ -7,10 +7,13 @@ from collections import namedtuple
 from cordee import diff
 
 Question = namedtuple("Question", "form title see hint boxes")
+Result = namedtuple("Result", "number form outcome hint problem")
 
 LETTERS = "ABC"
 HEADING = re.compile(r"## (\d+)\. (\w+): (.+)")
 BOX = re.compile(r"- \[([ xX])\] (.+)")
+SEALED_HEADING = re.compile(r"## (\d+)\. .+")
+SEALED_BOX = re.compile(r"- \[([ xX])\] (?:([ABC])\. (.+)|(I don't know))")
 
 
 def fingerprint(batch):
@@ -22,6 +25,14 @@ def fingerprint(batch):
 def hash_letter(fingerprint, number, letter):
     """What the key holds for a question's right letter: a cat of the key does not show the letter."""
     return hashlib.sha256(f"{fingerprint} {number} {letter}".encode()).hexdigest()
+
+
+def form_of(number):
+    return "high" if number == 1 else "dive"
+
+
+def box_hash(texts):
+    return hashlib.sha256("\n".join(texts).encode()).hexdigest()
 
 
 def parse_draft(text):
@@ -74,5 +85,47 @@ def seal(questions, top, rng):
         out += [f"## {number}. {question.title}", "See " + ", ".join(link(entry, top) for entry in question.see), ""]
         out += [f"- [ ] {LETTERS[place]}. {question.boxes[index]}" for place, index in enumerate(order)]
         out += ["- [ ] I don't know", ""]
-        key.append(f"{hash_letter(stamp, number, LETTERS[order.index(0)])} {question.hint}")
+        shown = [question.boxes[index] for index in order]
+        key.append(f"{hash_letter(stamp, number, LETTERS[order.index(0)])} {box_hash(shown)} {question.hint}")
     return "\n".join(out), key
+
+
+def _answer(number, block, stamp, letter_hash, boxes):
+    """One question's outcome and, when it has none, what is wrong with the quiz."""
+    sealed, ticked = [], []
+    for line in block:
+        found = SEALED_BOX.fullmatch(line)
+        if found:
+            sealed.append(found)
+            if found.group(1) != " ":
+                ticked.append(found)
+    texts = [found.group(3) for found in sealed if found.group(2)]
+    if [found.group(2) for found in sealed] != [*LETTERS, None]:
+        return "wrong", "the question was damaged"
+    if box_hash(texts) != boxes:
+        return "wrong", "a box text was changed"
+    if not ticked:
+        return "wrong", "no box ticked"
+    if len(ticked) > 1:
+        return "wrong", f"{len(ticked)} boxes ticked"
+    if ticked[0].group(4):
+        return "idk", ""
+    return ("right" if hash_letter(stamp, number, ticked[0].group(2)) == letter_hash else "wrong"), ""
+
+
+def grade(quiz_md, key):
+    stamp = key[0]
+    blocks = {}
+    current = None
+    for line in quiz_md.splitlines():
+        heading = SEALED_HEADING.fullmatch(line)
+        if heading:
+            current = blocks.setdefault(int(heading.group(1)), [])
+        elif current is not None:
+            current.append(line)
+    results = []
+    for number, entry in enumerate(key[1:], 1):
+        letter_hash, boxes, hint = entry.split(" ", 2)
+        outcome, problem = _answer(number, blocks.get(number, []), stamp, letter_hash, boxes)
+        results.append(Result(number, form_of(number), outcome, hint, problem))
+    return results
