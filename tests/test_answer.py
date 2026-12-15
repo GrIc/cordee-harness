@@ -1,0 +1,93 @@
+import json
+
+from tests.helpers import RepoTest, run
+from cordee import diff, git, journal, quiz, workspace
+
+DRAFT = """## 1. high: What happens when the file is missing?
+See {path}:1-3
+Hint: read the loader
+- [x] It starts empty
+- [ ] It crashes
+- [ ] It retries
+
+## 2. dive: What does f return for 0?
+See {path}:2-2
+Hint: the early return
+- [x] 1
+- [ ] 0
+- [ ] None
+"""
+
+
+class AnswerTest(RepoTest):
+    def setUp(self):
+        super().setUp()
+        self.top = git.toplevel(str(self.repo))
+        self.ws = workspace.path(self.top)
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("def f(n):\n    return 1\n")
+        self.path = str(self.repo / "a/b/x.py")
+        pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
+                   "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None}
+        (self.ws / "pending.json").write_text(json.dumps(pending))
+        journal.append(self.ws, "old", "start", ["a/b"], "", "a/b=normal")
+        (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
+        (self.ws / "card.md").write_text("The card\n")
+        self.assertEqual(run(self.repo, "rope", "seal", "--no-open").returncode, 0)
+        self.key = (self.ws / "key").read_text().splitlines()
+
+    def right_digit(self, number):
+        sealed = self.key[number].split()[0]
+        return next(str(i) for i, letter in enumerate("ABC", 1)
+                    if quiz.hash_letter(self.key[0], number, letter) == sealed)
+
+    def answer(self, text):
+        return run(self.repo, "rope", "answer", input=text)
+
+    def test_answer_one_go(self):
+        result = self.answer(f"{self.right_digit(1)}\n4\nretry-batch -- wrong table\n")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("1. What happens when the file is missing?", result.stdout)
+        self.assertIn("4. I don't know", result.stdout)
+        self.assertIn("Question 1: right", result.stdout)
+        self.assertIn("Question 2: I don't know", result.stdout)
+        self.assertIn("The card", result.stdout)
+        tags = [r for r in journal.records(self.ws) if r.kind == "tag"]
+        self.assertEqual([(r.value, r.words, r.zones) for r in tags], [("retry-batch", "wrong table", ["a/b"])])
+        self.assertFalse((self.ws / "quiz.md").exists())
+
+    def test_answer_retries_bad_input(self):
+        result = self.answer(f"x\n9\n{self.right_digit(1)}\n4\n\n")
+        self.assertIn("Question 1: right", result.stdout)
+        self.assertIn("Question 2: I don't know", result.stdout)
+        self.assertEqual([r for r in journal.records(self.ws) if r.kind == "tag"], [])
+
+    def test_three_bad_inputs_count_wrong(self):
+        result = self.answer(f"x\ny\nz\n{self.right_digit(2)}\n\n")
+        self.assertIn("Question 1: wrong", result.stdout)
+        self.assertIn("no box ticked", result.stdout)
+        self.assertIn("Question 2: right", result.stdout)
+
+    def test_end_of_input_counts_wrong(self):
+        result = self.answer("")
+        self.assertIn("Question 1: wrong", result.stdout)
+        self.assertIn("Question 2: wrong", result.stdout)
+
+    def test_unknown_tag_asks_again(self):
+        result = self.answer("1\n1\nnope\ntune-harness unclear-question -- slow\n")
+        self.assertIn("Tags: retry-batch, tune-harness, unclear-question.", result.stdout)
+        tags = [(r.value, r.words) for r in journal.records(self.ws) if r.kind == "tag"]
+        self.assertEqual(tags, [("tune-harness", "slow"), ("unclear-question", "slow")])
+
+    def test_no_quiz(self):
+        (self.ws / "quiz.md").unlink()
+        result = self.answer("")
+        self.assertEqual((result.returncode, result.stdout.strip()), (1, "No quiz to answer."))
+
+    def test_answer_replaces_a_tick_made_in_the_editor(self):
+        quiz_path = self.ws / "quiz.md"
+        text = quiz_path.read_text()
+        quiz_path.write_text(text.replace("- [ ] A. ", "- [x] A. ", 1))
+        result = self.answer(f"{self.right_digit(1)}\n{self.right_digit(2)}\n\n")
+        self.assertIn("Question 1: right", result.stdout)
+        self.assertIn("Question 2: right", result.stdout)

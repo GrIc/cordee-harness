@@ -33,7 +33,7 @@ class CheckTest(RepoTest):
         journal.append(self.ws, "old", "start", ["a/b"], "", "a/b=normal")
         (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
         (self.ws / "card.md").write_text("The card\n")
-        self.sealed = run(self.repo, "rope", "seal")
+        self.sealed = run(self.repo, "rope", "seal", "--no-open")
         self.assertEqual(self.sealed.returncode, 0, self.sealed.stdout)
         self.key = (self.ws / "key").read_text().splitlines()
 
@@ -184,7 +184,7 @@ class CheckTest(RepoTest):
         (self.ws / "key").unlink()
         (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
         (self.repo / "a/b/y.py").write_text("y = 2\n")
-        result = run(self.repo, "rope", "seal")
+        result = run(self.repo, "rope", "seal", "--no-open")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout.strip(), f"The batch changed since cordee rope measure: delete "
                                                 f"{self.ws / 'draft.md'}, then run cordee rope measure again.")

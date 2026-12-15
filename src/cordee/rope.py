@@ -6,9 +6,11 @@ import random
 import sys
 import time
 
-from cordee import diff, git, journal, level, paths, progress, quiz, workspace, zones as zone_lib
+from cordee import diff, editor, git, journal, level, paths, progress, quiz, workspace, zones as zone_lib
 
 SAYS = {"right": "right", "wrong": "wrong", "idk": "I don't know"}
+TAGS = ("retry-batch", "tune-harness", "unclear-question")
+ASKS = 3
 PENDING = "A quiz waits: answer it with cordee rope answer, or cordee rope skip."
 
 
@@ -121,7 +123,7 @@ def measure(top, ws, cfg, keep, rng):
     return 0
 
 
-def seal(top, ws):
+def seal(top, ws, argv=()):
     if not (ws / "pending.json").exists():
         print("No batch measured: run cordee rope measure first.")
         return 1
@@ -147,7 +149,7 @@ def seal(top, ws):
     if problems:
         print("\n".join(problems))
         return 1
-    text, key = quiz.seal(questions, top, random.Random())
+    text, key = quiz.seal(questions, top, ws, random.Random())
     line = progress.header(ws, pending["zones"], start_steps(ws))
     (ws / "quiz.md").write_text(f"{line}\n\n{text}", encoding="utf-8")
     (ws / "key").write_text("\n".join(key) + "\n", encoding="utf-8")
@@ -155,6 +157,8 @@ def seal(top, ws):
     pending["sealed_at"] = time.time()
     (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
     print(f"Sealed: {ws / 'quiz.md'} waits for the human.")
+    if "--no-open" not in argv:
+        editor.open_file(ws / "quiz.md")
     return 0
 
 
@@ -192,6 +196,73 @@ def check(top, ws, cfg):
     return 0
 
 
+def ask(prompt):
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        return None
+
+
+def tick(lines, number, choice):
+    """Ticks the choice-th box of question number in lines, and clears the others."""
+    current, seen = 0, 0
+    for index, line in enumerate(lines):
+        heading = quiz.SEALED_HEADING.fullmatch(line)
+        if heading:
+            current, seen = question_number(line), 0
+        elif current == number and quiz.SEALED_BOX.fullmatch(line):
+            seen += 1
+            lines[index] = ("- [x]" if seen == choice else "- [ ]") + line[5:]
+
+
+def question_number(heading):
+    return int(heading[3:].split(".")[0])
+
+
+def answer(top, ws, cfg):
+    if not ((ws / "quiz.md").exists() and (ws / "key").exists()):
+        print("No quiz to answer.")
+        return 1
+    lines = (ws / "quiz.md").read_text(encoding="utf-8").split("\n")
+    questions = {}
+    for line in lines:
+        if quiz.SEALED_HEADING.fullmatch(line):
+            number = question_number(line)
+            questions[number] = [line[3:]]
+        elif quiz.SEALED_BOX.fullmatch(line):
+            questions[number].append(line[6:].partition(". ")[2] if line[7:8] == "." else line[6:])
+    for number, (title, *boxes) in questions.items():
+        print(f"\n{title}")
+        for choice, text in enumerate(boxes, 1):
+            print(f"  {choice}. {text}")
+        for _ in range(ASKS):
+            reply = ask("Answer 1 to 4: ")
+            if reply in ("1", "2", "3", "4"):
+                tick(lines, number, int(reply))
+                break
+    (ws / "quiz.md").write_text("\n".join(lines), encoding="utf-8")
+    print()
+    code = check(top, ws, cfg)
+    last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
+    for _ in range(ASKS):
+        line = ask("Tags (retry-batch, tune-harness, unclear-question, then -- words), empty for none: ")
+        if not line or record_tags(ws, last["batch"], last["zones"], line):
+            break
+        print(f"Tags: {', '.join(TAGS)}.")
+    return code
+
+
+def record_tags(ws, batch, zones, line):
+    """Writes one tag record per tag in the line; False, and nothing written, when a tag is unknown."""
+    tags, _, words = line.partition(" -- ")
+    tags = tags.split()
+    if not tags or any(tag not in TAGS for tag in tags):
+        return False
+    for tag in tags:
+        journal.append(ws, batch, "tag", zones, tag, words.strip())
+    return True
+
+
 def main(argv):
     top = git.toplevel()
     ws = workspace.path(top)
@@ -202,10 +273,12 @@ def main(argv):
         print(diff.text(top))
         return 0
     if argv[:1] == ["seal"]:
-        return seal(top, ws)
+        return seal(top, ws, argv)
     cfg = workspace.config(ws)
     if argv[:1] == ["check"]:
         return check(top, ws, cfg)
+    if argv[:1] == ["answer"]:
+        return answer(top, ws, cfg)
     if (ws / "quiz.md").exists() or (ws / "draft.md").exists():
         print(PENDING)
         return 2

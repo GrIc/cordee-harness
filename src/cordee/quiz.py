@@ -63,26 +63,27 @@ def parse_draft(text):
     return questions, problems
 
 
-def link(entry, top):
+def link(entry, top, base):
+    """A Markdown link whose target is relative to base, the folder of quiz.md: the only form both editors follow."""
     path, _, lines = entry.rpartition(":")
     if not (path and re.fullmatch(r"\d+(-\d+)?", lines)):
         path, lines = entry, ""
     shown = os.path.relpath(path, top) if path.startswith(top + "/") else path
+    target = os.path.relpath(path, base)
     if not lines:
-        return f"[{shown}]({path})"
-    first, _, last = lines.partition("-")
-    anchor = f"#L{first}" + (f"-L{last}" if last else "")
-    return f"[{shown}:{lines}]({path}{anchor})"
+        return f"[{shown}]({target})"
+    return f"[{shown}:{lines}]({target}#L{lines.partition('-')[0]})"
 
 
-def seal(questions, top, rng):
+def seal(questions, top, base, rng):
     batch = diff.batch_id(top)
     stamp = fingerprint(batch)
     out, key = ["# Quiz", "", "Tick one box per question, then run cordee rope check.", ""], [stamp]
     for number, question in enumerate(questions, 1):
         order = list(range(len(question.boxes)))
         rng.shuffle(order)
-        out += [f"## {number}. {question.title}", "See " + ", ".join(link(entry, top) for entry in question.see), ""]
+        see = ", ".join(link(entry, top, base) for entry in question.see)
+        out += [f"## {number}. {question.title}", f"See {see}", ""]
         out += [f"- [ ] {LETTERS[place]}. {question.boxes[index]}" for place, index in enumerate(order)]
         out += ["- [ ] I don't know", ""]
         shown = [question.boxes[index] for index in order]

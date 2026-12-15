@@ -1,3 +1,4 @@
+import os
 import json
 import random
 
@@ -77,6 +78,15 @@ class SealTest(RepoTest):
         lines = run(self.repo, "rope", "seal", "--no-open").stdout.strip().split("\n")
         self.assertGreaterEqual(len(lines), 3)
 
+    def test_link_is_relative_to_the_quiz_folder(self):
+        base = self.ws
+        rel = os.path.relpath(self.path, base)
+        self.assertEqual(quiz.link(f"{self.path}:2-3", self.top, base), f"[a/b/x.py:2-3]({rel}#L2)")
+        self.assertEqual(quiz.link(f"{self.path}:2", self.top, base), f"[a/b/x.py:2]({rel}#L2)")
+        self.assertEqual(quiz.link(self.path, self.top, base), f"[a/b/x.py]({rel})")
+        self.assertEqual(quiz.link(str(base / "intent.md"), self.top, base),
+                         f"[{base / 'intent.md'}](intent.md)")
+
     def test_hint_without_space(self):
         questions, _ = quiz.parse_draft(self.good().replace("Hint: read", "Hint:read"))
         self.assertEqual(questions[0].hint, "read the loader")
@@ -87,7 +97,7 @@ class SealTest(RepoTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.ws / "draft.md").exists())
         quiz_md = (self.ws / "quiz.md").read_text()
-        self.assertIn(f"[a/b/x.py:1-3]({self.path}#L1-L3)", quiz_md)
+        self.assertIn("[a/b/x.py:1-3](" + os.path.relpath(self.path, self.ws) + "#L1)", quiz_md)
         key = (self.ws / "key").read_text().splitlines()
         self.assertEqual(key[0], quiz.fingerprint(self.pending["batch"]))
         self.assertTrue(key[1].endswith(" read the loader"))
@@ -99,7 +109,7 @@ class SealTest(RepoTest):
         self.assertEqual(problems, [])
         firsts, letters = set(), set()
         for seed in range(50):
-            md, key = quiz.seal(questions, self.top, random.Random(seed))
+            md, key = quiz.seal(questions, self.top, self.ws, random.Random(seed))
             self.assertNotIn("[x]", md)
             boxes = [line for line in md.split("\n") if line.startswith("- [ ]")]
             self.assertEqual(boxes[3], "- [ ] I don't know")
@@ -110,4 +120,4 @@ class SealTest(RepoTest):
             letters.add(next(letter for letter in "ABC" if quiz.hash_letter(fingerprint, 1, letter) == sealed))
         self.assertGreater(len(firsts), 1)
         self.assertEqual(letters, {"A", "B", "C"})
-        self.assertIn(f"({self.ws / 'intent.md'})", md)
+        self.assertIn("(intent.md)", md)
