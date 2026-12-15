@@ -75,6 +75,19 @@ class CheckTest(RepoTest):
     def answers(self):
         return [r for r in journal.records(self.ws) if r.kind == "answer"]
 
+    def test_check_counts_the_catches_of_the_month(self):
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        self.assertNotIn("Agent errors caught", self.check().stdout)
+        self.assertEqual(run(self.repo, "rope", "tag", "retry-batch").returncode, 0)
+        pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
+                   "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None}
+        (self.ws / "pending.json").write_text(json.dumps(pending))
+        (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
+        self.assertEqual(run(self.repo, "rope", "seal", "--no-open").returncode, 0)
+        self.key = (self.ws / "key").read_text().splitlines()
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        self.assertIn("Agent errors caught this month: 1.", self.check().stdout)
+
     def test_check_grades_and_journals(self):
         self.tick({1: self.right_letter(1), 2: self.wrong_letter(2)})
         result = self.check()

@@ -91,3 +91,7 @@ class AnswerTest(RepoTest):
         result = self.answer(f"{self.right_digit(1)}\n{self.right_digit(2)}\n\n")
         self.assertIn("Question 1: right", result.stdout)
         self.assertIn("Question 2: right", result.stdout)
+
+    def test_tags_line_prints_follow_up(self):
+        result = self.answer("1\n1\nretry-batch\n")
+        self.assertIn("Fix the working tree; run cordee rope measure again only if the human asks.", result.stdout)

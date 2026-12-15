@@ -34,7 +34,7 @@ def records(ws):
 
 
 def _counted(ws, zone):
-    """The zone's answers as (form, result), misses dropped when their batch carries a cancelling tag."""
+    """The zone's answers as (form, result, batch), misses dropped when their batch carries a cancelling tag."""
     recs = records(ws)
     cancelled = {r.batch for r in recs if r.kind == "tag" and r.value in CANCELLING}
     for r in recs:
@@ -42,12 +42,12 @@ def _counted(ws, zone):
             form, result = r.value.split(":")
             if result != "right" and r.batch in cancelled:
                 continue
-            yield form, result
+            yield form, result, r.batch
 
 
 def _replay(ws, zone, start):
     level, run = STEPS.index(start), 0
-    for form, result in _counted(ws, zone):
+    for form, result, _ in _counted(ws, zone):
         if form != "high":
             continue
         if result != "right":
@@ -57,6 +57,25 @@ def _replay(ws, zone, start):
             if run == 3 and level > 0:
                 level, run = level - 1, 0
     return level, run
+
+
+def moves_to_taut(ws, batches):
+    """How many times a counted high miss in one of the batches sent a zone to taut from a looser step."""
+    zones = {z for r in records(ws) if r.kind == "answer" for z in r.zones}
+    moves = 0
+    for zone in zones:
+        level, run = STEPS.index(started(ws, zone) or "normal"), 0
+        for form, result, batch in _counted(ws, zone):
+            if form != "high":
+                continue
+            if result != "right":
+                moves += batch in batches and level != STEPS.index("taut")
+                level, run = STEPS.index("taut"), 0
+            else:
+                run += 1
+                if run == 3 and level > 0:
+                    level, run = level - 1, 0
+    return moves
 
 
 def tension(ws, zone, start):
@@ -69,7 +88,7 @@ def streak(ws, zone):
 
 def dive_rate(ws, zone):
     rate, run = DIVE_START, 0
-    for form, result in _counted(ws, zone):
+    for form, result, _ in _counted(ws, zone):
         if form != "dive":
             continue
         if result != "right":

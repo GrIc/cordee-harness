@@ -3,6 +3,7 @@ import dataclasses
 import json
 import os
 import random
+import statistics
 import sys
 import time
 
@@ -11,6 +12,11 @@ from cordee import diff, editor, git, journal, level, paths, progress, quiz, wor
 SAYS = {"right": "right", "wrong": "wrong", "idk": "I don't know"}
 TAGS = ("retry-batch", "tune-harness", "unclear-question")
 ASKS = 3
+REVIEWED = 30
+LONG_QUIZ = 30 * 60
+RETRY = "Fix the working tree; run cordee rope measure again only if the human asks."
+TUNE = ("Same kind again? Propose a refactor, a test, a linter rule, then an AGENTS.md line, "
+        "and the line it makes useless.")
 PENDING = "A quiz waits: answer it with cordee rope answer, or cordee rope skip."
 
 
@@ -190,6 +196,8 @@ def check(top, ws, cfg):
     for line in progress.after(before, replayed(ws, pending["zones"]), journal.caught(ws, month_start())):
         print(line)
     pending["graded_at"] = time.time()
+    with open(ws / "times.tsv", "a", encoding="utf-8") as handle:
+        handle.write(f"{pending['batch']}\t{pending['sealed_at']}\t{pending['graded_at']}\n")
     (ws / "last.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
     for name in ("pending.json", "quiz.md", "key"):
         (ws / name).unlink()
@@ -246,7 +254,10 @@ def answer(top, ws, cfg):
     last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
     for _ in range(ASKS):
         line = ask("Tags (retry-batch, tune-harness, unclear-question, then -- words), empty for none: ")
-        if not line or record_tags(ws, last["batch"], last["zones"], line):
+        if not line:
+            break
+        if record_tags(ws, last["batch"], last["zones"], line):
+            follow_up(ws, last["batch"], last["zones"], line)
             break
         print(f"Tags: {', '.join(TAGS)}.")
     return code
@@ -263,6 +274,77 @@ def record_tags(ws, batch, zones, line):
     return True
 
 
+def follow_up(ws, batch, zones, line):
+    for tag in line.partition(" -- ")[0].split():
+        if tag == "retry-batch":
+            print(RETRY)
+        elif tag == "tune-harness":
+            earlier = [r for r in journal.records(ws)
+                       if r.kind == "tag" and r.value == tag and r.batch != batch and set(r.zones) & set(zones)]
+            for r in earlier[-3:]:
+                print(f"Earlier tune-harness: {r.words or 'no words'} ({r.batch})")
+            print(TUNE)
+
+
+def tag(ws, argv):
+    if not (ws / "last.json").exists():
+        print("No graded batch: tag after cordee rope check.")
+        return 1
+    last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
+    line = " ".join(argv[:1]) + (" -- " + " ".join(argv[1:]) if argv[1:] else "")
+    if len(argv) == 0 or not record_tags(ws, last["batch"], last["zones"], line):
+        print(f"Tags: {', '.join(TAGS)}.")
+        return 1
+    follow_up(ws, last["batch"], last["zones"], line)
+    return 0
+
+
+def skip(ws):
+    if not (ws / "pending.json").exists():
+        print("No quiz to skip.")
+        return 1
+    pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
+    journal.append(ws, pending["batch"], "skip", pending["zones"], pending["level"])
+    for name in ("quiz.md", "key", "draft.md", "pending.json"):
+        (ws / name).unlink(missing_ok=True)
+    return 0
+
+
+def share(part, whole):
+    return f"{round(100 * part / whole)}% ({part} of {whole})" if whole else "none"
+
+
+def review(ws):
+    recs = journal.records(ws)
+    batches = list(dict.fromkeys(r.batch for r in recs if r.kind in ("batch", "skip")))[-REVIEWED:]
+    mine = [r for r in recs if r.batch in batches]
+    graded = sum(r.kind == "batch" for r in mine)
+    skips = sum(r.kind == "skip" for r in mine)
+    answers = sum(r.kind == "answer" for r in mine)
+    unclear = sum(r.kind == "tag" and r.value == "unclear-question" for r in mine)
+    catches = sum(r.kind == "tag" and r.value == "retry-batch" for r in mine)
+    times = {}
+    if (ws / "times.tsv").exists():
+        for row in (ws / "times.tsv").read_text(encoding="utf-8").splitlines():
+            name, sealed, done = row.split("\t")
+            times[name] = float(done) - float(sealed)
+    taken = [times[name] for name in batches if name in times]
+    quick = [t for t in taken if t <= LONG_QUIZ]
+    print(f"Batches: {len(batches)}")
+    print(f"Answered: {share(graded, graded + skips)}")
+    print(f"Skips: {skips}")
+    print(f"Caught by retry-batch: {catches}")
+    print(f"Unclear questions: {share(unclear, answers)}")
+    print(f"Moves to taut: {journal.moves_to_taut(ws, set(batches))}")
+    if quick:
+        minutes, seconds = divmod(round(statistics.median(quick)), 60)
+        print(f"Median quiz time: {minutes} min {seconds:02d} s, {len(taken) - len(quick)} left out (over 30 min)")
+    else:
+        print(f"Median quiz time: none, {len(taken) - len(quick)} left out (over 30 min)")
+    print("Token share: read it in /usage.")
+    return 0
+
+
 def main(argv):
     top = git.toplevel()
     ws = workspace.path(top)
@@ -274,6 +356,12 @@ def main(argv):
         return 0
     if argv[:1] == ["seal"]:
         return seal(top, ws, argv)
+    if argv[:1] == ["tag"]:
+        return tag(ws, argv[1:])
+    if argv[:1] == ["skip"]:
+        return skip(ws)
+    if argv[:1] == ["review"]:
+        return review(ws)
     cfg = workspace.config(ws)
     if argv[:1] == ["check"]:
         return check(top, ws, cfg)
