@@ -28,7 +28,7 @@ class AnswerTest(RepoTest):
         (self.repo / "a/b/x.py").write_text("def f(n):\n    return 1\n")
         self.path = str(self.repo / "a/b/x.py")
         pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
-                   "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None}
+                   "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None, "files": ["a/b/x.py"]}
         (self.ws / "pending.json").write_text(json.dumps(pending))
         journal.append(self.ws, "old", "start", ["a/b"], "", "a/b=normal")
         (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))

@@ -97,6 +97,7 @@ class MeasureTest(RepoTest):
         pending = self.pending()
         self.assertEqual((pending["level"], pending["questions"], len(pending["dives"])), ("L2", 3, 2))
         self.assertEqual(pending["zones"], ["a/b"])
+        self.assertEqual(pending["files"], ["a/b/x.py", "a/b/y.py"])
         self.assertEqual(pending["batch"], diff.batch_id(git.toplevel(str(self.repo))))
         self.assertIn("cordee rope diff", result.stdout)
         self.assertIn(str(self.ws() / "draft.md"), result.stdout)

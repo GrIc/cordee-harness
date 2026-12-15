@@ -28,7 +28,8 @@ class CheckTest(RepoTest):
         (self.repo / "a/b/x.py").write_text("def f(n):\n    return 1\n")
         self.path = str(self.repo / "a/b/x.py")
         pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
-                   "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None}
+                   "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None,
+                   "files": ["a/b/x.py"]}
         (self.ws / "pending.json").write_text(json.dumps(pending))
         journal.append(self.ws, "old", "start", ["a/b"], "", "a/b=normal")
         (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
@@ -49,6 +50,11 @@ class CheckTest(RepoTest):
         out = self.check().stdout
         self.assertIn("a/b is now taut.", out)
         self.assertTrue(out.index("The card") < out.index("a/b is now taut."))
+
+    def test_card_opens_with_where_from_the_harness(self):
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        out = self.check().stdout
+        self.assertIn("Where: a/b (a/b/x.py)\nThe card", out)
 
     def right_letter(self, number):
         sealed = self.key[number].split()[0]

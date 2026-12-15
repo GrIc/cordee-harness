@@ -9,10 +9,16 @@ Every measure is computed from git, with no token. The questions come from a fre
 author's conversation. Nothing is written in your repo and nothing about you leaves your machine: state lives in
 `~/.cordee/`. The design is in [docs/rope.md](docs/rope.md).
 
-Status: 5.0 is under construction and not usable yet.
+Status: 5.0 is in its first trial: the rope runs, the rest of 5.0 comes after 30 batches of it.
 
 ## Install
 
-Not available yet. It will be `bin/cordee install`, which links the command and the agent skill in your home folder.
+Clone this repository, then run `bin/cordee install`. It links `cordee` into `~/.local/bin` and the `rope` skill
+into `~/.claude/skills` (Claude Code) and `~/.agents/skills` (Codex), for each of those folders that exists. Nothing
+is copied: a `git pull` in the clone updates both. Python 3.10 or later and git are all it needs.
+
+Then ask your agent for a change in any git repo. It states the intent, measures the batch at the end, and when the
+batch deserves a question a fresh reviewer writes `quiz.md` and opens it. Answer in the editor and run
+`cordee rope check`, or run `cordee rope answer` in a terminal. `cordee rope review` sums up the last 30 batches.
 
 A repo on Cordee 4.x stays on the `v4.3.0` tag: 5.0 is not an upgrade path. 4.x lives on the `v4` branch.

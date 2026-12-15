@@ -1219,3 +1219,15 @@ from a clean tree.
 _Rejected:_ a new repository (it loses the URL already shared); rewriting history (nothing pushed needed undoing);
 fixing the open issues first (each would reopen the line); an upgrade path to 5.0 (nothing of 4.x lives on in a 5.0
 repo).
+
+## 118. `cordee install` links, and only into skill folders that exist (2026-12-15)
+
+`cordee install` links `bin/cordee` into `~/.local/bin` and `skills/rope` into `~/.claude/skills` (Claude Code) and
+`~/.agents/skills` (Codex; its `~/.codex/skills` is deprecated), each only if the folder is already there. Links, not
+copies: a `git pull` in the clone updates the command and the skill at once. A real file in the way is left alone and
+named; a link of ours is replaced, so running install twice is harmless. The skill's Where heading is no longer the
+model's to write: `measure` keeps the batch's files in `pending.json` and `check` prints `Where: <zones> (<files>)`
+before the card, as section 7 of the rope spec asks.
+_Rejected:_ copying the files (a stale skill after each pull); creating missing skill folders (it would turn on skills
+for a tool the human does not use); `~/.codex/skills` (deprecated by Codex); asking the reviewer to write Where (the
+spec says the harness computes it).

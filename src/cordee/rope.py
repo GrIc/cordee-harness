@@ -117,7 +117,7 @@ def measure(top, ws, cfg, keep, rng):
     dives = draw_hunks(change, ctx, cfg, level.questions(lvl, keep) - 1, rng)
     cited = [f"{os.path.join(top, hunk.path)}:{hunk.start}-{hunk.end}" for hunk in dives]
     pending = {"batch": batch, "level": lvl, "zones": zones, "questions": 1 + len(cited), "dives": cited,
-               "kept": keep, "sealed_at": None}
+               "kept": keep, "sealed_at": None, "files": change.files}
     (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
     print(f"Intent: {ws / 'intent.md'}")
     print("Diff: run cordee rope diff")
@@ -189,6 +189,7 @@ def check(top, ws, cfg):
         if result.problem:
             print(f"  Problem: {result.problem}")
     if (ws / "card.md").exists():
+        print(f"Where: {', '.join(pending['zones'])} ({', '.join(pending['files'])})")
         print((ws / "card.md").read_text(encoding="utf-8"), end="")
         os.replace(ws / "card.md", ws / "last-card.md")
     else:
