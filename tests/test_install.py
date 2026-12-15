@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,7 +17,7 @@ class InstallTest(unittest.TestCase):
         self.home = Path(self.tmp.name) / "home"
 
     def test_install_links_into_existing_skill_dirs(self):
-        (self.home / ".claude" / "skills").mkdir(parents=True)
+        (self.home / ".claude").mkdir()
         result = run(self.repo, "install")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         link = self.home / ".claude" / "skills" / "rope"
@@ -26,6 +27,29 @@ class InstallTest(unittest.TestCase):
         self.assertFalse((self.home / ".agents").exists())
         self.assertIn(str(link), result.stdout)
         self.assertEqual(os.listdir(self.repo), [".git"])
+
+    def test_install_links_into_agents_skills_for_each_tool_that_reads_it(self):
+        for tool in (".codex", ".copilot", ".config/opencode", ".cursor"):
+            with self.subTest(tool=tool):
+                home = Path(self.tmp.name) / "home"
+                for name in (".agents", ".codex", ".copilot", ".config", ".cursor", ".local"):
+                    shutil.rmtree(home / name, ignore_errors=True)
+                (home / tool).mkdir(parents=True)
+                result = run(self.repo, "install")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertTrue((home / ".agents" / "skills" / "rope").is_symlink())
+                self.assertFalse((home / ".claude").exists())
+
+    def test_install_links_into_gemini_config_for_agy(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        result = run(self.repo, "install")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.home / ".gemini" / "config" / "skills" / "rope").is_symlink())
+        self.assertFalse((self.home / ".agents").exists())
+
+    def test_install_says_when_no_agent_is_found(self):
+        result = run(self.repo, "install")
+        self.assertIn("No agent found", result.stdout)
 
     def test_install_twice_replaces_its_links(self):
         (self.home / ".agents" / "skills").mkdir(parents=True)

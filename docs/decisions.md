@@ -1231,3 +1231,19 @@ before the card, as section 7 of the rope spec asks.
 _Rejected:_ copying the files (a stale skill after each pull); creating missing skill folders (it would turn on skills
 for a tool the human does not use); `~/.codex/skills` (deprecated by Codex); asking the reviewer to write Where (the
 spec says the harness computes it).
+
+## 119. Install finds the agents: Copilot, opencode, Cursor and agy too (2026-12-15)
+
+5.0 is for any dev, on at least Claude Code, Codex, GitHub Copilot, opencode, Cursor and the Antigravity CLI (`agy`),
+not only on the maintainer's two. Copilot (CLI 1.0.11 and VS Code), opencode and Cursor all read `~/.agents/skills`,
+like Codex, so one link serves the four. agy reads `~/.gemini/config/skills`, shared with the Antigravity app, not
+`~/.agents/skills`. A dev with only one of these agents has no `~/.agents/skills` yet, and decision 118 linked only into
+folders that exist. `cordee install` now picks the folders by the agents it finds in the home folder, and creates them:
+`~/.claude/skills` when `~/.claude` exists; `~/.agents/skills` when it exists or when `~/.codex`, `~/.copilot`,
+`~/.config/opencode` or `~/.cursor` does; `~/.gemini/config/skills` when `~/.gemini/config`, `~/.gemini/antigravity` or
+`~/.gemini/antigravity-cli` does. With no agent found, it says so.
+_Rejected:_ one folder per tool (`~/.copilot/skills`, `~/.cursor/skills`, `~/.config/opencode/skills`: opencode and
+Cursor would list the skill twice for nothing; Cursor's menu lists only `~/.cursor/skills`, but the agent loads the
+skill either way); `~/.gemini` alone as the sign of agy (Gemini CLI uses it and does not read that folder);
+finding agents on the PATH (an IDE such as Cursor or Copilot in VS Code may have no command); creating every skill
+folder (it turns on a skill for a tool the dev does not use).
