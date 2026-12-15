@@ -1,0 +1,112 @@
+import json
+import random
+
+from cordee import diff, git, quiz, workspace
+from tests.helpers import RepoTest, run
+
+GOOD = """## 1. high: What happens when the file is missing?
+See {intent}, {path}:1-3
+Hint: read the loader
+- [x] It starts empty
+- [ ] It crashes
+- [ ] It retries
+
+## 2. dive: What does f return for 0?
+See {path}:2-2
+Hint: the early return
+- [x] 1
+- [ ] 0
+- [ ] None
+"""
+
+
+class SealTest(RepoTest):
+    def setUp(self):
+        super().setUp()
+        self.top = git.toplevel(str(self.repo))
+        self.ws = workspace.path(self.top)
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("def f(n):\n    return 1\n")
+        self.path = str(self.repo / "a/b/x.py")
+        self.pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
+                        "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None}
+        (self.ws / "pending.json").write_text(json.dumps(self.pending))
+
+    def draft(self, text):
+        (self.ws / "draft.md").write_text(text)
+
+    def good(self):
+        return GOOD.format(intent=self.ws / "intent.md", path=self.path)
+
+    def test_seal_without_pending(self):
+        (self.ws / "pending.json").unlink()
+        result = run(self.repo, "rope", "seal", "--no-open")
+        self.assertEqual((result.returncode, result.stdout.strip()),
+                         (1, "No batch measured: run cordee rope measure first."))
+
+    def test_seal_without_draft(self):
+        result = run(self.repo, "rope", "seal", "--no-open")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.strip(), f"No draft: write {self.ws / 'draft.md'} first.")
+
+    def test_seal_refuses_bad_drafts(self):
+        good = self.good()
+        hunk = f"{self.path}:1-2"
+        cases = {
+            "1 question, 2 expected": (good.split("## 2.")[0], "1 questions, write 2."),
+            "form of 1 is dive": (good.replace("1. high:", "1. dive:"), "Question 1: form dive, write high."),
+            "two ticked": (good.replace("- [ ] It crashes", "- [x] It crashes"),
+                           "Question 1: tick the right answer only, and put it first."),
+            "no See": (good.replace(f"See {self.path}:2-2\n", ""),
+                       "Question 2: no See line: cite the intent and the places of the diff."),
+            "wrong hunk": (good.replace(f"See {self.path}:2-2", "See /elsewhere/y.py:4-5"),
+                           f"Question 2: See must cite {hunk}."),
+            "two boxes": (good.replace("- [ ] It retries\n", ""), "Question 1: 2 boxes, write three."),
+            "relative See": (good.replace(f"See {self.path}:2-2", f"See a/b/x.py:2-2, {self.path}:2-2"),
+                             "Question 2: See a/b/x.py:2-2 is not an absolute path: write /abs/path:line."),
+        }
+        for name, (text, line) in cases.items():
+            self.draft(text)
+            result = run(self.repo, "rope", "seal", "--no-open")
+            self.assertEqual(result.returncode, 1, name)
+            self.assertIn(line, result.stdout.split("\n"), name)
+            self.assertFalse((self.ws / "quiz.md").exists(), name)
+            self.assertTrue((self.ws / "draft.md").exists(), name)
+        self.draft(good.split("## 2.")[0] + "## 2. high: Again?\nSee x\nHint: h\n- [x] a\n- [ ] b\n")
+        lines = run(self.repo, "rope", "seal", "--no-open").stdout.strip().split("\n")
+        self.assertGreaterEqual(len(lines), 3)
+
+    def test_hint_without_space(self):
+        questions, _ = quiz.parse_draft(self.good().replace("Hint: read", "Hint:read"))
+        self.assertEqual(questions[0].hint, "read the loader")
+
+    def test_seal_writes_quiz_key_and_state(self):
+        self.draft(self.good())
+        result = run(self.repo, "rope", "seal", "--no-open")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.ws / "draft.md").exists())
+        quiz_md = (self.ws / "quiz.md").read_text()
+        self.assertIn(f"[a/b/x.py:1-3]({self.path}#L1-L3)", quiz_md)
+        key = (self.ws / "key").read_text().split("\n")
+        self.assertEqual(key[0], quiz.fingerprint(self.pending["batch"]))
+        self.assertTrue(key[1].endswith(" read the loader"))
+        self.assertTrue(key[2].endswith(" the early return"))
+        self.assertIsNotNone(json.loads((self.ws / "pending.json").read_text())["sealed_at"])
+
+    def test_seal_shuffles_and_hides_answer(self):
+        questions, problems = quiz.parse_draft(self.good())
+        self.assertEqual(problems, [])
+        firsts, letters = set(), set()
+        for seed in range(50):
+            md, key = quiz.seal(questions, self.top, random.Random(seed))
+            self.assertNotIn("[x]", md)
+            boxes = [line for line in md.split("\n") if line.startswith("- [ ]")]
+            self.assertEqual(boxes[3], "- [ ] I don't know")
+            self.assertEqual(boxes[7], "- [ ] I don't know")
+            firsts.add(boxes[0])
+            fingerprint = quiz.fingerprint(diff.batch_id(self.top))
+            sealed = key[1].split()[0]
+            letters.add(next(letter for letter in "ABC" if quiz.hash_letter(fingerprint, 1, letter) == sealed))
+        self.assertGreater(len(firsts), 1)
+        self.assertEqual(letters, {"A", "B", "C"})
+        self.assertIn(f"({self.ws / 'intent.md'})", md)

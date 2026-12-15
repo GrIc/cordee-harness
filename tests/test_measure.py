@@ -1,0 +1,135 @@
+import json
+import random
+
+from cordee import diff, git, journal, level, rope, workspace
+from cordee.diff import Change, Hunk
+from tests.helpers import RepoTest, commit, run
+
+
+def change(hunks, binary=()):
+    files = sorted({hunk.path for hunk in hunks} | set(binary))
+    return Change(files, list(hunks), {}, 0, False, False, list(binary))
+
+
+def context(zones, familiar=True, tension="normal"):
+    return level.Context({zone: tension for zone in zones}, {zone: familiar for zone in zones}, [], False, False)
+
+
+class MeasureTest(RepoTest):
+    def ws(self):
+        return workspace.path(git.toplevel(str(self.repo)))
+
+    def pending(self):
+        return json.loads((self.ws() / "pending.json").read_text())
+
+    def test_measure_l0_is_silent(self):
+        (self.repo / "README.md").write_text("hello\n")
+        result = run(self.repo, "rope", "measure")
+        self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+        self.assertFalse((self.ws() / "pending.json").exists())
+        self.assertEqual(journal.records(self.ws()), [])
+
+    def test_measure_stops_on_pending_quiz_or_draft(self):
+        (self.repo / "a.py").write_text("x = 1\n")
+        for name in ("quiz.md", "draft.md"):
+            (self.ws() / name).write_text("q\n")
+            result = run(self.repo, "rope", "measure")
+            self.assertEqual(result.returncode, 2, name)
+            self.assertIn(rope.PENDING, result.stdout)
+            (self.ws() / name).unlink()
+
+    def test_measure_empty_change_is_silent(self):
+        result = run(self.repo, "rope", "measure")
+        self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+
+    def test_measure_over_budget_exit_3(self):
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "c/d").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("x = 1\n")
+        (self.repo / "c/d/y.py").write_text("y = 1\n")
+        result = run(self.repo, "rope", "measure")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("2 zones touched, 1 at most at taut", result.stdout)
+        self.assertIn("Propose a split, or run cordee rope measure --keep if the human keeps the batch.", result.stdout)
+        self.assertFalse((self.ws() / "pending.json").exists())
+        kept = run(self.repo, "rope", "measure", "--keep")
+        self.assertEqual(kept.returncode, 0, kept.stderr)
+        self.assertTrue(self.pending()["kept"])
+
+    def test_measure_freezes_start_of_new_zone(self):
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("x = 1\n")
+        self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
+        journal.append(self.ws(), "b1", "skip", ["a/b"], "")
+        commit(self.repo, {})
+        (self.repo / "a/b/x.py").write_text("x = 2\n")
+        result = run(self.repo, "rope", "measure")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        top = git.toplevel(str(self.repo))
+        self.assertEqual(rope.tension_of(top, self.ws(), "a/b", workspace.config(self.ws())), "taut")
+        starts = [r for r in journal.records(self.ws()) if r.kind == "start"]
+        self.assertEqual([r.words for r in starts], ["a/b=taut"])
+        self.assertEqual(self.pending()["level"], "L2")
+
+    def test_dives_capped_by_eligible_hunks(self):
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("x = 1\n")
+        result = run(self.repo, "rope", "measure", "--keep")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        pending = self.pending()
+        self.assertEqual((pending["questions"], len(pending["dives"])), (2, 1))
+        self.assertTrue(pending["dives"][0].startswith(str(self.repo / "a/b/x.py") + ":"))
+        self.assertIsNone(pending["sealed_at"])
+
+    def test_dives_none_for_binary_only(self):
+        (self.repo / ".claude").mkdir()
+        (self.repo / ".claude/logo.bin").write_bytes(b"\0\1\2\3")
+        result = run(self.repo, "rope", "measure", "--keep")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.pending()["questions"], self.pending()["dives"]), (1, []))
+
+    def test_measure_keep_gives_l2_with_three_questions(self):
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("x = 1\n")
+        (self.repo / "a/b/y.py").write_text("y = 1\n")
+        result = run(self.repo, "rope", "measure", "--keep")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        pending = self.pending()
+        self.assertEqual((pending["level"], pending["questions"], len(pending["dives"])), ("L2", 3, 2))
+        self.assertEqual(pending["zones"], ["a/b"])
+        self.assertEqual(pending["batch"], diff.batch_id(git.toplevel(str(self.repo))))
+        self.assertIn("cordee rope diff", result.stdout)
+        self.assertIn(str(self.ws() / "draft.md"), result.stdout)
+        self.assertIn(str(self.ws() / "card.md"), result.stdout)
+        self.assertIn(str(self.ws() / "intent.md"), result.stdout)
+        self.assertIn(pending["dives"][0], result.stdout)
+
+    def test_rope_diff_shows_untracked_without_head(self):
+        (self.repo / "new.py").write_text("print('hi')\n")
+        result = run(self.repo, "rope", "diff")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("+print('hi')", result.stdout)
+
+    def test_draw_prefers_sensitive(self):
+        hunks = [Hunk("AGENTS.md", 1, 2), Hunk("x.py", 1, 2)]
+        ctx, cfg, rng = context(["."]), workspace.Config(), random.Random(0)
+        count = {"AGENTS.md": 0, "x.py": 0}
+        for _ in range(1000):
+            count[rope.draw_hunks(change(hunks), ctx, cfg, 1, rng)[0].path] += 1
+        self.assertGreater(count["AGENTS.md"], 2.5 * count["x.py"])
+
+    def test_draw_weights_unfamiliar_and_taut_zones(self):
+        hunks = [Hunk("a/b/x.py", 1, 1), Hunk("c/d/y.py", 1, 1)]
+        ctx = context(["a/b", "c/d"])
+        ctx.familiar["a/b"] = False
+        rng, count = random.Random(5), {"a/b/x.py": 0, "c/d/y.py": 0}
+        for _ in range(1000):
+            count[rope.draw_hunks(change(hunks), ctx, workspace.Config(), 1, rng)[0].path] += 1
+        self.assertGreater(count["a/b/x.py"], 1.5 * count["c/d/y.py"])
+
+    def test_draw_skips_binary_and_is_distinct(self):
+        hunks = [Hunk("x.py", 1, 2), Hunk("x.py", 9, 9)]
+        ctx, cfg = context(["."]), workspace.Config()
+        drawn = rope.draw_hunks(change(hunks, binary=["logo.png"]), ctx, cfg, 5, random.Random(1))
+        self.assertEqual(sorted(h.start for h in drawn), [1, 9])
+        self.assertEqual(rope.draw_hunks(change([], binary=["logo.png"]), ctx, cfg, 2, random.Random(1)), [])

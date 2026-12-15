@@ -1,7 +1,12 @@
 """The rope command: the start of a batch."""
+import dataclasses
+import json
+import os
+import random
 import sys
+import time
 
-from cordee import git, journal, level, workspace, zones as zone_lib
+from cordee import diff, git, journal, level, paths, quiz, workspace, zones as zone_lib
 
 PENDING = "A quiz waits: answer it with cordee rope answer, or cordee rope skip."
 
@@ -22,6 +27,26 @@ def context(top, ws, zones, cfg, rng):
     return level.Context(tension, familiar, [], False, dive)
 
 
+def draw_hunks(change, ctx, cfg, n, rng):
+    """Up to n distinct hunks, the likelier the more the code deserves a question."""
+    def weight(hunk):
+        zone = zone_lib.zone_of(hunk.path, cfg.zone_depth)
+        weights = [1]
+        if paths.is_sensitive(hunk.path, cfg):
+            weights.append(3)
+        if not ctx.familiar[zone] or ctx.tension[zone] == "taut":
+            weights.append(2)
+        return max(weights)
+
+    left = [hunk for hunk in change.hunks if hunk.path not in change.binary]
+    drawn = []
+    while left and len(drawn) < n:
+        pick = rng.choices(left, [weight(hunk) for hunk in left])[0]
+        left.remove(pick)
+        drawn.append(pick)
+    return drawn
+
+
 def budget_line(top, ws, zones, cfg):
     tension = {zone: tension_of(top, ws, zone, cfg) for zone in zones}
     worst = level.strictest(list(tension.values()))
@@ -39,16 +64,90 @@ def taut_zones(top, ws, cfg):
     return [zone for zone in named if tension_of(top, ws, zone, cfg) == "taut"]
 
 
+def measure(top, ws, cfg, keep, rng):
+    change = diff.measure(top, cfg)
+    if not change.files:
+        return 0
+    zones = zone_lib.of_change(change, cfg.zone_depth)
+    ctx = dataclasses.replace(context(top, ws, zones, cfg, rng), kept=keep,
+                              sensitive=[path for path in change.files if paths.is_sensitive(path, cfg)])
+    lvl = level.level(change, zones, ctx, cfg)
+    if lvl == "L0":
+        return 0
+    batch = diff.batch_id(top)
+    new = [zone for zone in zones if journal.started(ws, zone) is None]
+    if new:
+        steps = ",".join(f"{zone}={'normal' if ctx.familiar[zone] else 'taut'}" for zone in new)
+        journal.append(ws, batch, "start", new, "", steps)
+    reasons = level.over_budget(change, zones, ctx)
+    if reasons and not keep:
+        print("\n".join(reasons))
+        print("Propose a split, or run cordee rope measure --keep if the human keeps the batch.")
+        return 3
+    dives = draw_hunks(change, ctx, cfg, level.questions(lvl, keep) - 1, rng)
+    cited = [f"{os.path.join(top, hunk.path)}:{hunk.start}-{hunk.end}" for hunk in dives]
+    pending = {"batch": batch, "level": lvl, "zones": zones, "questions": 1 + len(cited), "dives": cited,
+               "kept": keep, "sealed_at": None}
+    (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
+    print(f"Intent: {ws / 'intent.md'}")
+    print("Diff: run cordee rope diff")
+    print(f"Questions: {pending['questions']}, the first high, then {len(cited)} on a hunk of code:")
+    for place in cited:
+        print(f"  dive: {place}")
+    print(f"Write the draft to {ws / 'draft.md'}, then run cordee rope seal.")
+    print(f"The card goes to {ws / 'card.md'}.")
+    return 0
+
+
+def seal(top, ws):
+    if not (ws / "pending.json").exists():
+        print("No batch measured: run cordee rope measure first.")
+        return 1
+    if not (ws / "draft.md").exists():
+        print(f"No draft: write {ws / 'draft.md'} first.")
+        return 1
+    pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
+    questions, problems = quiz.parse_draft((ws / "draft.md").read_text(encoding="utf-8"))
+    if len(questions) != pending["questions"]:
+        problems.append(f"{len(questions)} questions, write {pending['questions']}.")
+    for number, question in enumerate(questions, 1):
+        form = "high" if number == 1 else "dive"
+        if question.form != form:
+            problems.append(f"Question {number}: form {question.form}, write {form}.")
+        if form == "dive" and number - 2 < len(pending["dives"]):
+            hunk_path = pending["dives"][number - 2].rpartition(":")[0]
+            if not any(entry.rpartition(":")[0] == hunk_path or entry == hunk_path for entry in question.see):
+                problems.append(f"Question {number}: See must cite {pending['dives'][number - 2]}.")
+    if problems:
+        print("\n".join(problems))
+        return 1
+    text, key = quiz.seal(questions, top, random.Random())
+    (ws / "quiz.md").write_text(text, encoding="utf-8")
+    (ws / "key").write_text("\n".join(key) + "\n", encoding="utf-8")
+    (ws / "draft.md").unlink()
+    pending["sealed_at"] = time.time()
+    (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
+    print(f"Sealed: {ws / 'quiz.md'} waits for the human.")
+    return 0
+
+
 def main(argv):
     top = git.toplevel()
     ws = workspace.path(top)
     if argv[:1] == ["intent"]:
         (ws / "intent.md").write_text(sys.stdin.read(), encoding="utf-8")
         return 0
+    if argv[:1] == ["diff"]:
+        print(diff.text(top))
+        return 0
+    if argv[:1] == ["seal"]:
+        return seal(top, ws)
     if (ws / "quiz.md").exists() or (ws / "draft.md").exists():
         print(PENDING)
         return 2
     cfg = workspace.config(ws)
+    if argv[:1] == ["measure"]:
+        return measure(top, ws, cfg, "--keep" in argv, random.Random())
     if argv:
         print(budget_line(top, ws, argv, cfg))
         return 0
