@@ -9,6 +9,9 @@ def main(argv):
     if argv[:1] == ["--version"]:
         print(f"cordee {VERSION}")
         return 0
+    if argv[:1] == ["rope"]:
+        from cordee import rope
+        return rope.main(argv[1:])
     print(USAGE, file=sys.stderr)
     return 1
 
