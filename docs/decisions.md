@@ -1247,3 +1247,14 @@ Cursor would list the skill twice for nothing; Cursor's menu lists only `~/.curs
 skill either way); `~/.gemini` alone as the sign of agy (Gemini CLI uses it and does not read that folder);
 finding agents on the PATH (an IDE such as Cursor or Copilot in VS Code may have no command); creating every skill
 folder (it turns on a skill for a tool the dev does not use).
+
+## 120. Copilot gets `~/.copilot/skills`, the folder VS Code reads (2026-12-16)
+
+Decision 119 took `~/.agents/skills` for Copilot from its CLI. In VS Code, Copilot's harness reads personal skills
+only from `~/.copilot/skills`; `~/.agents/skills` is read by VS Code's Local sessions alone, deprecated and due to go
+in February 2027 (VS Code's agent skills reference, read 2026-12-16). The CLI reads both `~/.copilot/skills` and
+`~/.agents/skills` (GitHub's Copilot CLI docs). So a dev on Copilot in the VS Code sidebar never saw the skill.
+`~/.copilot` now signs `~/.copilot/skills` instead of `~/.agents/skills`: one link serves the CLI and VS Code. Not
+checked in a real VS Code.
+_Rejected:_ linking into both folders for Copilot (the CLI would list the skill twice); keeping `~/.agents/skills`
+for Copilot (VS Code drops it in February 2027).

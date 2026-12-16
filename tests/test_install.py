@@ -29,16 +29,23 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(os.listdir(self.repo), [".git"])
 
     def test_install_links_into_agents_skills_for_each_tool_that_reads_it(self):
-        for tool in (".codex", ".copilot", ".config/opencode", ".cursor"):
+        for tool in (".codex", ".config/opencode", ".cursor"):
             with self.subTest(tool=tool):
                 home = Path(self.tmp.name) / "home"
-                for name in (".agents", ".codex", ".copilot", ".config", ".cursor", ".local"):
+                for name in (".agents", ".codex", ".config", ".cursor", ".local"):
                     shutil.rmtree(home / name, ignore_errors=True)
                 (home / tool).mkdir(parents=True)
                 result = run(self.repo, "install")
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertTrue((home / ".agents" / "skills" / "rope").is_symlink())
                 self.assertFalse((home / ".claude").exists())
+
+    def test_install_links_into_copilot_skills_for_copilot_in_vscode(self):
+        (self.home / ".copilot").mkdir()
+        result = run(self.repo, "install")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.home / ".copilot" / "skills" / "rope").is_symlink())
+        self.assertFalse((self.home / ".agents").exists())
 
     def test_install_links_into_gemini_config_for_agy(self):
         (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)

@@ -14,9 +14,9 @@ Status: 5.0 is in its first trial: the rope runs, the rest of 5.0 comes after 30
 ## Install
 
 Clone this repository, then run `bin/cordee install`. It links `cordee` into `~/.local/bin` and the `rope` skill into
-the skill folders of the agents it finds: `~/.claude/skills` for Claude Code, `~/.agents/skills` for Codex, GitHub
-Copilot, opencode and Cursor, `~/.gemini/config/skills` for the Antigravity CLI (`agy`). Nothing is copied: a `git pull`
-in the clone updates both. Python 3.10 or later and git are all it needs.
+the skill folders of the agents it finds: `~/.claude/skills` for Claude Code, `~/.agents/skills` for Codex, opencode
+and Cursor, `~/.copilot/skills` for GitHub Copilot (CLI and VS Code), `~/.gemini/config/skills` for the Antigravity CLI
+(`agy`). Nothing is copied: a `git pull` in the clone updates both. Python 3.10 or later and git are all it needs.
 
 Then ask your agent for a change in any git repo. It states the intent, measures the batch at the end, and when the
 batch deserves a question a fresh reviewer writes `quiz.md` and opens it. Answer in the editor and run

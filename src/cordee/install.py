@@ -3,12 +3,14 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-# Each skill folder, and the home folders that show an agent reading it is installed. Codex, Copilot, opencode and
-# Cursor all read ~/.agents/skills, so one link serves them. The Antigravity CLI (agy) reads ~/.gemini/config/skills,
-# shared with the Antigravity app; ~/.gemini alone would also mean Gemini CLI, which does not read it.
+# Each skill folder, and the home folders that show an agent reading it is installed. Codex, opencode and Cursor all
+# read ~/.agents/skills, so one link serves them. Copilot in VS Code reads only ~/.copilot/skills, which its CLI reads
+# too. The Antigravity CLI (agy) reads ~/.gemini/config/skills, shared with the Antigravity app; ~/.gemini alone would
+# also mean Gemini CLI, which does not read it.
 SKILL_DIRS = {
     ".claude/skills": (".claude",),
-    ".agents/skills": (".agents/skills", ".codex", ".copilot", ".config/opencode", ".cursor"),
+    ".agents/skills": (".agents/skills", ".codex", ".config/opencode", ".cursor"),
+    ".copilot/skills": (".copilot",),
     ".gemini/config/skills": (".gemini/config", ".gemini/antigravity", ".gemini/antigravity-cli"),
 }
 
