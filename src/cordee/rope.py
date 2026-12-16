@@ -1,4 +1,4 @@
-"""The rope command: the start of a batch."""
+"""cordee rope and its commands, from the start of a batch to the review of the last ones."""
 import dataclasses
 import itertools
 import json
@@ -235,12 +235,16 @@ def seal(top, ws, argv=()):
     print(f"Sealed: {ws / 'quiz.md'} waits for the human.")
     if "--no-open" not in argv:
         editor.open_file(ws / "quiz.md")
+        other = editor.fallback(os.environ)
+        if other:
+            print(f"If {other} did not open it, the human runs {other} {ws / 'quiz.md'}, or cordee rope answer, "
+                  "in their own terminal.")
     return 0
 
 
 def check(top, ws, cfg, answered=False):
     if not ((ws / "quiz.md").exists() and (ws / "key").exists()):
-        print("No quiz to check.")
+        print("No quiz to check: wait until the agent runs cordee rope seal.")
         return 1
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
     results = quiz.grade((ws / "quiz.md").read_text(encoding="utf-8"),
@@ -307,12 +311,13 @@ def question_number(heading):
 
 def answer(top, ws, cfg):
     if not ((ws / "quiz.md").exists() and (ws / "key").exists()):
-        print("No quiz to answer.")
+        print("No quiz to answer: wait until the agent runs cordee rope seal.")
         return 1
     if not terminal.human():
         print("No terminal here: the human runs cordee rope answer in their own terminal.")
         return 1
     lines = (ws / "quiz.md").read_text(encoding="utf-8").split("\n")
+    print(lines[0])
     questions = {}
     for line in lines:
         if quiz.SEALED_HEADING.fullmatch(line):
@@ -397,7 +402,7 @@ def tag(ws, argv):
     words = argv[len(tags):]
     line = " ".join(tags) + " -- " + " ".join(words[1:] if words[:1] == ["--"] else words)
     if not tags:
-        print(f"Tags: {', '.join(TAGS)}.")
+        print(f"Tags: {', '.join(TAGS)}. Run cordee rope tag <tags> [words].")
         return 1
     record_tags(ws, last["batch"], last["zones"], line)
     follow_up(ws, last["batch"], last["zones"], line)
@@ -406,7 +411,7 @@ def tag(ws, argv):
 
 def skip(ws):
     if not (ws / "pending.json").exists():
-        print("No quiz to skip.")
+        print("No quiz to skip: nothing waits, go on.")
         return 1
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
     journal.append(ws, pending["batch"], "skip", pending["zones"], pending["level"])

@@ -1,10 +1,12 @@
+import io
 import os
 import json
 import ntpath
 import random
+from contextlib import redirect_stdout
 from unittest import mock
 
-from cordee import diff, git, journal, quiz, workspace
+from cordee import diff, editor, git, journal, quiz, rope, workspace
 from tests.helpers import RepoTest, run
 
 GOOD = """## 1. high: What happens when the file is missing?
@@ -87,7 +89,7 @@ class SealTest(RepoTest):
         self.assertEqual(quiz.link(f"{self.path}:2", self.top, base), f"[a/b/x.py:2]({rel}#L2)")
         self.assertEqual(quiz.link(self.path, self.top, base), f"[a/b/x.py]({rel})")
         self.assertEqual(quiz.link(str(base / "intent.md"), self.top, base),
-                         f"[{base / 'intent.md'}](intent.md)")
+                         "[intent.md](intent.md)")
 
     def test_see_accepts_a_windows_absolute_path(self):
         with mock.patch.object(quiz.os, "path", ntpath):
@@ -121,6 +123,26 @@ class SealTest(RepoTest):
         self.assertTrue(key[1].endswith(" read the loader"))
         self.assertTrue(key[2].endswith(" the early return"))
         self.assertIsNotNone(json.loads((self.ws / "pending.json").read_text())["sealed_at"])
+
+    def seal_with(self, environ):
+        self.draft(self.good())
+        out = io.StringIO()
+        clean = {name: "" for name in ("CORDEE_EDITOR", "TERM_PROGRAM", "TERMINAL_EMULATOR", "VISUAL", "EDITOR")}
+        with mock.patch.dict(os.environ, {**clean, **environ}), mock.patch.object(editor, "open_file"), \
+                redirect_stdout(out):
+            self.assertEqual(rope.seal(self.top, self.ws), 0)
+        return out.getvalue().splitlines()
+
+    def test_seal_tells_how_to_open_with_a_terminal_editor(self):
+        quiz_md = self.ws / "quiz.md"
+        self.assertEqual(self.seal_with({"EDITOR": "vim"}),
+                         [f"Sealed: {quiz_md} waits for the human.",
+                          f"If vim did not open it, the human runs vim {quiz_md}, or cordee rope answer, in their "
+                          "own terminal."])
+
+    def test_seal_says_nothing_more_with_the_editor_in_use(self):
+        lines = self.seal_with({"TERM_PROGRAM": "vscode", "EDITOR": "vim"})
+        self.assertEqual(lines, [f"Sealed: {self.ws / 'quiz.md'} waits for the human."])
 
     def test_seal_shuffles_and_hides_answer(self):
         questions, problems = quiz.parse_draft(self.good())

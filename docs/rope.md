@@ -98,7 +98,7 @@ Format:
 - three boxes, then "I don't know" last;
 - a `See` line citing the intent and one to three places of the diff, with absolute paths;
 - a hint that says where to look, never which box;
-- the right box's place is drawn by the harness, and the key is hashed, as in v4.
+- the right box's place is drawn by the harness, and the key is hashed, as in v4: a brake on a glance, not a lock.
 
 It can be answered without reading code line by line. The diff stays open for whoever wants to check.
 
@@ -248,9 +248,11 @@ streak, no badge.
 Two ways to answer `quiz.md`, never in the agent's chat (zero token, the author never sees the answers, and it stays
 readable):
 - IDE mode: once the reviewer has written the questions, `quiz.md` opens in the current editor (`code`, `idea` or
-  `$EDITOR`), next to the diff. The human ticks, saves, then `cordee rope check` grades. A question with no box
-  ticked means the editor has not saved yet (VS Code does not save on its own, and "I don't know" is always there):
-  `check` grades nothing, journals nothing, keeps the quiz and asks the human to save it and run `check` again.
+  `$EDITOR`), next to the diff. A `$VISUAL` or `$EDITOR` may need a terminal, which the agent's tool lacks: `seal`
+  then also gives the command to open it in the human's own terminal, or `cordee rope answer`. The human ticks,
+  saves, then `cordee rope check` grades. A question with no box ticked means the editor has not saved yet (VS Code
+  does not save on its own, and "I don't know" is always there): `check` grades nothing, journals nothing, keeps the
+  quiz and asks the human to save it and run `check` again.
 - Terminal mode: `cordee rope answer` reads one answer per question on standard input (1, 2, 3 or 4), updates
   `quiz.md`, grades, then shows the card and the tags, in one go. It asks again after a reply that is not 1 to 4,
   three times at most; a question still without a reply counts as wrong. It runs only in a terminal the human types

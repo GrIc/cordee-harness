@@ -6,7 +6,9 @@ FILE_NAME_INFO = 2
 
 
 def mintty_pipe(name):
-    return re.search(r"(msys|cygwin)-\w+-pty\d+", name) is not None
+    """The name the MSYS2 and Cygwin runtimes give a pty's pipes (fhandler/pipe.cc and fhandler/pty.cc), with the
+    "-nat" pipes newer runtimes hand native programs."""
+    return re.fullmatch(r"\\(msys|cygwin)-[0-9a-f]{16}-pty\d+-(from|to)-master(-nat)?", name) is not None
 
 
 def human():

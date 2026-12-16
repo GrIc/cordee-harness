@@ -70,12 +70,17 @@ def link(entry, top, base):
     path, _, lines = entry.rpartition(":")
     if not (path and re.fullmatch(r"\d+(-\d+)?", lines)):
         path, lines = entry, ""
-    shown = os.path.relpath(path, top).replace(os.path.sep, "/") if path.startswith(top + "/") else path
     try:
         target = os.path.relpath(path, base).replace(os.path.sep, "/")
     except ValueError:
         # On Windows, a repo on another drive than ~/.cordee has no relative path to it.
         target = "file:///" + urllib.parse.quote(path.replace(os.path.sep, "/").lstrip("/"), safe="/:")
+    if path.startswith(top + "/"):
+        shown = os.path.relpath(path, top).replace(os.path.sep, "/")
+    elif not target.startswith(("../", "file:")):
+        shown = target
+    else:
+        shown = path
     if not lines:
         return f"[{shown}]({target})"
     return f"[{shown}:{lines}]({target}#L{lines.partition('-')[0]})"

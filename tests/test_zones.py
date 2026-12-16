@@ -59,6 +59,20 @@ class ZonesTest(RepoTest):
         self.assertTrue(zones.familiar(top, "src/billing", "DEV@example.com", cfg))
         self.assertFalse(zones.familiar(top, "src", "dev@example.com", cfg))
 
+    def test_familiar_only_with_the_same_email(self):
+        commit(self.repo, {"README.md": "hi\n"})
+        (self.repo / "src/billing").mkdir(parents=True)
+        for email in ("olddev@example.com", "dev@example-com", "dev@example.com.au"):
+            (self.repo / "src/billing/a.py").write_text(email)
+            run_git(self.repo, "add", "-A")
+            run_git(self.repo, "-c", f"user.email={email}", "commit", "-q", "-m", "theirs")
+        self.assertFalse(zones.familiar(str(self.repo), "src/billing", "dev@example.com", Config()))
+        run_git(self.repo, "-c", "user.email=a+b@example.com", "commit", "-q", "--allow-empty", "-m", "x")
+        (self.repo / "src/billing/a.py").write_text("mine")
+        run_git(self.repo, "add", "-A")
+        run_git(self.repo, "-c", "user.email=A+b@Example.com", "commit", "-q", "-m", "mine")
+        self.assertTrue(zones.familiar(str(self.repo), "src/billing", "a+b@example.com", Config()))
+
     def test_doc_commit_does_not_make_familiar(self):
         commit(self.repo, {"src/billing/README.md": "hi\n", "src/billing/test_a.py": "x = 1\n"})
         self.assertFalse(zones.familiar(str(self.repo), "src/billing", "dev@example.com", Config()))

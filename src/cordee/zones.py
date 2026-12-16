@@ -23,13 +23,9 @@ def of_change(change, cfg):
 
 def familiar(top, zone, email, cfg):
     """Whether the dev committed code in the zone: docs, locks and tests do not make one familiar with it."""
-    # log.showSignature would print gpg's lines among the file names.
-    log = git.run("log", "--no-merges", "--no-show-signature", "--format=%x00%aE", "--name-only", "--",
+    # --author is a regular expression on "Name <email>": as a fixed string with its brackets, it is the email alone,
+    # whatever its case. log.showSignature would print gpg's lines among the file names.
+    log = git.run("log", "--no-merges", "--no-show-signature", "--fixed-strings", "--regexp-ignore-case",
+                  f"--author=<{email}>", "--format=", "--name-only", "--",
                   ":/" if zone == "." else f"{zone}/", cwd=top, check=False) or ""
-    for entry in log.split("\0")[1:]:
-        author, *files = entry.strip("\n").split("\n")
-        if author.lower() != email.lower():
-            continue
-        if any(zone_of(path, cfg.zone_depth) == zone and is_code(path, cfg) for path in files if path):
-            return True
-    return False
+    return any(zone_of(path, cfg.zone_depth) == zone and is_code(path, cfg) for path in log.split("\n") if path)

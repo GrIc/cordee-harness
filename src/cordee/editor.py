@@ -4,15 +4,25 @@ import shutil
 import subprocess
 
 
-def command(env):
+def picked(env):
     if env.get("CORDEE_EDITOR"):
         return env["CORDEE_EDITOR"].split()
     if env.get("TERM_PROGRAM") == "vscode":
         return ["code", "-r"]
     if "JetBrains" in env.get("TERMINAL_EMULATOR", ""):
         return ["idea"]
-    other = env.get("VISUAL") or env.get("EDITOR")
-    return other.split() if other else None
+    return None
+
+
+def fallback(env):
+    """$VISUAL or $EDITOR when nothing tells the editor in use. It may be a terminal editor, which cannot open
+    without the human's terminal."""
+    return None if picked(env) else env.get("VISUAL") or env.get("EDITOR")
+
+
+def command(env):
+    other = fallback(env)
+    return picked(env) or (other.split() if other else None)
 
 
 def open_file(path, env=None):

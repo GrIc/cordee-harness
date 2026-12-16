@@ -1342,7 +1342,12 @@ journaled as wrong, and the quiz was deleted. `answer` now refuses when standard
 prints or grades anything, and tells that the human runs it in their own terminal. On Windows, `os.isatty` is also
 true for the NUL device, which an agent's tool may hand as standard input, so only a console counts there, or the
 named pipe Git Bash's mintty gives native programs when its pseudo console option is off. The pending-quiz message
-and the skill now ask the human to run `answer` or `skip`, and tell the agent to do nothing else.
+and the skill now ask the human to run `answer` or `skip`, and tell the agent to do nothing else. The check guards
+against an agent's mistake, such as running the command a message named, not against a hostile agent, which could
+hand `answer` a pseudo terminal or tick `quiz.md` itself. The mintty pipe is matched on its whole name, as the MSYS2
+and Cygwin runtimes write it (`fhandler/pipe.cc`, `fhandler/pty.cc`): `\msys-` or `\cygwin-`, the 16 hex digits of
+the installation key, `-pty<N>-from-master` or `-to-master`, with the `-nat` suffix of the pipes newer runtimes hand
+native programs.
 _Rejected:_ an environment variable to force terminal mode in tests (an agent would set it too); refusing only on
 Unix and trusting `os.isatty` on Windows (NUL passes, and mintty users could not answer).
 
@@ -1435,3 +1440,23 @@ batch was only measured again or changed, and nothing is journaled.
 _Rejected:_ journaling every measure and counting those never graded (a batch measured, fixed and measured again
 would count as several skips); a new journal kind that `review` counts but that leaves the next batch alone (the
 human did not answer, which is what a skip means for the brake).
+
+## 133. The quiz key is a brake, not a lock (2026-12-16)
+
+The final review of 5.0 left one point to the owner: the key falls to three sha256 tries, since its first line is the
+batch's fingerprint, the code that hashes a letter is readable, and a question has three letters. The owner ruled
+that the key is a brake, not a lock: it is hashed so that a glance at `key`, by the human or in an agent's output,
+does not give the right box away, and no stronger protection is wanted. An agent that wants the answers can read the
+draft before seal or ask its reviewer anyway, and the rope checks no one (spec section 1).
+_Rejected:_ a secret out of the workspace, or encryption (the agent runs as the same user as the grader and reads
+every file it reads); a plain key (the right box would show at a glance).
+
+## 134. `seal` says how to open the quiz when `$EDITOR` may need a terminal (2026-12-16)
+
+The final review of 5.0 found that a terminal `$EDITOR` (vim, nano) exits at once when `seal` launches it: `seal`
+runs in the agent's tool, which has no terminal. When no setting tells the editor in use (`CORDEE_EDITOR`, VS Code's
+or a JetBrains terminal), `seal` still launches `$VISUAL` or `$EDITOR`, then prints "If vim did not open it, the
+human runs vim <quiz.md>, or cordee rope answer, in their own terminal." with the editor and path filled in.
+_Rejected:_ a list of terminal editors (it never ends, and `emacs` is both); not launching `$EDITOR` (a graphical
+one, as `gvim` or `subl`, opens fine); waiting to see whether the editor exits at once (a GUI editor's command can
+exit at once too, once it hands the file to a running window).

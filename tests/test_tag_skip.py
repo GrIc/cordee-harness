@@ -4,7 +4,7 @@ from cordee import git, journal, workspace
 from cordee.rope import TUNE
 from tests.helpers import RepoTest, run
 
-UNKNOWN = "Tags: retry-batch, tune-harness, unclear-question."
+UNKNOWN = "Tags: retry-batch, tune-harness, unclear-question. Run cordee rope tag <tags> [words]."
 RETRY = "Fix the working tree; run cordee rope measure again only if the human asks."
 
 
@@ -65,7 +65,7 @@ class TagSkipTest(RepoTest):
 
     def test_skip_clears_and_marks_l2(self):
         result = run(self.repo, "rope", "skip")
-        self.assertEqual((result.returncode, result.stdout), (1, "No quiz to skip.\n"))
+        self.assertEqual((result.returncode, result.stdout), (1, "No quiz to skip: nothing waits, go on.\n"))
         (self.repo / "a/b").mkdir(parents=True)
         (self.repo / "a/b/x.py").write_text("x = 1\n")
         (self.ws / "intent.md").write_text("Fix the rounding.\n")

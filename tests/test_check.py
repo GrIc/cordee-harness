@@ -214,7 +214,8 @@ class CheckTest(RepoTest):
     def test_without_sealed_quiz(self):
         (self.ws / "quiz.md").unlink()
         result = self.check()
-        self.assertEqual((result.returncode, result.stdout.strip()), (1, "No quiz to check."))
+        self.assertEqual((result.returncode, result.stdout.strip()),
+                         (1, "No quiz to check: wait until the agent runs cordee rope seal."))
 
     def test_seal_refuses_when_batch_changed(self):
         (self.ws / "quiz.md").unlink()

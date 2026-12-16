@@ -27,3 +27,19 @@ batch deserves a question a fresh reviewer writes `quiz.md` and opens it. Answer
 `cordee rope check`, or run `cordee rope answer` in your own terminal. `cordee rope review` sums up the last 30 batches.
 
 A repo on Cordee 4.x stays on the `v4.3.0` tag: 5.0 is not an upgrade path. 4.x lives on the `v4` branch.
+
+## Settings
+
+Each repo has its state in `~/.cordee/workspaces/<repo>-<hash>/`, the folder where `quiz.md` opens. An optional
+`config.yml` there sets:
+
+```yaml
+zone-depth: 3        # folders that make a zone, 2 by default (src/billing)
+sensitive:           # files that always deserve a question, besides the agents', CI and IDE files
+  - src/payments/
+docs:                # files read as docs, besides *.md, *.rst, *.txt and docs/
+  - notes/
+  - /\.adoc$/
+```
+
+A list entry is a file, a folder ending with `/` for everything under it, or a regular expression between slashes.

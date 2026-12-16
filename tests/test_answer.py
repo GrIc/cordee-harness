@@ -83,6 +83,7 @@ class AnswerTest(RepoTest):
     def test_answer_one_go(self):
         result = self.answer(f"{self.right_digit(1)}\n4\nretry-batch -- wrong table\n")
         self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(result.stdout.startswith("Zone a/b: normal [---] (0/3 before slack"), result.stdout)
         self.assertIn("1. What happens when the file is missing?", result.stdout)
         self.assertIn("4. I don't know", result.stdout)
         self.assertIn("Question 1: right", result.stdout)
@@ -118,7 +119,8 @@ class AnswerTest(RepoTest):
     def test_no_quiz(self):
         (self.ws / "quiz.md").unlink()
         result = self.answer("")
-        self.assertEqual((result.returncode, result.stdout.strip()), (1, "No quiz to answer."))
+        self.assertEqual((result.returncode, result.stdout.strip()),
+                         (1, "No quiz to answer: wait until the agent runs cordee rope seal."))
 
     def test_answer_replaces_a_tick_made_in_the_editor(self):
         quiz_path = self.ws / "quiz.md"
@@ -137,5 +139,9 @@ class MinttyTest(unittest.TestCase):
     def test_mintty_pipes(self):
         self.assertTrue(terminal.mintty_pipe("\\msys-1888ae32e00d56aa-pty0-from-master"))
         self.assertTrue(terminal.mintty_pipe("\\cygwin-e022582115c10879-pty3-from-master"))
+        self.assertTrue(terminal.mintty_pipe("\\msys-1888ae32e00d56aa-pty12-from-master-nat"))
+        self.assertFalse(terminal.mintty_pipe("\\msys-1888ae32e00d56aa-pty0-echoloop"))
+        self.assertFalse(terminal.mintty_pipe("\\msys-1888ae32e00d56aa-pty0-master-ctl"))
+        self.assertFalse(terminal.mintty_pipe("\\uv\\msys-1888ae32e00d56aa-pty0-from-master"))
         self.assertFalse(terminal.mintty_pipe("\\Win32Pipes.000012ac.00000002"))
         self.assertFalse(terminal.mintty_pipe("\\uv\\0000020a-1234"))
