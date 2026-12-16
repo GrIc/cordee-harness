@@ -115,7 +115,7 @@ def measure(top, ws, cfg, keep, rng):
         print("Propose a split, or run cordee rope measure --keep if the human keeps the batch.")
         return 3
     dives = draw_hunks(change, ctx, cfg, level.questions(lvl, keep) - 1, rng)
-    cited = [f"{os.path.join(top, hunk.path)}:{hunk.start}-{hunk.end}" for hunk in dives]
+    cited = [f"{top}/{hunk.path}:{hunk.start}-{hunk.end}" for hunk in dives]
     pending = {"batch": batch, "level": lvl, "zones": zones, "questions": 1 + len(cited), "dives": cited,
                "kept": keep, "sealed_at": None, "files": change.files}
     (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
@@ -181,7 +181,7 @@ def check(top, ws, cfg):
         zones = pending["zones"]
         if result.form == "dive":
             hunk = pending["dives"][result.number - 2].rpartition(":")[0]
-            zones = [zone_lib.zone_of(os.path.relpath(hunk, top), cfg.zone_depth)]
+            zones = [zone_lib.zone_of(hunk.removeprefix(top + "/"), cfg.zone_depth)]
         journal.append(ws, pending["batch"], "answer", zones, f"{result.form}:{result.outcome}")
         print(f"Question {result.number}: {SAYS[result.outcome]}")
         if result.outcome != "right":
@@ -350,7 +350,8 @@ def main(argv):
     top = git.toplevel()
     ws = workspace.path(top)
     if argv[:1] == ["intent"]:
-        (ws / "intent.md").write_text(sys.stdin.read(), encoding="utf-8")
+        text = " ".join(argv[1:]) + "\n" if argv[1:] else sys.stdin.read()
+        (ws / "intent.md").write_text(text, encoding="utf-8")
         return 0
     if argv[:1] == ["diff"]:
         print(diff.text(top))

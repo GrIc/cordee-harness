@@ -1258,3 +1258,23 @@ in February 2027 (VS Code's agent skills reference, read 2026-12-16). The CLI re
 checked in a real VS Code.
 _Rejected:_ linking into both folders for Copilot (the CLI would list the skill twice); keeping `~/.agents/skills`
 for Copilot (VS Code drops it in February 2027).
+
+## 121. 5.0 runs on Windows, still in Python (2026-12-16)
+
+5.0 is for any dev, Windows included (decision 119), and nothing past `git clone` worked there: Windows runs no
+shebang, a symlink needs developer mode or admin, git gives `C:/...` paths that `os.path` turned into backslashes (the
+zone of a dive came out wrong), `Popen` finds `code.exe` but not the `code.cmd` VS Code puts on the PATH, and the skill
+piped the intent through `printf`, which PowerShell lacks (Codex and Copilot run PowerShell on Windows, Claude Code
+runs Git Bash). On Windows, `cordee install` now writes two launchers into `~/.local/bin`, `cordee.cmd` (in the OEM
+code page, which cmd reads) and `cordee` for Git Bash, each trying `py -3`, then `python`, then `python3`, with
+`-X utf8`; it makes junctions for the skill. Linux and macOS keep the symlinks. Dives are cited as the toplevel plus
+`/` plus git's path, See lines take any absolute path and quiz links use `/` (a `file:///` link when the repo sits
+on another drive than `~/.cordee`, which has no relative path to it), the editor's command goes through
+`shutil.which`, and `cordee rope intent '<intent>'` takes the intent as arguments, in single quotes so that sh and
+PowerShell expand neither `$` nor backticks; stdin stays the fallback. CI runs the suite on ubuntu, macos and windows
+with Python 3.10: no Windows machine here, so it is the only proof.
+_Rejected:_ symlinks on Windows (they need developer mode or admin, which most devs lack); copies of the skill (stale
+after a pull, as in 118); Git Bash only (Codex and Copilot run PowerShell).
+Not decided: a Go rewrite. It would drop the launchers and the Python install, not the path, link, skill and CI work,
+and it would add a release pipeline and lose updates by `git pull`. To revisit if the field shows that a missing
+Python is what stops devs.

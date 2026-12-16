@@ -18,6 +18,10 @@ the skill folders of the agents it finds: `~/.claude/skills` for Claude Code, `~
 and Cursor, `~/.copilot/skills` for GitHub Copilot (CLI and VS Code), `~/.gemini/config/skills` for the Antigravity CLI
 (`agy`). Nothing is copied: a `git pull` in the clone updates both. Python 3.10 or later and git are all it needs.
 
+On Windows, run `py -3 bin\cordee install` from the clone. It writes `cordee.cmd` (PowerShell, cmd) and a `cordee` for
+Git Bash into `%USERPROFILE%\.local\bin`, and makes junctions for the skill, which need no admin right. Add that
+folder to your user PATH, then restart your editor so its terminals see it.
+
 Then ask your agent for a change in any git repo. It states the intent, measures the batch at the end, and when the
 batch deserves a question a fresh reviewer writes `quiz.md` and opens it. Answer in the editor and run
 `cordee rope check`, or run `cordee rope answer` in a terminal. `cordee rope review` sums up the last 30 batches.

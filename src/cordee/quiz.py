@@ -2,6 +2,7 @@
 import hashlib
 import os
 import re
+import urllib.parse
 from collections import namedtuple
 
 from cordee import diff
@@ -52,8 +53,8 @@ def parse_draft(text):
             problems.append(f"{where} no See line: cite the intent and the places of the diff.")
         if not hint:
             problems.append(f"{where} no Hint line: say where to look.")
-        problems += [f"{where} See {entry} is not an absolute path: write /abs/path:line."
-                     for entry in (e.strip() for e in see.split(", ")) if entry and not entry.startswith("/")]
+        problems += [f"{where} See {entry} is not an absolute path: copy the path the brief gives."
+                     for entry in (e.strip() for e in see.split(", ")) if entry and not os.path.isabs(entry)]
         if len(boxes) != 3:
             problems.append(f"{where} {len(boxes)} boxes, write three.")
         elif [box.group(1) != " " for box in boxes] != [True, False, False]:
@@ -68,8 +69,12 @@ def link(entry, top, base):
     path, _, lines = entry.rpartition(":")
     if not (path and re.fullmatch(r"\d+(-\d+)?", lines)):
         path, lines = entry, ""
-    shown = os.path.relpath(path, top) if path.startswith(top + "/") else path
-    target = os.path.relpath(path, base)
+    shown = os.path.relpath(path, top).replace(os.path.sep, "/") if path.startswith(top + "/") else path
+    try:
+        target = os.path.relpath(path, base).replace(os.path.sep, "/")
+    except ValueError:
+        # On Windows, a repo on another drive than ~/.cordee has no relative path to it.
+        target = "file:///" + urllib.parse.quote(path.replace(os.path.sep, "/").lstrip("/"), safe="/:")
     if not lines:
         return f"[{shown}]({target})"
     return f"[{shown}:{lines}]({target}#L{lines.partition('-')[0]})"

@@ -78,7 +78,7 @@ class MeasureTest(RepoTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         pending = self.pending()
         self.assertEqual((pending["questions"], len(pending["dives"])), (2, 1))
-        self.assertTrue(pending["dives"][0].startswith(str(self.repo / "a/b/x.py") + ":"))
+        self.assertTrue(pending["dives"][0].startswith(f"{git.toplevel(str(self.repo))}/a/b/x.py:"))
         self.assertIsNone(pending["sealed_at"])
 
     def test_dives_none_for_binary_only(self):

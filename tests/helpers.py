@@ -1,5 +1,6 @@
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,8 +14,9 @@ def env(tmp):
     """An environment that never reads the user's git config or hooks."""
     home = Path(tmp) / "home"
     home.mkdir(exist_ok=True)
+    # Path.home() reads USERPROFILE on Windows.
     return dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1", HOME=str(home),
-                CORDEE_HOME=str(home / ".cordee"))
+                USERPROFILE=str(home), CORDEE_HOME=str(home / ".cordee"), PYTHONUTF8="1")
 
 
 def repo(tmp):
@@ -25,9 +27,9 @@ def repo(tmp):
     return path
 
 
-def run(repo, *args, input=None):
-    return subprocess.run([str(CORDEE), *args], cwd=repo, env=env(repo.parent), input=input, capture_output=True,
-                          text=True)
+def run(repo, *args, input=""):
+    return subprocess.run([sys.executable, "-X", "utf8", str(CORDEE), *args], cwd=repo, env=env(repo.parent),
+                          input=input, capture_output=True, encoding="utf-8")
 
 
 def git(repo, *args):

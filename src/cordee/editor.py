@@ -1,5 +1,6 @@
 """Open a file in the editor the human already uses, without waiting for it."""
 import os
+import shutil
 import subprocess
 
 
@@ -19,6 +20,8 @@ def open_file(path, env=None):
     if argv is None:
         print(path)
         return
+    # On Windows, Popen finds code.exe but not code.cmd, which is what VS Code puts on the PATH.
+    argv[0] = shutil.which(argv[0]) or argv[0]
     try:
         subprocess.Popen([*argv, str(path)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL)

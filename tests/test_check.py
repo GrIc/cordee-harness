@@ -26,7 +26,7 @@ class CheckTest(RepoTest):
         self.ws = workspace.path(self.top)
         (self.repo / "a/b").mkdir(parents=True)
         (self.repo / "a/b/x.py").write_text("def f(n):\n    return 1\n")
-        self.path = str(self.repo / "a/b/x.py")
+        self.path = f"{self.top}/a/b/x.py"
         pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
                    "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None,
                    "files": ["a/b/x.py"]}

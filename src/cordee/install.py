@@ -1,5 +1,7 @@
 """Links the command and the agent skill into the home folder."""
 import os
+import stat
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -26,18 +28,66 @@ def link(target, place):
     return True
 
 
+def cmd_launcher(script):
+    lines = ["@rem cordee launcher", "@echo off", "setlocal", f'set "CORDEE={script}"',
+             "where py >nul 2>nul && goto py", "where python >nul 2>nul && goto python",
+             'python3 -X utf8 "%CORDEE%" %*', "exit /b", ":py", 'py -3 -X utf8 "%CORDEE%" %*', "exit /b",
+             ":python", 'python -X utf8 "%CORDEE%" %*']
+    return "\r\n".join(lines) + "\r\n"
+
+
+def sh_launcher(script):
+    # Git Bash's python3 is often the Store stub that only says to install Python, so it comes last.
+    return ("#!/bin/sh\n# cordee launcher\n"
+            'for python in "py -3" python python3; do\n'
+            f'  command -v "${{python%% *}}" >/dev/null 2>&1 && exec $python -X utf8 \'{script.as_posix()}\' "$@"\n'
+            "done\n"
+            'echo "cordee needs Python 3.10 or later: install it from python.org, then run cordee again." >&2\n'
+            "exit 1\n")
+
+
+def launcher(text, place, encoding):
+    """Windows runs neither a shebang nor a symlink made without developer mode, so the command is a small file."""
+    if place.exists() and b"cordee launcher" not in b"\n".join(place.read_bytes().split(b"\n")[:2]):
+        print(f"{place} is not ours: move it away, then run cordee install again.")
+        return False
+    place.write_bytes(text.encode(encoding))
+    print(f"Wrote {place}")
+    return True
+
+
+def junction(target, place):
+    """A junction needs no right on Windows, where a symlink needs developer mode, and it follows the clone."""
+    if os.path.lexists(place):
+        if os.lstat(place).st_reparse_tag != stat.IO_REPARSE_TAG_MOUNT_POINT:
+            print(f"{place} is not ours: move it away, then run cordee install again.")
+            return False
+        os.rmdir(place)
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(place), str(target)], stdout=subprocess.DEVNULL, check=True)
+    print(f"Linked {place}")
+    return True
+
+
 def main(argv):
     home = Path.home()
     bin_dir = home / ".local" / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
-    done = link(ROOT / "bin" / "cordee", bin_dir / "cordee")
+    script = ROOT / "bin" / "cordee"
+    windows = os.name == "nt"
+    if windows:
+        # cmd reads a .cmd in the OEM code page: an accent in the clone's path must survive.
+        done = launcher(cmd_launcher(script), bin_dir / "cordee.cmd", "oem")
+        done = launcher(sh_launcher(script), bin_dir / "cordee", "utf-8") and done
+    else:
+        done = link(script, bin_dir / "cordee")
     found = [home / folder for folder, signs in SKILL_DIRS.items() if any((home / sign).is_dir() for sign in signs)]
     for folder in found:
         folder.mkdir(parents=True, exist_ok=True)
-        done = link(ROOT / "skills" / "rope", folder / "rope") and done
+        done = (junction if windows else link)(ROOT / "skills" / "rope", folder / "rope") and done
     if not found:
         print("No agent found (Claude Code, Codex, Copilot, opencode, Cursor or agy): install one, "
               "then run cordee install again.")
-    if str(bin_dir) not in os.environ.get("PATH", "").split(os.pathsep):
-        print(f"Add {bin_dir} to your PATH.")
+    if os.path.normcase(str(bin_dir)) not in map(os.path.normcase, os.environ.get("PATH", "").split(os.pathsep)):
+        print(f"Add {bin_dir} to your user PATH, then restart your editor so its terminals see it." if windows
+              else f"Add {bin_dir} to your PATH.")
     return 0 if done else 1

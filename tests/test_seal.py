@@ -1,6 +1,8 @@
 import os
 import json
+import ntpath
 import random
+from unittest import mock
 
 from cordee import diff, git, journal, quiz, workspace
 from tests.helpers import RepoTest, run
@@ -28,7 +30,7 @@ class SealTest(RepoTest):
         self.ws = workspace.path(self.top)
         (self.repo / "a/b").mkdir(parents=True)
         (self.repo / "a/b/x.py").write_text("def f(n):\n    return 1\n")
-        self.path = str(self.repo / "a/b/x.py")
+        self.path = f"{self.top}/a/b/x.py"
         self.pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
                         "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None, "files": ["a/b/x.py"]}
         (self.ws / "pending.json").write_text(json.dumps(self.pending))
@@ -65,7 +67,7 @@ class SealTest(RepoTest):
                            f"Question 2: See must cite {hunk}."),
             "two boxes": (good.replace("- [ ] It retries\n", ""), "Question 1: 2 boxes, write three."),
             "relative See": (good.replace(f"See {self.path}:2-2", f"See a/b/x.py:2-2, {self.path}:2-2"),
-                             "Question 2: See a/b/x.py:2-2 is not an absolute path: write /abs/path:line."),
+                             "Question 2: See a/b/x.py:2-2 is not an absolute path: copy the path the brief gives."),
         }
         for name, (text, line) in cases.items():
             self.draft(text)
@@ -80,12 +82,27 @@ class SealTest(RepoTest):
 
     def test_link_is_relative_to_the_quiz_folder(self):
         base = self.ws
-        rel = os.path.relpath(self.path, base)
+        rel = os.path.relpath(self.path, base).replace(os.path.sep, "/")
         self.assertEqual(quiz.link(f"{self.path}:2-3", self.top, base), f"[a/b/x.py:2-3]({rel}#L2)")
         self.assertEqual(quiz.link(f"{self.path}:2", self.top, base), f"[a/b/x.py:2]({rel}#L2)")
         self.assertEqual(quiz.link(self.path, self.top, base), f"[a/b/x.py]({rel})")
         self.assertEqual(quiz.link(str(base / "intent.md"), self.top, base),
                          f"[{base / 'intent.md'}](intent.md)")
+
+    def test_see_accepts_a_windows_absolute_path(self):
+        with mock.patch.object(quiz.os, "path", ntpath):
+            _, problems = quiz.parse_draft(GOOD.format(intent="C:/ws/intent.md", path="C:/r/a/b/x.py"))
+        self.assertEqual(problems, [])
+
+    def test_link_uses_slashes_on_windows(self):
+        with mock.patch.object(quiz.os, "path", ntpath):
+            text = quiz.link("C:/r/a/b/x.py:2-3", "C:/r", "C:\\home\\.cordee\\workspaces\\r-1")
+        self.assertEqual(text, "[a/b/x.py:2-3](../../../../r/a/b/x.py#L2)")
+
+    def test_link_to_another_drive_is_a_file_uri(self):
+        with mock.patch.object(quiz.os, "path", ntpath):
+            text = quiz.link("D:/dev/my app/a.py:2-3", "D:/dev/my app", "C:\\home\\.cordee\\workspaces\\app-1")
+        self.assertEqual(text, "[a.py:2-3](file:///D:/dev/my%20app/a.py#L2)")
 
     def test_hint_without_space(self):
         questions, _ = quiz.parse_draft(self.good().replace("Hint: read", "Hint:read"))
