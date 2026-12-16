@@ -1,3 +1,9 @@
+import os
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
 from cordee import diff, zones
 from cordee.workspace import Config
 from tests.helpers import RepoTest, commit
@@ -54,3 +60,21 @@ class ZonesTest(RepoTest):
         self.assertFalse(zones.familiar(str(self.repo), ".", "dev@example.com", Config()))
         commit(self.repo, {"setup.py": "x = 1\n"})
         self.assertTrue(zones.familiar(str(self.repo), ".", "dev@example.com", Config()))
+
+    @unittest.skipUnless(shutil.which("gpg"), "needs gpg")
+    def test_signature_lines_are_not_files(self):
+        commit(self.repo, {"src/a.py": "x = 1\n"})
+        (self.repo / "b.py").write_text("x = 1\n")
+        run_git(self.repo, "add", "b.py")
+        tree, parent = run_git(self.repo, "write-tree").strip(), run_git(self.repo, "rev-parse", "HEAD").strip()
+        signed = (f"tree {tree}\nparent {parent}\nauthor Other <other@example.com> 1700000000 +0000\n"
+                  "committer Other <other@example.com> 1700000000 +0000\n"
+                  "gpgsig -----BEGIN PGP SIGNATURE-----\n \n abc\n -----END PGP SIGNATURE-----\n\ntheirs\n")
+        sha = subprocess.run(["git", "hash-object", "-t", "commit", "-w", "--stdin"], cwd=self.repo, input=signed,
+                             capture_output=True, text=True, check=True).stdout.strip()
+        run_git(self.repo, "reset", "-q", sha)
+        commit(self.repo, {"README.md": "hi\n"})
+        run_git(self.repo, "config", "log.showSignature", "true")
+        # gpg on Windows keeps its keys under APPDATA, outside the test's home.
+        os.environ["GNUPGHOME"] = str(Path(self.tmp.name) / "gnupg")
+        self.assertFalse(zones.familiar(str(self.repo), ".", "dev@example.com", Config()))

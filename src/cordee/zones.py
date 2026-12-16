@@ -20,8 +20,9 @@ def of_change(change, cfg):
 
 def familiar(top, zone, email, cfg):
     """Whether the dev committed code in the zone: docs, locks and tests do not make one familiar with it."""
-    log = git.run("log", "--no-merges", "--format=%x00%aE", "--name-only", "--", ":/" if zone == "." else f"{zone}/",
-                  cwd=top, check=False) or ""
+    # log.showSignature would print gpg's lines among the file names.
+    log = git.run("log", "--no-merges", "--no-show-signature", "--format=%x00%aE", "--name-only", "--",
+                  ":/" if zone == "." else f"{zone}/", cwd=top, check=False) or ""
     for entry in log.split("\0")[1:]:
         author, *files = entry.strip("\n").split("\n")
         if author.lower() != email.lower():

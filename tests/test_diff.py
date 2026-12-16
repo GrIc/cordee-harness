@@ -71,6 +71,21 @@ class DiffTest(RepoTest):
         self.assertEqual(change.binary, ["logo.png"])
         self.assertEqual(change.hunks, [diff.Hunk("src/é t.py", 1, 2)])
 
+    def test_user_diff_settings_do_not_change_the_measure(self):
+        commit(self.repo, {"src/a.py": lines(10)})
+        (self.repo / "src/a.py").write_text(lines(10).replace("x2 = 2", "x2 = 20").replace("x5 = 5", "x5 = 50"))
+        (self.repo / "src/b.py").write_text(lines(2))
+        expected = [diff.Hunk("src/a.py", 3, 3), diff.Hunk("src/a.py", 6, 6), diff.Hunk("src/b.py", 1, 2)]
+        for setting in ("diff.mnemonicPrefix", "diff.noprefix", "diff.interHunkContext"):
+            with self.subTest(setting=setting):
+                run_git(self.repo, "config", setting, "5" if setting == "diff.interHunkContext" else "true")
+                try:
+                    change = diff.measure(self.top())
+                finally:
+                    run_git(self.repo, "config", "--unset", setting)
+                self.assertEqual(change.files, ["src/a.py", "src/b.py"])
+                self.assertEqual(change.hunks, expected)
+
     def test_batch_id_changes_with_diff(self):
         commit(self.repo, {"a.py": "x = 1\n"})
         (self.repo / "a.py").write_text("x = 2\n")

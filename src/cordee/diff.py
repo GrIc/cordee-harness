@@ -38,7 +38,9 @@ def untracked(top):
 
 def text(top, context=3):
     """The batch as one diff: what the reviewer reads and, without context, what the rope measures."""
-    options = ["--no-color", "--no-ext-diff", f"-U{context}"]
+    # Pinned so the user's diff settings (noprefix, mnemonicPrefix, interHunkContext) do not change what measure parses.
+    options = ["--no-color", "--no-ext-diff", f"-U{context}", "--inter-hunk-context=0", "--src-prefix=a/",
+               "--dst-prefix=b/"]
     parts = [git.run("diff", *options, "--no-renames", base(top), cwd=top)]
     # git diff exits with 1 when the files differ, which they always do against /dev/null.
     parts += [git.run("diff", *options, "--no-index", "--", "/dev/null", path, cwd=top, allow=(0, 1))
