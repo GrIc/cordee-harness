@@ -47,8 +47,10 @@ def draw_hunks(change, ctx, cfg, n, rng):
             weights.append(2)
         return max(weights)
 
-    left = [hunk for hunk in change.hunks
-            if hunk.path not in change.binary and zone_lib.zone_of(hunk.path, cfg.zone_depth) in ctx.tension]
+    # As for the zones, a batch without code still gets its dives, from its tests.
+    code = {path for path in change.files if zone_lib.is_code(path, cfg)} or set(change.files)
+    left = [hunk for hunk in change.hunks if hunk.path in code and hunk.path not in change.binary
+            and zone_lib.zone_of(hunk.path, cfg.zone_depth) in ctx.tension]
     drawn = []
     while left and len(drawn) < n:
         pick = rng.choices(left, [weight(hunk) for hunk in left])[0]

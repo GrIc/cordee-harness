@@ -1305,3 +1305,16 @@ asks L2 for sensitive code only, as 4.x asked no code question on sensitive Mark
 _Rejected:_ the whole `.github/` folder (issue templates and funding files steer no agent); Antigravity's other legacy
 names `_agents/` and `_agent/` (rare, and a project may own such a folder); counting a sensitive file's lines toward
 the 400 lines of code (the net is about the size of the code to read).
+
+## 124. Dives land on code, never on a deleted file (2026-12-16)
+
+The final review of 5.0 found that dives were drawn from every hunk of the batch's zones: with `-U0` each changed
+line of a README or a lock file is a hunk, so a dive could ask a line-level question on prose or on a lock file,
+against section 6 of the rope spec. Dives are now drawn from the hunks of code files, as `zones.is_code` tells them,
+so sensitive files stay in (decision 123); a batch without code draws from all its hunks, the same fallback as its
+zones (decision 122), so a batch of tests alone still gets its dive. A deleted file gives no hunk: its path no longer
+opens and a whole file is no line-level question; its removal is the high question's matter. A hunk that only
+deletes, in a file that stays, is kept and cited at the line next to the gap: "what breaks if this line goes" is the
+dive's own question, and leaving deletions out would let the agent steer dives away from a guard it removed.
+_Rejected:_ leaving out every hunk that only deletes (a removed check would escape the dive); citing a deleted file
+by its old path (the quiz link would open nothing).

@@ -36,6 +36,14 @@ class DiffTest(RepoTest):
         (self.repo / "src/a.py").write_text(text)
         self.assertEqual(diff.measure(self.top()).hunks, [diff.Hunk("src/a.py", 3, 3), diff.Hunk("src/a.py", 7, 7)])
 
+    def test_a_deleted_file_has_no_hunk_to_cite(self):
+        commit(self.repo, {"src/a.py": lines(3), "src/b.py": lines(3)})
+        (self.repo / "src/b.py").unlink()
+        (self.repo / "src/a.py").write_text(lines(2))
+        change = diff.measure(self.top())
+        self.assertEqual(change.files, ["src/a.py", "src/b.py"])
+        self.assertEqual(change.hunks, [diff.Hunk("src/a.py", 2, 2)])
+
     def test_whitespace_only(self):
         commit(self.repo, {"src/a.py": "x = 1\n"})
         (self.repo / "src/a.py").write_text("x  =  1\n\n")

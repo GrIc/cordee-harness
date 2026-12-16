@@ -155,6 +155,18 @@ class MeasureTest(RepoTest):
             count[rope.draw_hunks(change(hunks), ctx, workspace.Config(), 1, rng)[0].path] += 1
         self.assertGreater(count["a/b/x.py"], 1.5 * count["c/d/y.py"])
 
+    def test_draw_only_code_hunks(self):
+        hunks = [Hunk("README.md", 1, 1), Hunk("package-lock.json", 1, 1), Hunk("tests/test_x.py", 1, 1),
+                 Hunk("x.py", 1, 1), Hunk("AGENTS.md", 1, 1)]
+        ctx = context([".", "tests"])
+        drawn = rope.draw_hunks(change(hunks), ctx, workspace.Config(), 5, random.Random(2))
+        self.assertEqual(sorted(hunk.path for hunk in drawn), ["AGENTS.md", "x.py"])
+
+    def test_draw_from_tests_when_the_batch_holds_no_code(self):
+        hunks = [Hunk("tests/test_x.py", 1, 1), Hunk("tests/README.md", 1, 1)]
+        drawn = rope.draw_hunks(change(hunks), context(["tests"]), workspace.Config(), 2, random.Random(2))
+        self.assertEqual(sorted(hunk.path for hunk in drawn), ["tests/README.md", "tests/test_x.py"])
+
     def test_draw_skips_binary_and_is_distinct(self):
         hunks = [Hunk("x.py", 1, 2), Hunk("x.py", 9, 9)]
         ctx, cfg = context(["."]), workspace.Config()

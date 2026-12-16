@@ -99,7 +99,9 @@ It can be answered without reading code line by line. The diff stays open for wh
 
 ## 6. The dive
 
-The harness draws one hunk of code. Starting weights, to recalibrate:
+The harness draws one hunk of code, sensitive files included: never one of tests, docs or lock files while the
+batch holds code. A deleted file has no line left to cite, so it gives no hunk; a hunk that only deletes, in a
+file that stays, is cited at the line next to the gap. Starting weights, to recalibrate:
 - 3 for a sensitive file;
 - 2 in an unfamiliar zone;
 - 2 in a `taut` zone;

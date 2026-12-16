@@ -55,7 +55,7 @@ def batch_id(top):
 def measure(top, cfg=None):
     cfg = cfg or Config()
     files, hunks, counts, binary = [], [], {}, []
-    path, in_header = None, False
+    path, in_header, gone = None, False, False
     for line in text(top, 0).split("\n"):
         if line.startswith("diff --git a/"):
             # Without renames both sides name the same path, so its length tells where it ends, spaces and all.
@@ -63,15 +63,19 @@ def measure(top, cfg=None):
             path = names[:(len(names) - 3) // 2]
             files.append(path)
             counts[path] = 0
-            in_header = True
+            in_header, gone = True, False
         elif line.startswith("Binary files ") and in_header:
             binary.append(path)
+        elif line.startswith("deleted file mode ") and in_header:
+            # No line of a deleted file is left to cite for a dive.
+            gone = True
         elif line.startswith("@@ "):
             in_header = False
             new = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
             start, count = int(new.group(1)), int(new.group(2) or 1)
             # A hunk that only deletes sits at the line before it.
-            hunks.append(Hunk(path, max(start, 1), max(start, 1) if count == 0 else start + count - 1))
+            if not gone:
+                hunks.append(Hunk(path, max(start, 1), max(start, 1) if count == 0 else start + count - 1))
         elif not in_header and line[:1] in ("+", "-") and line[1:].strip():
             counts[path] += 1
     code = sum(n for name, n in counts.items()
