@@ -9,7 +9,8 @@ Every measure is computed from git, with no token. The questions come from a fre
 author's conversation. Nothing is written in your repo and nothing about you leaves your machine: state lives in
 `~/.cordee/`. The design is in [docs/rope.md](docs/rope.md).
 
-Status: 5.0 is in its first trial: the rope runs, the rest of 5.0 comes after 30 batches of it.
+Status: 5.0 is in its first trial. The rope runs; next come the rules: your corrections ripen into checks of
+versioned packs, one per stack, that follow you from repo to repo. The whole of 5.0 is in [docs/cordee-5.md](docs/cordee-5.md).
 
 ## Install
 
@@ -21,6 +22,11 @@ and Cursor, `~/.copilot/skills` for GitHub Copilot (CLI and VS Code), `~/.gemini
 On Windows, run `py -3 bin\cordee install` from the clone. It writes `cordee.cmd` (PowerShell, cmd) and a `cordee` for
 Git Bash into `%USERPROFILE%\.local\bin`, and makes junctions for the skill, which need no admin right. Add that
 folder to your user PATH, then restart your editor so its terminals see it.
+
+An agent that runs its commands in a sandbox (Codex, or Claude Code with its sandbox on) needs `~/.cordee` as a
+writable folder. Create it (`mkdir -p ~/.cordee`), then give its absolute path: in `~/.claude/settings.json`,
+`"permissions": {"additionalDirectories": ["/home/<you>/.cordee"]}`; in `~/.codex/config.toml`,
+`writable_roots = ["/home/<you>/.cordee"]` under `[sandbox_workspace_write]`.
 
 Then ask your agent for a change in any git repo. It states the intent, measures the batch at the end, and when the
 batch deserves a question a fresh reviewer writes `quiz.md` and opens it. Answer in the editor, save, and run

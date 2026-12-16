@@ -1460,3 +1460,33 @@ human runs vim <quiz.md>, or cordee rope answer, in their own terminal." with th
 _Rejected:_ a list of terminal editors (it never ends, and `emacs` is both); not launching `$EDITOR` (a graphical
 one, as `gvim` or `subl`, opens fine); waiting to see whether the editor exits at once (a GUI editor's command can
 exit at once too, once it hands the file to a running window).
+
+## 135. A sandboxed agent writes `~/.cordee` through its own settings (2026-12-16)
+
+Codex, Antigravity, and Claude Code or Cursor with their sandbox on, let an agent write only its working tree and a
+temp folder, so `cordee rope` fails there. A design gave the agent no right at all on `~/.cordee`: every read and
+write through `cordee` itself, one command let out of each agent's sandbox, the human's commands locked to a human
+terminal. The docs killed it: Claude Code and Codex keep a command in the sandbox as soon as it reads a heredoc or a
+redirection, and Copilot lets no single command out. It also guarded against an agent cheating on its human's own
+journal, a threat decision 133 already turned down for the quiz key: the rope is a brake, not a lock. So the human
+gives the agent's sandbox `~/.cordee` as a writable folder, in that agent's settings; the README says how for Claude
+Code and Codex.
+_Rejected:_ the one-command escape per agent (broken by heredocs, missing in Copilot, five settings files to wire);
+an `inbox/` folder as the only grant (Copilot's sandbox denies reads too, and the agent's commands read the journal);
+state in the repo's `.git/` (Codex keeps it read-only, and 5.0 writes nothing in the repo).
+
+## 136. 5.0 is rules, rope and bill, for developers first; no new per-agent code (2026-12-16)
+
+After 28 commits and no batch driven by a real agent, the owner stopped the drift: six agents, a sandbox redesign and
+a round of static fixes, all before the rope had met the field. 5.0 now has three parts (`docs/cordee-5.md`): rules,
+the human's corrections ripening from local notes (bronze) to advice (silver) to binding checks (gold) in versioned
+packs, one per stack, that follow the person across repos; the rope, frozen until its 30-batch review; the bill,
+measured by the agents' own tools. Developers come first; data scientists, product owners and managers are a horizon
+the design leaves open and nothing more. Linux, macOS and Windows stay targets, since the owner works on all three:
+new code runs and is tested on the three, and the Windows minors left from the final review are fixed when a real
+batch on Windows meets them. The install for six agents stays as it is, with no code for one more agent. Nothing is
+reverted.
+_Rejected:_ dropping Windows (the owner's work machine runs it); reverting the six-agent commits (work done, and
+`cordee install` reuses their links for the packs' skills); fixing the Windows minors now (none has met a real batch
+yet); building the rules after the 30-batch review (they do not depend on its verdict, and they are what the owner
+uses every day); a feedback that becomes a rule at once (a one-off correction would harden into a rule).

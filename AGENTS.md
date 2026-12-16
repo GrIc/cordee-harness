@@ -1,7 +1,9 @@
 # Developing Cordee 5.0
 
-Cordee 5.0 is the rope: a zero-token loop that quizzes the human on each agent batch before the commit, and slows the
-agent down in a zone when the human loses track. Spec: `docs/rope.md`. Read it before any change.
+Cordee 5.0 keeps a developer's way of working with coding agents: the rules (their corrections ripen into checks of
+personal packs), the rope (a zero-token quiz on each batch, before the commit) and the bill. Specs: `docs/cordee-5.md`
+for the whole, `docs/rope.md` for the rope. Read them before any change. The rope's behavior is frozen until its
+30-batch review. Everything runs on Linux, macOS and Windows; no new per-agent code (decision 136).
 
 - Python 3.10 or later, standard library only, PEP 8, 120 columns. No dependency, no network, no LLM call.
 - Code in `src/cordee/`, entry point `bin/cordee`, tests in `tests/` with `unittest`.
