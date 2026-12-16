@@ -1288,3 +1288,20 @@ Now the zones of a batch, for budget, tension and start records, come from its c
 files when it holds no code. Dives are drawn from hunks in those zones.
 _Rejected:_ counting tests and docs toward familiarity (a dev who only writes tests in a zone does not hold its code);
 treating a zone without code as familiar (it would still count toward the number of zones touched).
+
+## 123. Every agent's instruction files are sensitive, and a sensitive file counts as code (2026-12-16)
+
+The final review of 5.0 found that the sensitive list knew only Claude Code's and Codex's files, while 5.0 supports
+Copilot, Cursor and Antigravity too (decision 119). Their instruction files, all Markdown, counted as docs, so a batch
+of them alone was L0, against section 4 of the rope spec. The list now adds, from each tool's docs read on
+2026-12-16: `GEMINI.md` at any depth (Antigravity, Copilot's coding agent), `.github/copilot-instructions.md` and
+`.github/instructions/`, `prompts/`, `agents/`, `skills/` (Copilot), `.cursor/` and `.cursorrules` (Cursor), `.agent/`
+(Antigravity's legacy name of `.agents/`) and `.gemini/` (where Antigravity finds a personal customization folder).
+A security review found a second hole, from decision 122: a sensitive Markdown file was a doc, so beside code its zone
+left the batch and its hunks could no longer be drawn for a dive, though they weigh the most. A sensitive file now
+counts as code for zones, dives and familiarity: a dev who edited `.claude/skills` is familiar with it, or that zone
+would start `taut` forever, the defect 122 fixed. A sensitive Markdown file alone still gives L1, not L2: section 4
+asks L2 for sensitive code only, as 4.x asked no code question on sensitive Markdown.
+_Rejected:_ the whole `.github/` folder (issue templates and funding files steer no agent); Antigravity's other legacy
+names `_agents/` and `_agent/` (rare, and a project may own such a folder); counting a sensitive file's lines toward
+the 400 lines of code (the net is about the size of the code to read).

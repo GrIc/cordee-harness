@@ -38,6 +38,14 @@ class ZonesTest(RepoTest):
             (self.repo / path).write_text("x = 1\n")
         self.assertEqual(zones.of_change(diff.measure(str(self.repo)), Config()), ["docs", "tests"])
 
+    def test_of_change_keeps_zones_of_sensitive_docs(self):
+        commit(self.repo, {"README.md": "hi\n"})
+        for path in ("src/billing/inv.py", "AGENTS.md", ".claude/skills/rope/SKILL.md", "docs/inv.md"):
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text("x = 1\n")
+        self.assertEqual(zones.of_change(diff.measure(str(self.repo)), Config()),
+                         [".", ".claude/skills", "src/billing"])
+
     def test_familiar_after_own_commit(self):
         top, cfg = str(self.repo), Config()
         self.assertFalse(zones.familiar(top, "src/billing", "dev@example.com", cfg))
@@ -54,6 +62,10 @@ class ZonesTest(RepoTest):
     def test_doc_commit_does_not_make_familiar(self):
         commit(self.repo, {"src/billing/README.md": "hi\n", "src/billing/test_a.py": "x = 1\n"})
         self.assertFalse(zones.familiar(str(self.repo), "src/billing", "dev@example.com", Config()))
+
+    def test_sensitive_doc_commit_makes_familiar(self):
+        commit(self.repo, {".claude/skills/rope/SKILL.md": "hi\n"})
+        self.assertTrue(zones.familiar(str(self.repo), ".claude/skills", "dev@example.com", Config()))
 
     def test_root_zone(self):
         commit(self.repo, {"src/a.py": "x = 1\n"})

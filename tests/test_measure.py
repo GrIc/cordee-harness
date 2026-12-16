@@ -82,6 +82,22 @@ class MeasureTest(RepoTest):
         self.assertEqual([r.words for r in journal.records(self.ws()) if r.kind == "start"], ["src/billing=normal"])
         self.assertTrue(all("/src/billing/" in place for place in self.pending()["dives"]))
 
+    def test_sensitive_doc_hunk_stays_drawable_beside_code(self):
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("x = 1\n")
+        (self.repo / "AGENTS.md").write_text("Never push.\n")
+        result = run(self.repo, "rope", "measure", "--keep")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.pending()["zones"], [".", "a/b"])
+        self.assertIn(f"{git.toplevel(str(self.repo))}/AGENTS.md:1-1", self.pending()["dives"])
+
+    def test_copilot_instructions_alone_are_not_l0(self):
+        (self.repo / ".github").mkdir()
+        (self.repo / ".github/copilot-instructions.md").write_text("Never push.\n")
+        result = run(self.repo, "rope", "measure")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.pending()["files"], [".github/copilot-instructions.md"])
+
     def test_dives_capped_by_eligible_hunks(self):
         (self.repo / "a/b").mkdir(parents=True)
         (self.repo / "a/b/x.py").write_text("x = 1\n")

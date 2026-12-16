@@ -9,7 +9,10 @@ def zone_of(path, depth):
 
 
 def is_code(path, cfg):
-    return not (paths.is_doc(path, cfg) or paths.is_lock(path) or paths.is_test(path))
+    """A sensitive file counts as code, even in Markdown: it steers the agents, so its zone and hunks deserve
+    questions."""
+    return paths.is_sensitive(path, cfg) or not (paths.is_doc(path, cfg) or paths.is_lock(path)
+                                                 or paths.is_test(path))
 
 
 def of_change(change, cfg):

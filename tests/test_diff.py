@@ -110,3 +110,12 @@ class PathsTest(RepoTest):
                                                                  ".github/workflows/ci.yml", "src/auth/a.py",
                                                                  "a/secret/b.py")))
         self.assertFalse(paths.is_sensitive("src/a.py", cfg))
+
+    def test_instruction_files_of_every_agent_are_sensitive(self):
+        cfg = Config()
+        for path in (".github/copilot-instructions.md", ".github/instructions/py.instructions.md",
+                     ".github/prompts/review.prompt.md", ".github/agents/reviewer.agent.md",
+                     ".github/skills/rope/SKILL.md", "GEMINI.md", "pkg/GEMINI.md", ".gemini/config.json",
+                     ".agent/rules/style.md", ".cursor/rules/style.mdc", ".cursorrules"):
+            self.assertTrue(paths.is_sensitive(path, cfg), path)
+        self.assertFalse(paths.is_sensitive(".github/ISSUE_TEMPLATE/bug.md", cfg))

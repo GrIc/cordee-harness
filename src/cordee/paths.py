@@ -2,8 +2,10 @@
 import re
 
 # Files that steer the agents, the CI or the IDE: a change there always deserves a question.
-SENSITIVE = [r"(?i)(^|/)(agents|claude)\.md$", r"^\.agents/", r"^\.claude/", r"^\.codex/", r"^\.github/workflows/",
-             r"^\.gitlab-ci\.yml$", r"^\.vscode/settings\.json$", r"^opencode\.json$", r"^kilo\.jsonc$"]
+SENSITIVE = [r"(?i)(^|/)(agents|claude|gemini)\.md$", r"^\.agents?/", r"^\.claude/", r"^\.codex/", r"^\.cursor/",
+             r"^\.cursorrules$", r"^\.gemini/", r"^\.github/copilot-instructions\.md$",
+             r"^\.github/(instructions|prompts|agents|skills)/", r"^\.github/workflows/", r"^\.gitlab-ci\.yml$",
+             r"^\.vscode/settings\.json$", r"^opencode\.json$", r"^kilo\.jsonc$"]
 DOCS = [r"\.(md|rst|txt)$", r"^docs/"]
 LOCKS = [r"\.lock$", r"lock\.json$", r"lock\.yaml$"]
 TESTS = [r"(^|/)tests?/", r"(^|/)test_[^/]*$", r"_test\.[^/]+$", r"\.(spec|test)\.[^/]+$"]

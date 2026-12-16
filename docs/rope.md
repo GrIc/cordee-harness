@@ -61,7 +61,8 @@ L0, silence, when none of the files is on the sensitive list and the batch is on
 - a micro edit: at most 5 lines in one file, in a familiar zone at `slack` (threshold to recalibrate).
 
 At L0: no question, no card, no output line, nothing in the journal. Agent instruction files (`AGENTS.md`,
-`CLAUDE.md`, skills), CI and IDE settings are sensitive by default, so never L0.
+`CLAUDE.md`, `GEMINI.md`, Copilot's, Cursor's and Antigravity's instructions and rules, skills), CI and IDE settings
+are sensitive by default, so never L0.
 
 L1: the high question alone. The default.
 
@@ -192,7 +193,8 @@ Starting values, to recalibrate over the 30 batches:
 
 - A zone is the path two levels from the root (`src/billing`), depth configurable.
 - A batch's zones are those of its code. Tests, docs and locks never make a zone familiar, so a zone that holds
-  only them would always start `taut`: it does not count, unless the batch holds no code at all.
+  only them would always start `taut`: it does not count, unless the batch holds no code at all. A sensitive file
+  counts as code, Markdown or not: its zone counts and its hunks can be drawn for a dive.
 - Mixed concerns are not measured in phase 1: a co-change heuristic gives too many false positives (new files, central
   routers). The agent keeps the rule of one concern per intent.
 - Lines are only a net: past about 400 lines of code (tests excluded), the agent proposes a split, at any tension.
