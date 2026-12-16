@@ -17,9 +17,11 @@ Success:
 ## 2. The loop
 
 1. Before the batch, the agent runs `cordee rope [zone...]` with the zones it expects to touch. It prints the budget
-   (section 8) and the zones in `taut`. If the previous batch's quiz waits for an answer, the agent stops and says
-   so: that is the only reminder, carried by the global skill. Then the agent states the intent (section 5). Saving
-   it is refused while a quiz waits, so the next batch's intent never replaces the one the quiz cites.
+   (section 8) and the zones in `taut`, then the `retry-batch` and `tune-harness` tags the human put on the last
+   graded batch since the agent last ran it (section 7). If the previous batch's quiz waits for an answer, the agent
+   stops and says so: that is the only reminder, carried by the global skill. Then the agent states the intent
+   (section 5). Saving it is refused while a quiz waits, so the next batch's intent never replaces the one the quiz
+   cites.
 2. Light clarification: the agent asks questions only on a structural or irreversible ambiguity, two or three at
    most, each with a default ("without an answer, I go with X"), so a plain "go" is enough. In a `taut` zone, these
    questions sit inside the two-or-three-line announcement (section 8).
@@ -152,6 +154,10 @@ one-word tags:
 - `unclear-question`: the question was badly put. It does not count against the rope and feeds the reviewer's
   instructions.
 
+The human tags in their own terminal, which the agent does not read. So the next `cordee rope` prints the last
+graded batch's `retry-batch` and `tune-harness` tags with the human's words, a `tune-harness` with the earlier ones
+of its zones, each tag once. Nothing of the quiz, its answers or the card comes with them.
+
 ## 8. Tension and brake
 
 Tension belongs to a person and a zone. It is computed from the local journal and stored nowhere else. Three steps:
@@ -222,6 +228,7 @@ Everything lives under `~/.cordee/workspaces/<slug>/`. Nothing is written in the
 - `journal.tsv`, append-only: time, zones, level, question form, result (right, wrong, don't know, skipped), tags,
   the human's words.
 - `config.yml`, optional: extra sensitive entries, zone depth, doc patterns.
+- `relayed`: the time of the last tag `cordee rope` printed for the agent, so it prints each once.
 
 `quiz.md` starts with one factual line computed from the journal, for example:
 

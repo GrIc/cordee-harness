@@ -6,8 +6,9 @@ description: Keeps the human roped to each batch of code changes. Use at the sta
 # The rope
 
 1. Run `cordee rope <zones>` with the folders you expect to touch (two levels deep, as `src/billing`; a new one with
-   a slash, as `src/export/`). It prints the budget and the taut zones. Exit 2: a quiz waits. Stop and ask the human
-   to run `cordee rope answer` in their own terminal, or `cordee rope skip`; do nothing else.
+   a slash, as `src/export/`). It prints the budget, the taut zones, then the human's tags on the last batch
+   (step 7). Exit 2: a quiz waits. Stop and ask the human to run `cordee rope answer` in their own terminal, or
+   `cordee rope skip`; do nothing else.
 2. Intent. If the human's request stands on its own, copy it word for word. After an exchange ("ok, option B"),
    distill one or two lines and show them before coding. Save it: `cordee rope intent '<intent>'`, a quote inside
    written `'\''` in sh, `''` in PowerShell.
@@ -22,9 +23,10 @@ description: Keeps the human roped to each batch of code changes. Use at the sta
      `reviewer.md` from this skill's folder and the brief. A tool that cannot spawn one reviews itself and says so.
      Then run `cordee rope seal`. On problems, hand them to the reviewer and seal again.
 7. Never show the quiz, its answers or the card in chat. The human answers in the editor then runs
-   `cordee rope check`, or runs `cordee rope answer` in their own terminal; never run these for them. They may run
-   `cordee rope tag` after.
+   `cordee rope check`, or runs `cordee rope answer` in their own terminal; never run these for them. The tags they
+   put on the batch there or with `cordee rope tag` reach you once, at your next `cordee rope`:
    - retry-batch: fix the working tree with the human's note. Run measure again only if the human asks.
-   - tune-harness, a second time: propose the cheapest durable fix (refactor, test, linter rule, then an AGENTS.md
-     line) and the line it makes useless. Make it only on a yes, in a batch of its own.
+   - tune-harness, with an earlier one of the same kind listed: propose the cheapest durable fix (refactor, test,
+     linter rule, then an AGENTS.md line) and the line it makes useless. Make it only on a yes, in a batch of its
+     own.
 8. The human commits. One batch per fresh session.

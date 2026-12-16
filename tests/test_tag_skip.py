@@ -74,3 +74,35 @@ class TagSkipTest(RepoTest):
         (self.ws / "intent.md").write_text("Fix it again.\n")
         self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
         self.assertEqual(json.loads((self.ws / "pending.json").read_text())["level"], "L2")
+
+    def start(self, *zones):
+        result = run(self.repo, "rope", *zones)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.splitlines()
+
+    def test_next_start_relays_retry_batch_once(self):
+        self.graded()
+        (self.ws / "last-card.md").write_text("What: the secret card\n")
+        run(self.repo, "rope", "tag", "retry-batch", "wrong", "table")
+        self.assertEqual(self.start(), ["No taut zone.", "retry-batch on the last batch: wrong table", RETRY])
+        self.assertEqual(self.start(), ["No taut zone."])
+
+    def test_next_start_relays_tune_harness_with_earlier_ones_of_its_zones(self):
+        journal.append(self.ws, "b1", "tag", ["a/b"], "tune-harness", "one")
+        journal.append(self.ws, "b2", "tag", ["c/d"], "tune-harness", "elsewhere")
+        self.graded()
+        run(self.repo, "rope", "tag", "tune-harness", "no", "test", "on", "rounding")
+        self.assertEqual(self.start("a/b"), ["Budget: 1 zones, 0 unfamiliar (taut in a/b)", "Taut zones: a/b",
+                                             "tune-harness on the last batch: no test on rounding",
+                                             "Earlier tune-harness: one (b1)", TUNE])
+        self.assertEqual(self.start("a/b")[2:], [])
+
+    def test_next_start_relays_only_new_agent_tags_of_the_last_batch(self):
+        journal.append(self.ws, "b1", "tag", ["a/b"], "retry-batch", "older batch")
+        self.graded()
+        run(self.repo, "rope", "tag", "unclear-question", "two", "fit")
+        self.assertEqual(self.start(), ["No taut zone."])
+        run(self.repo, "rope", "tag", "retry-batch")
+        self.assertEqual(self.start(), ["No taut zone.", "retry-batch on the last batch: no words", RETRY])
+        run(self.repo, "rope", "tag", "tune-harness", "late")
+        self.assertEqual(self.start(), ["No taut zone.", "tune-harness on the last batch: late", TUNE])

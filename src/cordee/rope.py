@@ -309,14 +309,35 @@ def record_tags(ws, batch, zones, line):
 
 def follow_up(ws, batch, zones, line):
     for tag in line.partition(" -- ")[0].split():
-        if tag == "retry-batch":
-            print(RETRY)
-        elif tag == "tune-harness":
-            earlier = [r for r in journal.records(ws)
-                       if r.kind == "tag" and r.value == tag and r.batch != batch and set(r.zones) & set(zones)]
-            for r in earlier[-3:]:
-                print(f"Earlier tune-harness: {r.words or 'no words'} ({r.batch})")
-            print(TUNE)
+        to_do(ws, batch, zones, tag)
+
+
+def to_do(ws, batch, zones, tag):
+    if tag == "retry-batch":
+        print(RETRY)
+    elif tag == "tune-harness":
+        earlier = [r for r in journal.records(ws)
+                   if r.kind == "tag" and r.value == tag and r.batch != batch and set(r.zones) & set(zones)]
+        for r in earlier[-3:]:
+            print(f"Earlier tune-harness: {r.words or 'no words'} ({r.batch})")
+        print(TUNE)
+
+
+def relay(ws):
+    """The last graded batch's tags the agent acts on, each printed once: they are typed in the human's terminal,
+    which the agent never reads."""
+    if not (ws / "last.json").exists():
+        return
+    last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
+    mark = ws / "relayed"
+    shown = float(mark.read_text(encoding="utf-8")) if mark.exists() else 0
+    new = [r for r in journal.records(ws) if r.kind == "tag" and r.batch == last["batch"] and r.epoch > shown
+           and r.value in ("retry-batch", "tune-harness")]
+    for r in new:
+        print(f"{r.value} on the last batch: {r.words or 'no words'}")
+        to_do(ws, r.batch, r.zones, r.value)
+    if new:
+        mark.write_text(repr(new[-1].epoch), encoding="utf-8")
 
 
 def tag(ws, argv):
@@ -417,4 +438,5 @@ def main(argv):
         print(budget_line(top, ws, zones, cfg))
     taut = taut_zones(top, ws, cfg, zones)
     print(f"Taut zones: {', '.join(taut)}" if taut else "No taut zone.")
+    relay(ws)
     return 0

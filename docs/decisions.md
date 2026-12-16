@@ -1361,3 +1361,16 @@ _Rejected:_ refusing every path that does not exist yet (an agent that creates a
 accepting a new zone only when its parent folder exists (a typo inside `src/` would pass anyway); printing only the
 budget line with arguments and fixing the skill instead (the spec's loop names both, and the agent needs the taut
 zones to know where to announce the batch).
+
+## 128. The next `cordee rope` hands the human's tags to the agent (2026-12-16)
+
+The final review of 5.0 found that tags never reached the agent: the `retry-batch` and `tune-harness` lines printed
+only in the human's terminal, at `check`, `answer` or `tag`, so the spec's "on the second occurrence, the agent
+proposes" needed the human to relay it. `cordee rope`, with or without zones, now prints after its usual lines the
+`retry-batch` and `tune-harness` tags of the last graded batch with the human's words and what to do, a
+`tune-harness` with the earlier ones of its zones. Each tag is printed once: the workspace file `relayed` keeps the
+journal time of the last one printed. `unclear-question` stays out, it is for the reviewer, not the agent. Nothing
+of the quiz, its answers or the card is printed.
+_Rejected:_ printing them from `measure` (the batch is already written); printing every tag since the last mark,
+whatever its batch (an older batch's retry has been dealt with or dropped by then); a flag in `last.json` (one flag
+cannot tell a tag added after the agent's last start from one it saw).
