@@ -37,6 +37,15 @@ class TagSkipTest(RepoTest):
         self.assertEqual((result.returncode, result.stdout), (0, RETRY + "\n"))
         self.assertEqual(self.tags(), [("b9", ["a/b"], "retry-batch", "wrong table")])
 
+    def test_tag_takes_several_tags_as_answer_does(self):
+        self.graded()
+        result = run(self.repo, "rope", "tag", "retry-batch", "unclear-question", "wrong", "table")
+        self.assertEqual((result.returncode, result.stdout), (0, RETRY + "\n"))
+        self.assertEqual(run(self.repo, "rope", "tag", "unclear-question", "--", "two", "fit").returncode, 0)
+        self.assertEqual(self.tags(), [("b9", ["a/b"], "retry-batch", "wrong table"),
+                                       ("b9", ["a/b"], "unclear-question", "wrong table"),
+                                       ("b9", ["a/b"], "unclear-question", "two fit")])
+
     def test_tune_harness_lists_earlier_ones_of_the_zone(self):
         for batch, zone, words in (("b1", "a/b", "one"), ("b2", "c/d", "elsewhere"), ("b3", "a/b", "two"),
                                    ("b4", "a/b", "three"), ("b5", "a/b", "four")):

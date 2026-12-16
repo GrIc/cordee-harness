@@ -116,7 +116,8 @@ The reviewer writes a line-level question on that hunk: what this code returns f
 line goes. Same format as the high question.
 
 Why chance: the human does not know where the dive lands, so they keep the ability to go down anywhere, and the agent
-cannot steer the dive away from its weak spot.
+cannot steer the dive away from its weak spot. The draw, whether a dive comes and where, is seeded with the batch id
+and a salt drawn once per workspace: measuring the same batch again gives the same draw.
 
 The dive rate, per zone, applies to batches above L0:
 - 20% to start;
@@ -168,7 +169,8 @@ Tension belongs to a person and a zone. It is computed from the local journal an
   that started `taut` stays `taut` until three right high answers in a row, even after the person's first commit there.
 - A wrong high answer or "I don't know", without `retry-batch` or `unclear-question`, makes the zone `taut`.
 - Three right high answers in a row in the zone loosen it one step.
-- Skipping the quiz (`cordee rope skip`) puts the zone's next batch at L2, tension unchanged.
+- Skipping the quiz (`cordee rope skip`) puts the zone's next batch at L2, tension unchanged. A batch measured above
+  L0, then committed without its quiz, counts as skipped at the next `measure`.
 - Across several zones, the strictest tension sets the budget.
 
 ### What the research says about `batch-lines`
@@ -232,6 +234,7 @@ Everything lives under `~/.cordee/workspaces/<slug>/`. Nothing is written in the
   the human's words.
 - `config.yml`, optional: extra sensitive entries, zone depth, doc patterns.
 - `relayed`: the time of the last tag `cordee rope` printed for the agent, so it prints each once.
+- `salt`: drawn once, it seeds the dive draw with the batch id (section 6).
 
 `quiz.md` starts with one factual line computed from the journal, for example:
 

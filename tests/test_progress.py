@@ -57,5 +57,9 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual(progress.after(before, after, 2),
                          ["src/billing is now slack.", "src/db is now normal.", "Agent errors caught this month: 2."])
 
+    def test_a_move_to_taut_says_which_tags_cancel_it(self):
+        self.assertEqual(progress.after({"a": "normal"}, {"a": "taut"}, 0),
+                         ["a is now taut, unless you tag the batch retry-batch or unclear-question."])
+
     def test_after_nothing_to_say(self):
         self.assertEqual(progress.after({"a": "normal"}, {"a": "normal"}, 0), [])

@@ -1412,3 +1412,26 @@ _Rejected:_ refusing as soon as a file of `last.json` differs from HEAD (it refu
 same files after a commit); comparing commit times with `graded_at` (a rebase or an amend moves them); a baseline
 recorded at `cordee rope` (a design change, for the owner); writing `last.json` at skip (a skipped batch was never
 graded, so nothing would be quizzed twice).
+
+## 131. The dive draw is seeded with the batch and a workspace salt (2026-12-16)
+
+The final review of 5.0 found that each `measure` drew again whether a dive comes and where: an agent that measures
+the same batch again and again can wait for the draw it likes, or for none. `measure` now seeds its draw with the
+batch id (the hash of the batch's diff, as `diff.batch_id` gives it) and a salt: 16 random bytes, written in hex to
+`salt` in the workspace the first time `measure` needs it, never in the repo. The same batch then always gets the
+same draw; only a change to the code draws again. The salt keeps the draw from being computed off the diff alone by
+anyone who reads the repo. It is a brake, not a lock: an agent that reads `~/.cordee` can still compute the draw.
+_Rejected:_ the batch id alone (anyone could compute the draw from the diff, before writing it); a salt in the repo
+(nothing is written in the repo); storing the first draw of each batch (one more file to keep, for the same result).
+
+## 132. A batch committed without its quiz counts as skipped (2026-12-16)
+
+The final review of 5.0 found that a batch measured above L0 but never sealed left no trace: `review` did not count it
+as a skip, and a later measure ending at L0 left its `pending.json` behind. `measure` now starts by dropping an
+earlier `pending.json` (a sealed one never gets there: a waiting quiz stops `measure` first). When HEAD has moved
+since that measure, its batch was committed without its quiz: `measure` journals a `skip` for it, as
+`cordee rope skip` would, so `review` counts it and the zone's next batch goes to L2. When HEAD has not moved, the
+batch was only measured again or changed, and nothing is journaled.
+_Rejected:_ journaling every measure and counting those never graded (a batch measured, fixed and measured again
+would count as several skips); a new journal kind that `review` counts but that leaves the next batch alone (the
+human did not answer, which is what a skip means for the brake).

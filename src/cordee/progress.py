@@ -18,7 +18,15 @@ def header(ws, zones, starts):
 
 
 def after(before, after, caught):
-    lines = [f"{zone} is now {step}." for zone, step in after.items() if before.get(zone) != step]
+    lines = []
+    for zone, step in after.items():
+        if before.get(zone) == step:
+            continue
+        # The human tags after reading this line, and those two tags cancel the miss that made the zone taut.
+        if step == "taut":
+            lines.append(f"{zone} is now taut, unless you tag the batch retry-batch or unclear-question.")
+        else:
+            lines.append(f"{zone} is now {step}.")
     if caught:
         lines.append(f"Agent errors caught this month: {caught}.")
     return lines

@@ -38,14 +38,10 @@ class EditorTest(unittest.TestCase):
         self.assertTrue(os.path.isabs(found))
         self.assertEqual(popen.call_args.args[0], [found, "/x/quiz.md"])
 
-    def test_open_prints_the_path_without_an_editor(self):
+    def test_open_prints_nothing_without_an_editor(self):
+        # seal already printed the path.
         out = io.StringIO()
         with redirect_stdout(out):
             editor.open_file("/x/quiz.md", {})
-        self.assertEqual(out.getvalue().strip(), "/x/quiz.md")
-
-    def test_open_prints_the_path_when_the_editor_is_missing(self):
-        out = io.StringIO()
-        with redirect_stdout(out):
             editor.open_file("/x/quiz.md", {"CORDEE_EDITOR": "no-such-editor-here"})
-        self.assertEqual(out.getvalue().strip(), "/x/quiz.md")
+        self.assertEqual(out.getvalue(), "")

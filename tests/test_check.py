@@ -49,8 +49,8 @@ class CheckTest(RepoTest):
     def test_state_line_when_a_zone_turns_taut(self):
         self.tick({1: self.wrong_letter(1), 2: self.right_letter(2)})
         out = self.check().stdout
-        self.assertIn("a/b is now taut.", out)
-        self.assertTrue(out.index("The card") < out.index("a/b is now taut."))
+        self.assertIn("a/b is now taut, unless", out)
+        self.assertTrue(out.index("The card") < out.index("a/b is now taut, unless"))
 
     def test_card_opens_with_where_from_the_harness(self):
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})

@@ -1,8 +1,10 @@
 """The rope command: the start of a batch."""
 import dataclasses
+import itertools
 import json
 import os
 import random
+import secrets
 import statistics
 import sys
 import time
@@ -128,7 +130,27 @@ def uncommitted(top, ws, change):
     return not retried and last.get("head") == diff.head(top) and bool(set(last["files"]) & set(change.files))
 
 
-def measure(top, ws, cfg, keep, rng):
+def drop_measured(top, ws):
+    """Forgets an earlier measure never sealed. Once HEAD moved, its batch was committed without its quiz: a skip."""
+    if not (ws / "pending.json").exists():
+        return
+    pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
+    if pending.get("head") != diff.head(top):
+        journal.append(ws, pending["batch"], "skip", pending["zones"], pending["level"])
+    (ws / "pending.json").unlink()
+
+
+def draw(ws, batch):
+    """The same batch always draws the same dive, so measuring it again cannot steer the dive; the salt, out of the
+    repo, keeps the draw from being read off the diff alone."""
+    salt = ws / "salt"
+    if not salt.exists():
+        salt.write_text(secrets.token_hex(16), encoding="utf-8")
+    return random.Random(f"{salt.read_text(encoding='utf-8')} {batch}")
+
+
+def measure(top, ws, cfg, keep):
+    drop_measured(top, ws)
     change = diff.measure(top, cfg)
     if not change.files:
         return 0
@@ -136,8 +158,13 @@ def measure(top, ws, cfg, keep, rng):
         print("Commit the previous batch first, then run cordee rope measure again.")
         return 1
     zones = zone_lib.of_change(change, cfg)
-    ctx = dataclasses.replace(context(top, ws, zones, cfg, rng), kept=keep,
+    batch = diff.batch_id(top)
+    rng = draw(ws, batch)
+    ctx = dataclasses.replace(context(top, ws, zones, cfg, rng),
                               sensitive=[path for path in change.files if paths.is_sensitive(path, cfg)])
+    reasons = level.over_budget(change, zones, ctx)
+    # Spec 4: only a batch kept over budget goes to L2 with one more question.
+    ctx.kept = keep and bool(reasons)
     lvl = level.level(change, zones, ctx, cfg)
     if lvl == "L0":
         (ws / "intent.md").unlink(missing_ok=True)
@@ -146,24 +173,25 @@ def measure(top, ws, cfg, keep, rng):
         again = "cordee rope measure --keep" if keep else "cordee rope measure"
         print(f"No intent: run cordee rope intent '<intent>', then {again} again.")
         return 1
-    batch = diff.batch_id(top)
     new = [zone for zone in zones if journal.started(ws, zone) is None]
     if new:
         steps = ",".join(f"{zone}={'normal' if ctx.familiar[zone] else 'taut'}" for zone in new)
         journal.append(ws, batch, "start", new, "", steps)
-    reasons = level.over_budget(change, zones, ctx)
     if reasons and not keep:
         print("\n".join(reasons))
         print("Propose a split, or run cordee rope measure --keep if the human keeps the batch.")
         return 3
-    dives = draw_hunks(change, ctx, cfg, level.questions(lvl, keep) - 1, rng)
+    dives = draw_hunks(change, ctx, cfg, level.questions(lvl, ctx.kept) - 1, rng)
     cited = [f"{top}/{hunk.path}:{hunk.start}-{hunk.end}" for hunk in dives]
     pending = {"batch": batch, "level": lvl, "zones": zones, "questions": 1 + len(cited), "dives": cited,
-               "kept": keep, "sealed_at": None, "files": change.files, "head": diff.head(top)}
+               "kept": ctx.kept, "sealed_at": None, "files": change.files, "head": diff.head(top)}
     (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
     print(f"Intent: {ws / 'intent.md'}")
     print("Diff: run cordee rope diff")
-    print(f"Questions: {pending['questions']}, the first high, then {len(cited)} on a hunk of code:")
+    if cited:
+        print(f"Questions: {pending['questions']}, the first high, then {len(cited)} on a hunk of code:")
+    else:
+        print("Questions: 1, the high question.")
     for place in cited:
         print(f"  dive: {place}")
     print(f"Write the draft to {ws / 'draft.md'}, then run cordee rope seal.")
@@ -365,10 +393,13 @@ def tag(ws, argv):
         print("No graded batch: tag after cordee rope check.")
         return 1
     last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
-    line = " ".join(argv[:1]) + (" -- " + " ".join(argv[1:]) if argv[1:] else "")
-    if len(argv) == 0 or not record_tags(ws, last["batch"], last["zones"], line):
+    tags = list(itertools.takewhile(lambda word: word in TAGS, argv))
+    words = argv[len(tags):]
+    line = " ".join(tags) + " -- " + " ".join(words[1:] if words[:1] == ["--"] else words)
+    if not tags:
         print(f"Tags: {', '.join(TAGS)}.")
         return 1
+    record_tags(ws, last["batch"], last["zones"], line)
     follow_up(ws, last["batch"], last["zones"], line)
     return 0
 
@@ -447,7 +478,7 @@ def main(argv):
         (ws / "intent.md").write_text(text, encoding="utf-8")
         return 0
     if argv[:1] == ["measure"]:
-        return measure(top, ws, cfg, "--keep" in argv, random.Random())
+        return measure(top, ws, cfg, "--keep" in argv)
     zones, unknown = passed_zones(top, argv, cfg)
     if unknown:
         print(f"Not a path in the repo: {', '.join(unknown)}. Commands: {', '.join(COMMANDS)}. "

@@ -3,7 +3,7 @@ import random
 
 from cordee import diff, git, journal, level, rope, workspace
 from cordee.diff import Change, Hunk
-from tests.helpers import RepoTest, commit, run
+from tests.helpers import RepoTest, commit, git as run_git, run
 
 
 def change(hunks, binary=()):
@@ -33,6 +33,42 @@ class MeasureTest(RepoTest):
         self.assertFalse((self.ws() / "pending.json").exists())
         self.assertEqual(journal.records(self.ws()), [])
         self.assertFalse((self.ws() / "intent.md").exists())
+
+    def test_measure_at_l0_drops_an_earlier_measure(self):
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("x = 1\n")
+        self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
+        (self.repo / "a/b/x.py").unlink()
+        (self.repo / "README.md").write_text("hello\n")
+        result = run(self.repo, "rope", "measure")
+        self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+        self.assertFalse((self.ws() / "pending.json").exists())
+        self.assertEqual([r.kind for r in journal.records(self.ws())], ["start"])
+
+    def test_a_batch_committed_without_its_quiz_counts_as_skipped(self):
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("x = 1\n")
+        self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
+        batch = self.pending()["batch"]
+        commit(self.repo, {})
+        self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
+        self.assertFalse((self.ws() / "pending.json").exists())
+        self.assertEqual([(r.batch, r.zones) for r in journal.records(self.ws()) if r.kind == "skip"],
+                         [(batch, ["a/b"])])
+        self.assertIn("Skips: 1", run(self.repo, "rope", "review").stdout.splitlines())
+
+    def test_measuring_again_draws_the_same_dive(self):
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("".join(f"x{n} = 0\n" for n in range(30)))
+        run_git(self.repo, "add", "-A")
+        run_git(self.repo, "-c", "user.email=other@example.com", "commit", "-q", "-m", "theirs")
+        (self.repo / "a/b/x.py").write_text("".join(f"x{n} = {n % 2}\n" for n in range(30)))
+        dives = set()
+        for _ in range(5):
+            self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
+            dives.add(tuple(self.pending()["dives"]))
+        self.assertEqual(len(dives), 1, dives)
+        self.assertEqual(run_git(self.repo, "status", "--porcelain"), " M a/b/x.py\n")
 
     def test_measure_asks_for_the_intent(self):
         (self.ws() / "intent.md").unlink()
@@ -71,6 +107,7 @@ class MeasureTest(RepoTest):
         kept = run(self.repo, "rope", "measure", "--keep")
         self.assertEqual(kept.returncode, 0, kept.stderr)
         self.assertTrue(self.pending()["kept"])
+        self.assertEqual((self.pending()["level"], self.pending()["questions"]), ("L2", 3))
 
     def test_measure_freezes_start_of_new_zone(self):
         (self.repo / "a/b").mkdir(parents=True)
@@ -130,15 +167,18 @@ class MeasureTest(RepoTest):
         result = run(self.repo, "rope", "measure", "--keep")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.pending()["questions"], self.pending()["dives"]), (1, []))
+        self.assertIn("Questions: 1, the high question.\n", result.stdout)
+        self.assertNotIn("hunk", result.stdout)
 
-    def test_measure_keep_gives_l2_with_three_questions(self):
+    def test_keep_within_budget_adds_no_question(self):
         (self.repo / "a/b").mkdir(parents=True)
         (self.repo / "a/b/x.py").write_text("x = 1\n")
         (self.repo / "a/b/y.py").write_text("y = 1\n")
         result = run(self.repo, "rope", "measure", "--keep")
         self.assertEqual(result.returncode, 0, result.stderr)
         pending = self.pending()
-        self.assertEqual((pending["level"], pending["questions"], len(pending["dives"])), ("L2", 3, 2))
+        self.assertEqual((pending["level"], pending["questions"], len(pending["dives"]), pending["kept"]),
+                         ("L2", 2, 1, False))
         self.assertEqual(pending["zones"], ["a/b"])
         self.assertEqual(pending["files"], ["a/b/x.py", "a/b/y.py"])
         self.assertEqual(pending["batch"], diff.batch_id(git.toplevel(str(self.repo))))
