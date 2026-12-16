@@ -19,6 +19,7 @@ description: Keeps the human roped to each batch of code changes. Use at the sta
 6. Before any commit, run `cordee rope measure`.
    - No output: L0. Go on. Commit locally only if the repo's habits say so. Never push.
    - Exit 3: over budget. Propose a split. If the human keeps the batch, run `cordee rope measure --keep`.
+   - "Commit the previous batch first": ask the human to commit it, then measure again.
    - A reviewer brief: L1 or L2. Spawn a fresh reviewer on a smaller model with no conversation history, give it
      `reviewer.md` from this skill's folder and the brief. A tool that cannot spawn one reviews itself and says so.
      Then run `cordee rope seal`. On problems, hand them to the reviewer and seal again.

@@ -117,10 +117,24 @@ def month_start():
     return time.mktime((now.tm_year, now.tm_mon, 1, 0, 0, 0, 0, 0, -1))
 
 
+def uncommitted(top, ws, change):
+    """True when the last graded batch is still in the working tree, on the HEAD it was measured on. After a
+    retry-batch its files differ from HEAD by design: the agent fixes them and the human asks for a new measure."""
+    if not (ws / "last.json").exists():
+        return False
+    last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
+    retried = any(r.kind == "tag" and r.value == "retry-batch" and r.batch == last["batch"]
+                  for r in journal.records(ws))
+    return not retried and last.get("head") == diff.head(top) and bool(set(last["files"]) & set(change.files))
+
+
 def measure(top, ws, cfg, keep, rng):
     change = diff.measure(top, cfg)
     if not change.files:
         return 0
+    if uncommitted(top, ws, change):
+        print("Commit the previous batch first, then run cordee rope measure again.")
+        return 1
     zones = zone_lib.of_change(change, cfg)
     ctx = dataclasses.replace(context(top, ws, zones, cfg, rng), kept=keep,
                               sensitive=[path for path in change.files if paths.is_sensitive(path, cfg)])
@@ -145,7 +159,7 @@ def measure(top, ws, cfg, keep, rng):
     dives = draw_hunks(change, ctx, cfg, level.questions(lvl, keep) - 1, rng)
     cited = [f"{top}/{hunk.path}:{hunk.start}-{hunk.end}" for hunk in dives]
     pending = {"batch": batch, "level": lvl, "zones": zones, "questions": 1 + len(cited), "dives": cited,
-               "kept": keep, "sealed_at": None, "files": change.files}
+               "kept": keep, "sealed_at": None, "files": change.files, "head": diff.head(top)}
     (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
     print(f"Intent: {ws / 'intent.md'}")
     print("Diff: run cordee rope diff")

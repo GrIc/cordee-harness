@@ -189,3 +189,56 @@ class MeasureTest(RepoTest):
         drawn = rope.draw_hunks(change(hunks, binary=["logo.png"]), ctx, cfg, 5, random.Random(1))
         self.assertEqual(sorted(h.start for h in drawn), [1, 9])
         self.assertEqual(rope.draw_hunks(change([], binary=["logo.png"]), ctx, cfg, 2, random.Random(1)), [])
+
+
+class PreviousBatchTest(RepoTest):
+    """measure after a graded batch: the batch is the working tree against HEAD, so an uncommitted graded batch
+    would be quizzed again with the next one."""
+
+    def setUp(self):
+        super().setUp()
+        self.ws = workspace.path(git.toplevel(str(self.repo)))
+        commit(self.repo, {"a/b/x.py": "x = 1\n"})
+        self.edit("x = 2\n")
+
+    def edit(self, text):
+        (self.repo / "a/b/x.py").write_text(text)
+        (self.ws / "intent.md").write_text("Change x.\n")
+
+    def measure(self):
+        return run(self.repo, "rope", "measure")
+
+    def graded(self):
+        """measure, then what check leaves: pending.json becomes last.json."""
+        result = self.measure()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        (self.ws / "pending.json").replace(self.ws / "last.json")
+
+    def test_refuses_while_the_graded_batch_is_not_committed(self):
+        self.graded()
+        self.edit("x = 3\n")
+        result = self.measure()
+        self.assertEqual((result.returncode, result.stdout),
+                         (1, "Commit the previous batch first, then run cordee rope measure again.\n"))
+        self.assertFalse((self.ws / "pending.json").exists())
+
+    def test_measures_the_same_file_once_the_graded_batch_is_committed(self):
+        self.graded()
+        commit(self.repo, {})
+        self.edit("x = 3\n")
+        self.assertEqual(self.measure().returncode, 0)
+
+    def test_measures_again_after_retry_batch(self):
+        self.graded()
+        self.assertEqual(run(self.repo, "rope", "tag", "retry-batch", "wrong", "value").returncode, 0)
+        self.edit("x = 4\n")
+        self.assertEqual(self.measure().returncode, 0)
+
+    def test_a_skipped_batch_leaves_the_next_measure_free(self):
+        self.graded()
+        commit(self.repo, {})
+        self.edit("x = 3\n")
+        self.assertEqual(self.measure().returncode, 0)
+        self.assertEqual(run(self.repo, "rope", "skip").returncode, 0)
+        self.edit("x = 4\n")
+        self.assertEqual(self.measure().returncode, 0)

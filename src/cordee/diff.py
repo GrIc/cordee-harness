@@ -28,8 +28,13 @@ class Change:
     binary: list[str]
 
 
+def head(top):
+    """The commit HEAD names, None before the first commit."""
+    return git.run("rev-parse", "--verify", "-q", "HEAD", cwd=top, check=False)
+
+
 def base(top):
-    return "HEAD" if git.run("rev-parse", "--verify", "-q", "HEAD", cwd=top, check=False) else EMPTY_TREE
+    return "HEAD" if head(top) else EMPTY_TREE
 
 
 def untracked(top):

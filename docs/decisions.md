@@ -1392,3 +1392,23 @@ _Rejected:_ a post-commit hook that grades at commit time (the spec installs no 
 masks them); storing `quiz.md`'s hash at seal to refuse a quiz unchanged since then (a sealed quiz has no box
 ticked, so the rule above already refuses it); refusing in `answer` too (it writes `quiz.md` itself, nothing is left
 unsaved, and the owner kept its three tries).
+
+## 130. `measure` waits for the graded batch's commit (2026-12-16)
+
+The final review of 5.0 found that the batch is the working tree against HEAD, so a graded batch the human has not
+committed yet is quizzed again with the next one. `measure` now refuses, before it writes anything, with "Commit the
+previous batch first, then run cordee rope measure again." when the last graded batch is still there: some file of
+`last.json` still differs from HEAD, and HEAD is still the commit that batch was measured on (`measure` now records
+it as `head`). The HEAD test is needed: once the batch is committed, the next one often touches the same files, and
+those differ from the new HEAD for good reason. After a `retry-batch` tag on that batch, the agent fixes the same
+files on purpose and the human may ask for a new measure: the journal's tag on `last.json`'s batch tells that case
+apart, and `measure` goes on. A skipped batch writes no `last.json`, so the check still looks at the last graded
+one: the skipped batch was never quizzed, and quizzing it with the next one is fine. A `last.json` written before
+this decision has no `head`: it is refused only in a repo with no commit yet. This is a mitigation: untracked files
+the human keeps around still join every batch, and a batch the human threw away whose files the agent touches again
+is refused unless the human tagged it `retry-batch`. The real fix, a baseline recorded at `cordee rope`, is left to
+the owner.
+_Rejected:_ refusing as soon as a file of `last.json` differs from HEAD (it refuses every batch that goes on in the
+same files after a commit); comparing commit times with `graded_at` (a rebase or an amend moves them); a baseline
+recorded at `cordee rope` (a design change, for the owner); writing `last.json` at skip (a skipped batch was never
+graded, so nothing would be quizzed twice).

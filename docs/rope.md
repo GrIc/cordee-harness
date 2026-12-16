@@ -33,7 +33,9 @@ Success:
 6. Grading is offline and opens the card. The human may tag an agent defect (section 7). After a `retry-batch`, the
    agent fixes the working tree; running `measure` again is the human's choice, to spare a second loop on an obvious
    fix.
-7. The human commits. The result sets the zone's tension for the next batches (section 8).
+7. The human commits. The result sets the zone's tension for the next batches (section 8). Until then, `measure`
+   refuses the next batch when the graded one's files still differ from the HEAD it was measured on, so a graded
+   batch is not quizzed again with the next one; after a `retry-batch` it measures them again.
 
 The harness never blocks a commit and installs no git hook. The brake is soft and acts on the next batch: the agent
 waits for the answer, then adapts its budget. An agent that ignores `cordee rope` is not stopped: a hard block would
