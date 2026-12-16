@@ -223,8 +223,9 @@ Where the brake acts:
 Everything lives under `~/.cordee/workspaces/<slug>/`. Nothing is written in the repo: no trailer, no CI job.
 - `intent.md`: the current batch's intent. It lasts until the batch's quiz is graded or skipped, or its measure
   ends at L0; a measure above L0 without it asks for it.
-- `quiz.md` and its hashed key: the current quiz, the only place to answer.
-- `card.md`: the card, hidden until grading.
+- `quiz.md` and its hashed key: the current quiz, the only place to answer. Once graded, it is kept as
+  `last-quiz.md`.
+- `card.md`: the card, hidden until grading, then kept as `last-card.md`.
 - `journal.tsv`, append-only: time, zones, level, question form, result (right, wrong, don't know, skipped), tags,
   the human's words.
 - `config.yml`, optional: extra sensitive entries, zone depth, doc patterns.
@@ -242,10 +243,13 @@ streak, no badge.
 Two ways to answer `quiz.md`, never in the agent's chat (zero token, the author never sees the answers, and it stays
 readable):
 - IDE mode: once the reviewer has written the questions, `quiz.md` opens in the current editor (`code`, `idea` or
-  `$EDITOR`), next to the diff. The human ticks, then `cordee rope check` grades.
+  `$EDITOR`), next to the diff. The human ticks, saves, then `cordee rope check` grades. A question with no box
+  ticked means the editor has not saved yet (VS Code does not save on its own, and "I don't know" is always there):
+  `check` grades nothing, journals nothing, keeps the quiz and asks the human to save it and run `check` again.
 - Terminal mode: `cordee rope answer` reads one answer per question on standard input (1, 2, 3 or 4), updates
-  `quiz.md`, grades, then shows the card and the tags, in one go. It runs only in a terminal the human types in, so
-  an agent that runs it gets a refusal, not the questions.
+  `quiz.md`, grades, then shows the card and the tags, in one go. It asks again after a reply that is not 1 to 4,
+  three times at most; a question still without a reply counts as wrong. It runs only in a terminal the human types
+  in, so an agent that runs it gets a refusal, not the questions.
 
 For the agent, a global skill of about thirty lines describes the loop. It calls `cordee rope` at the start of the
 batch and `cordee rope measure` at the end. A fresh reviewer on a smaller model works for each batch at L1 or L2. A
@@ -259,7 +263,8 @@ Optional team mode: the same files, plus one line in `AGENTS.md`.
 ## 10. What comes from v4
 
 - `quiz.py`: multiple choice format, hashed key, offline grading, drawing of the right box. Changes: at most two
-  questions (three over budget), the "I don't know" box, absolute `See` paths, no `map` or `contract` levels.
+  questions (three over budget), the "I don't know" box, absolute `See` paths, no `map` or `contract` levels. As in
+  v4, `check` grades no quiz with a question left unticked and asks to save it.
 - `journal.py`: the local journal, plus tags and tension.
 - `size.py`: diff measurement, now giving zones, files and code lines without tests.
 - `brief.newcomer`: familiarity by author, on a path prefix instead of a contract's paths.

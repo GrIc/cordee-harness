@@ -15,6 +15,7 @@ HEADING = re.compile(r"## (\d+)\. (\w+): (.+)")
 BOX = re.compile(r"- \[([ xX])\] (.+)")
 SEALED_HEADING = re.compile(r"## (\d+)\. .+")
 SEALED_BOX = re.compile(r"- \[([ xX])\] (?:([ABC])\. (.+)|(I don't know))")
+UNTICKED = "no box ticked"
 
 
 def fingerprint(batch):
@@ -83,7 +84,7 @@ def link(entry, top, base):
 def seal(questions, top, base, rng):
     batch = diff.batch_id(top)
     stamp = fingerprint(batch)
-    out, key = ["# Quiz", "", "Tick one box per question, then run cordee rope check.", ""], [stamp]
+    out, key = ["# Quiz", "", "Tick one box per question, save, then run cordee rope check.", ""], [stamp]
     for number, question in enumerate(questions, 1):
         order = list(range(len(question.boxes)))
         rng.shuffle(order)
@@ -111,7 +112,7 @@ def _answer(number, block, stamp, letter_hash, boxes):
     if box_hash(texts) != boxes:
         return "wrong", "a box text was changed"
     if not ticked:
-        return "wrong", "no box ticked"
+        return "wrong", UNTICKED
     if len(ticked) > 1:
         return "wrong", f"{len(ticked)} boxes ticked"
     if ticked[0].group(4):

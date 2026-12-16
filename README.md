@@ -23,7 +23,7 @@ Git Bash into `%USERPROFILE%\.local\bin`, and makes junctions for the skill, whi
 folder to your user PATH, then restart your editor so its terminals see it.
 
 Then ask your agent for a change in any git repo. It states the intent, measures the batch at the end, and when the
-batch deserves a question a fresh reviewer writes `quiz.md` and opens it. Answer in the editor and run
+batch deserves a question a fresh reviewer writes `quiz.md` and opens it. Answer in the editor, save, and run
 `cordee rope check`, or run `cordee rope answer` in your own terminal. `cordee rope review` sums up the last 30 batches.
 
 A repo on Cordee 4.x stays on the `v4.3.0` tag: 5.0 is not an upgrade path. 4.x lives on the `v4` branch.

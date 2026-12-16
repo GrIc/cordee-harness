@@ -1374,3 +1374,21 @@ of the quiz, its answers or the card is printed.
 _Rejected:_ printing them from `measure` (the batch is already written); printing every tag since the last mark,
 whatever its batch (an older batch's retry has been dealt with or dropped by then); a flag in `last.json` (one flag
 cannot tell a tag added after the agent's last start from one it saw).
+
+## 129. `check` never grades an unsaved quiz (2026-12-16)
+
+The final review of 5.0 left one point to the owner: in VS Code, which does not save on its own, a human who ticked
+`quiz.md` and ran `cordee rope check` before saving had every question graded wrong, the zone tightened and the quiz
+deleted. The owner ruled that `check` must not lose an unsaved quiz. Since "I don't know" is always a box, a question
+with no box ticked is never a choice: `check` now refuses when one is left empty, before it grades or journals
+anything, keeps the quiz, the key and the card, and prints "Save quiz.md in your editor, then run cordee rope check
+again." v4 refused the same way. The quiz's instruction line now says to save. After grading, the graded quiz is kept as
+`last-quiz.md`, as the card goes to `last-card.md`, so the human can read again what they ticked. `answer` is
+unchanged: it ticks the boxes itself and asks each question again after a bad reply, three times at most, so an empty
+question there is a reply never given and still counts as wrong. This replaces, for `check`, the rulings of the 5.0
+plan's Tasks 8 and 10 that "no box ticked" counts as wrong. Two boxes ticked, or a damaged question, still count as
+wrong: they come from a saved file.
+_Rejected:_ a post-commit hook that grades at commit time (the spec installs no git hook, a global `core.hooksPath`
+masks them); storing `quiz.md`'s hash at seal to refuse a quiz unchanged since then (a sealed quiz has no box
+ticked, so the rule above already refuses it); refusing in `answer` too (it writes `quiz.md` itself, nothing is left
+unsaved, and the owner kept its three tries).

@@ -196,13 +196,18 @@ def seal(top, ws, argv=()):
     return 0
 
 
-def check(top, ws, cfg):
+def check(top, ws, cfg, answered=False):
     if not ((ws / "quiz.md").exists() and (ws / "key").exists()):
         print("No quiz to check.")
         return 1
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
     results = quiz.grade((ws / "quiz.md").read_text(encoding="utf-8"),
                          (ws / "key").read_text(encoding="utf-8").splitlines())
+    # "I don't know" is a box too, so an empty question means the editor has not saved quiz.md yet. Not after
+    # answer: it ticks the boxes itself, and an empty question there is a reply never given in its tries.
+    if not answered and any(result.problem == quiz.UNTICKED for result in results):
+        print("Save quiz.md in your editor, then run cordee rope check again.")
+        return 1
     before = replayed(ws, pending["zones"])
     journal.append(ws, pending["batch"], "batch", pending["zones"], pending["level"])
     for result in results:
@@ -228,7 +233,8 @@ def check(top, ws, cfg):
     with open(ws / "times.tsv", "a", encoding="utf-8") as handle:
         handle.write(f"{pending['batch']}\t{pending['sealed_at']}\t{pending['graded_at']}\n")
     (ws / "last.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
-    for name in ("pending.json", "quiz.md", "key"):
+    os.replace(ws / "quiz.md", ws / "last-quiz.md")
+    for name in ("pending.json", "key"):
         (ws / name).unlink()
     (ws / "intent.md").unlink(missing_ok=True)
     return 0
@@ -283,7 +289,7 @@ def answer(top, ws, cfg):
                 break
     (ws / "quiz.md").write_text("\n".join(lines), encoding="utf-8")
     print()
-    code = check(top, ws, cfg)
+    code = check(top, ws, cfg, answered=True)
     last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
     for _ in range(ASKS):
         line = ask("Tags (retry-batch, tune-harness, unclear-question, then -- words), empty for none: ")

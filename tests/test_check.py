@@ -132,14 +132,30 @@ class CheckTest(RepoTest):
         self.assertEqual([r.value for r in self.answers()], ["high:idk", "dive:right"])
 
     def test_badly_ticked_quiz(self):
-        self.tick({1: "A", 2: ""})
+        self.tick({1: "A", 2: self.right_letter(2)})
         text = (self.ws / "quiz.md").read_text()
         (self.ws / "quiz.md").write_text(text.replace("- [ ] I don't know", "- [x] I don't know", 1))
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:wrong"])
+        self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:right"])
         self.assertIn("  Problem: 2 boxes ticked", result.stdout)
-        self.assertIn("  Problem: no box ticked", result.stdout)
+
+    def assert_not_graded(self, result, text):
+        self.assertEqual((result.returncode, result.stdout),
+                         (1, "Save quiz.md in your editor, then run cordee rope check again.\n"), result.stderr)
+        self.assertEqual((self.ws / "quiz.md").read_text(), text)
+        for name in ("key", "pending.json", "card.md", "intent.md"):
+            self.assertTrue((self.ws / name).exists(), name)
+        self.assertEqual([r.kind for r in journal.records(self.ws)], ["start"])
+
+    def test_unsaved_quiz_is_not_graded(self):
+        text = (self.ws / "quiz.md").read_text()
+        self.assert_not_graded(self.check(), text)
+
+    def test_question_left_unticked_is_not_graded(self):
+        self.tick({1: self.right_letter(1)})
+        text = (self.ws / "quiz.md").read_text()
+        self.assert_not_graded(self.check(), text)
 
     def test_crlf_quiz(self):
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
@@ -190,6 +206,7 @@ class CheckTest(RepoTest):
         for name in ("quiz.md", "key", "card.md", "pending.json", "intent.md"):
             self.assertFalse((self.ws / name).exists(), name)
         self.assertEqual((self.ws / "last-card.md").read_text(), "The card\n")
+        self.assertIn("- [x] ", (self.ws / "last-quiz.md").read_text())
         last = json.loads((self.ws / "last.json").read_text())
         self.assertIsNotNone(last["sealed_at"])
         self.assertIsNotNone(last["graded_at"])
