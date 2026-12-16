@@ -1490,3 +1490,23 @@ _Rejected:_ dropping Windows (the owner's work machine runs it); reverting the s
 `cordee install` reuses their links for the packs' skills); fixing the Windows minors now (none has met a real batch
 yet); building the rules after the 30-batch review (they do not depend on its verdict, and they are what the owner
 uses every day); a feedback that becomes a rule at once (a one-off correction would harden into a rule).
+
+## 137. Field test before rules, skipped-rope detector, baseline lint (2026-12-16)
+
+An external review of the 5.0 roadmap found that the plan still built five rules tasks before the rope had seen a real
+product batch: Cordee's own repo is familiar in every zone, so most batches there land at L1 and teach little. It also
+flagged the unmeasured silent-skip risk (an agent that never calls `cordee rope` leaves no trace, beyond decision 132),
+concept creep before real notes exist, and the open question on function-level checks such as `C901`. The order in
+`docs/cordee-5.md` (Version 3) changes to six steps: two small roped batches on Cordee (enums, `--numstat`); a
+zero-token skipped-rope detector comparing `git log` to the local journal in `cordee rope review`; atlas leaving 4.x
+(so 4.x hooks and `AGENTS.md` stop quizzing twice); ten real roped batches on atlas with no new Cordee code (using a
+plain step-back prompt if feature ordering gets in the way); a minimal rules system (plain notes without `--insist`,
+`--against` or pack routing, one pack, `cordee lint` using a baseline on the `HEAD` version of touched files so
+function-level rules like `C901` work without special cases, and consolidation kept as a prompt once real notes exist);
+then the 30-batch review (pairing open notes per 10 batches with recurring corrections and the `retry-batch` rate).
+Multiple packs, routing, `--insist`, `--against`, rule demotion and 90-day expiry wait until after the 30-batch review.
+_Rejected:_ building the full multi-pack rules system before testing the rope on atlas (builds ahead of evidence and
+adds concepts before real notes exist); keeping `cordee lint` strictly hunk-line based with a special case for `def`
+lines (a baseline on touched files from `HEAD` handles every function-level rule and every tool uniformly); relying on
+decision 132 alone for skip detection (misses sessions where `cordee rope` never ran); writing Cordee code to order
+features (a step-back prompt stored as a pack skill needs no code).

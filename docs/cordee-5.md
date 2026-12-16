@@ -1,6 +1,6 @@
 # Cordee 5.0: rules, rope, bill
 
-Version 2, 2026-12-16. Frames all of 5.0. The rope keeps its own spec, `docs/rope.md`; this one says where it sits,
+Version 3, 2026-12-16. Frames all of 5.0. The rope keeps its own spec, `docs/rope.md`; this one says where it sits,
 what comes around it, and in which order. Replaces the frame of `cordee-v2-architecture-spec.md` and the "Not in this
 plan" section of the rope's plan.
 
@@ -20,9 +20,11 @@ can: what a maintained tool already does, Cordee hands to it.
    volume, then the smallest cost that keeps both.
 
 Success:
-- the same correction rarely comes twice: open notes per 10 batches fall over the first 30 batches;
+- the same correction rarely comes twice: open notes per 10 batches fall over the first 30 batches, paired with how
+  often the same correction comes back and with the `retry-batch` rate (so stopping note-taking never looks like
+  progress);
 - no rule is hard before it has recurred, and a one-off correction never becomes a rule;
-- the rope's criteria (`docs/rope.md` section 13);
+- the rope's criteria (`docs/rope.md` section 13), including commits where the rope never ran;
 - the harness's share of tokens stays at 12% or less (section 6 says where the figure comes from).
 
 Failures, even if it all works:
@@ -49,8 +51,9 @@ Failures, even if it all works:
 | Fetch and version packs | git: a clone per pack, a tag per version | none |
 | Install and pin a pack's tools | mise: the pack's own `mise.toml`, run as `mise run -C <pack>` | none |
 | Lint engines | ruff, ast-grep, ripgrep, the stack's own linter (rubocop, eslint, checkstyle...) | none |
-| Run a pack's checks | the pack's mise task `check` | picks the batch's files, keeps findings on its lines |
+| Run a pack's checks | the pack's mise task `check` | runs a baseline on touched files, keeps new findings |
 | Skills on many agents | `cordee install`, the same links as the rope's skill | links each pack's skills |
+| Order features, step back | a step-back prompt (kept as a skill in a pack) | none |
 | Token measure | `/usage`, ccusage, `claude -p` JSON results | says where to read it |
 | Memory of facts | each agent's own memory | none: a rule that must hold everywhere goes to a pack |
 | Proof of comprehension | nothing found elsewhere in the review of 2026-12-14 | the rope |
@@ -59,24 +62,31 @@ ccusage reads the logs of Claude Code, Codex and OpenCode. `mise run -C <pack>` 
 each pack keeps its tools, their versions and its tasks to itself, and nothing goes in the person's global mise config.
 
 Rejected: a telemetry collector, `cordee hints` and `cordee collect` (the tools above do it); a rewrite in Go (Python
-already runs on the three systems); reviewdog to filter findings to the diff (one more binary, for a filter of a few
-lines Cordee can write from data it already has: the batch's hunks, new files included); a pack per branch of one repo
-(one clone checks out one branch, and a Python repo needs the common pack and the Python pack at once); a pack's
-`mise.toml` as a fragment of the global mise config (every pack's `check` and `test` tasks would clash in every repo,
-and a pack's tool versions would leak into the person's other repos).
+already runs on the three systems); reviewdog to filter findings to the diff (one more binary, for a baseline filter
+of a few lines Cordee can write from git's base version and the batch's hunks, new files included); a pack per branch
+of one repo (one clone checks out one branch, and a Python repo needs the common pack and the Python pack at once); a
+pack's `mise.toml` as a fragment of the global mise config (every pack's `check` and `test` tasks would clash in every
+repo, and a pack's tool versions would leak into the person's other repos); Cordee code to order a project's features
+(a forge stores issues without ordering them, and a step-back prompt handles it with no code).
 
 ## 4. Rules
+
+This section sets the target design. Step 5 (section 8) builds only the minimal part first: plain notes (no
+`--insist`, no `--against`, no routing between packs), one pack, `cordee lint` on the diff with a baseline, and
+consolidation as a prompt run only once real notes exist. Multiple packs, note routing, `--insist`, `--against`,
+demotion and 90-day expiry wait for the 30-batch review and real notes that need them.
 
 ### 4.1 Packs
 
 A pack is a git repository the person owns, versioned by tags: `cordee-common-pack` for what holds in any stack,
-`cordee-python-pack`, `cordee-java-pack` and so on. Each installed pack is a folder of `~/.cordee/packs/`, a clone
-checked out at a tag, or a link to the person's working copy. `git pull` or `git checkout <tag>` moves it; `cordee
-install` links what is new.
+`cordee-python-pack`, `cordee-java-pack` and so on. Step 5 starts with one pack covering the person's current stack
+and common rules, and splits later once real use calls for it. Each installed pack is a folder of `~/.cordee/packs/`,
+a clone checked out at a tag, or a link to the person's working copy. `git pull` or `git checkout <tag>` moves it;
+`cordee install` links what is new.
 
 A pack holds, and only `pack.yml` and `mise.toml` are required:
 - `pack.yml`: `name:`, and `files:`, the files it judges, in the forms of `config.yml` (a file, a folder ending with
-  `/`, a regular expression between slashes). No `files:` means every file: the common pack.
+  `/`, a regular expression between slashes). No `files:` means every file: the common pack, or the single first pack.
 - `mise.toml`: the pinned tools; a task `check`, run as `mise run -C <pack> check -- <absolute paths>`, which prints
   each finding on one line, `path:line[:col]: <rule> <message>`, the first word of the message naming the rule (the
   form ruff `concise`, rubocop `emacs` and `rg --vimgrep` print, the pack adding the name where the tool does not);
@@ -85,7 +95,8 @@ A pack holds, and only `pack.yml` and `mise.toml` are required:
 - `rules.tsv`: the pack's rules, one per line, tab-separated: name, level (`silver` or `gold`), form (`lint`,
   `ast-grep`, `ripgrep`, `principle`), the date of its last change of level, the number of notes it rests on.
 - `principles.md`: the rules no check can hold, under `## Gold` then `## Silver`, 40 lines at most.
-- `skills/`: the person's skills for that stack, and anything an agent reads as a skill.
+- `skills/`: the person's skills for that stack, and anything an agent reads as a skill (such as a step-back prompt
+  to order features).
 
 `cordee install` links each pack's skills into the agents' skill folders, as it links the rope's skill (symlinks,
 junctions on Windows). A pack's tools and tasks stay in its folder: nothing goes in the person's global mise config.
@@ -105,8 +116,8 @@ Feedback ripens before it binds.
 - Gold: a silver rule that kept being confirmed. Gold binds: a check whose findings fail `cordee lint`, or, when no
   check can hold it, a principle under `## Gold`.
 
-Moves, proposed at a consolidation and made only on the human's yes (starting values, to recalibrate at the 30-batch
-review):
+Target moves, proposed at a consolidation and made only on the human's yes (starting values, to recalibrate at the
+30-batch review; demotion and 90-day expiry wait until after that review):
 - bronze to silver: two notes of a kind from two batches, or one the human insisted on (said again, said "always" or
   "never", or asked for a rule);
 - silver to gold: two more notes of the kind since it became silver, or one insisted on, and no note against it;
@@ -115,44 +126,53 @@ review):
 
 ### 4.3 Notes
 
-Bronze lives in `~/.cordee/notes.tsv`, append-only, one line per note: id, time, workspace slug, pack, strength
-(`said` or `insisted`), against (a rule's name, or `-`), place (`path:line`, a zone, or `-`), the human's words; and
-one line per closing: id, time, outcome (`silver`, `gold`, `project`, `dropped`). It never leaves the machine.
+Bronze lives in `~/.cordee/notes.tsv`, append-only, never leaving the machine.
 
+In step 5 (minimal): one line per note (id, time, workspace slug, place as `path:line`, a zone or `-`, and the human's
+words) and one line per closing (id, time, outcome: `silver`, `gold`, `project`, `dropped`).
 - From the chat: when the human corrects how the agent did something, the agent runs
-  `cordee note '<the human's words>' [path:line]`, with `--insist` when the human insisted, and says "noted" in one
-  line, then applies the fix. It does not ask whether to note, and does not write a rule then.
-- Against a rule: when the human agrees that a finding of `cordee lint` was wrong, the agent runs
-  `cordee note '<why>' <path:line> --against <rule>`.
+  `cordee note '<the human's words>' [path:line]`, says "noted" in one line, then applies the fix. It does not ask
+  whether to note, and does not write a rule then.
 - From the rope: the words of a `tune-harness` tag become a note too.
-- Routing: a note goes to the pack whose `files:` match its place, a stack pack before the common one; a note against
-  a rule goes to that rule's pack; with no place, to the common pack.
-- `cordee note` lists the open notes by pack; `cordee rope` prints one line when some are open, the count per pack.
+- `cordee note` lists the open notes; `cordee rope` prints one line when some are open.
+
+After the 30-batch review, once real notes call for them, notes gain three fields and options:
+- strength (`said` or `insisted`, via `--insist`) when the human insisted;
+- `against` (a rule's name or `-`, via `--against <rule>`) when the human agreed a finding of `cordee lint` was wrong;
+- `pack` routing: a note goes to the pack whose `files:` match its place, a stack pack before the common one; a note
+  against a rule goes to that rule's pack; with no place, to the common pack.
 
 ### 4.4 Checking a batch
 
 `cordee lint` runs each installed pack's `check` on the batch's files that pack judges (the files of `cordee rope
-diff`, except deleted and binary ones), and keeps only the findings on lines the batch adds or changes: a new file
-counts whole. A rule's level comes from its pack's `rules.tsv`; a rule not listed there is silver, since nothing
-binds before the human's yes. It prints the gold findings, then the silver ones as advice, at most 30 lines in all,
-then a count; it exits 1 when a gold finding is left, else 0. With no finding, or no pack, it prints nothing. No token.
+diff`, except deleted and binary ones) and on the base (`HEAD`) version of those same files that existed before the
+batch, keeping only the findings that are new. A new file counts whole; a finding on an unchanged line that was
+already present at its base line in `HEAD` is dropped. This baseline works for every function-level rule (such as
+`C901`, reported on the `def` line rather than on the branch added inside the function) and every tool, costs little
+because it only covers touched files, and avoids special cases tied to a tool or a language.
 
-It never reports a line the batch did not touch: a personal rule judges the person's batch, never a teammate's code.
+A rule's level comes from its pack's `rules.tsv`; a rule not listed there is silver, since nothing binds before the
+human's yes. It prints the gold findings, then the silver ones as advice, at most 30 lines in all, then a count; it
+exits 1 when a gold finding is left, else 0. With no finding, or no pack, it prints nothing. No token.
+
+It never reports a pre-existing finding on a teammate's code: a personal rule judges only what the batch introduces.
 The repo's own checks keep running as the repo says, in the agent's loop and in CI.
 
 The rope's skill runs `cordee lint` with the project's checks during the batch and before `cordee rope measure`. The
 agent fixes the gold findings and weighs the advice; when it thinks a finding is wrong, it says so to the human, who
-decides, and a note against the rule follows if they agree.
+decides, and a note follows if they agree.
 
 At the start of a batch, `cordee rope` prints the principles of the packs that judge at least one file of the repo:
 gold first, then silver.
 
 ### 4.5 Consolidating
 
-A batch in one pack's repo, roped like any batch, on the human's go, when `cordee rope` shows notes waiting for that
-pack, and at each 30-batch review. Cordee ships the skill that drives it, `consolidate`, beside `rope`. The agent:
+Consolidation stays a plain prompt, run only once real notes exist, on the human's go, when `cordee rope` shows notes
+waiting and at each 30-batch review. Shipping a dedicated `consolidate` skill waits until real notes show what it
+needs. In a roped batch in the pack's repo, the agent:
 
-1. reads the pack's open notes (`cordee note --pack <name>`) and its `rules.tsv`;
+1. reads the open notes (`cordee note`, or `cordee note --pack <name>` once multi-pack routing exists) and the pack's
+   `rules.tsv`;
 2. groups the notes of a kind, and sets each group against the moves of section 4.2;
 3. proposes each move, in the cheapest durable form for a new silver or gold rule: an existing linter rule switched
    on or tuned, an ast-grep rule, a ripgrep pattern, and a principle last, within its 40 lines; or says the group
@@ -165,28 +185,34 @@ pack, and at each 30-batch review. Cordee ships the skill that drives it, `conso
 
 ### 4.6 Seed
 
-The packs start from prose the person already wrote, each line becoming bronze, silver, gold or nothing, on the
-human's yes: `~/.claude/CLAUDE.md` (its writing rules are patterns on added lines: long dashes, arrows, accented
-capitals, emojis; the common pack), the personal part of `cordee/coding-style.md` in atlas, and the two corrections of
-2026-12-16 (the Python pack):
+In step 5, the single first pack starts from prose the person already wrote, each line becoming bronze, silver or
+nothing, on the human's yes: `~/.claude/CLAUDE.md` (its writing rules are patterns on added lines: long dashes,
+arrows, accented capitals, emojis), the personal part of `cordee/coding-style.md` set aside when atlas left 4.x
+(step 3), and the two corrections of 2026-12-16:
 - closed sets of values as enums, never bare strings compared: a principle. Ruff `PLR2004` with
   `lint.pylint.allow-magic-value-types = []` finds 62 comparisons in `src/cordee` today, a third of them noise
   (`os.name == "nt"`, `"."`, `"--keep"`): a check waits for a consolidation, in a form aimed at the pattern, such as a
   name compared to three string literals or more;
-- no cascade of branches: ruff `C901` at 8, a check; 7 functions over it in `src/cordee` today; `diff.measure`
-  passes, and its fix (read git's machine formats, `--numstat`, rather than parse a diff by hand) is a principle.
+- no cascade of branches: ruff `C901` at 8, a check (judged through the baseline of section 4.4); 7 functions over it
+  in `src/cordee` today; `diff.measure` passes, and its fix (read git's machine formats, `--numstat`, rather than
+  parse a diff by hand) is a principle.
 
-Prose the person wrote and kept for months counts as insisted on: it may start silver, never gold.
+Prose the person wrote and kept for months counts as confirmed habit: it may start silver, never gold.
 
 ### 4.7 Rope spec changes
 
-`docs/rope.md` section 7: a `tune-harness` tag feeds the notes; its durable form follows section 4.5. The rope's
-skill follows.
+- `docs/rope.md` section 13 (`cordee rope review`, step 2): a zero-token skipped-rope detector compares `git log`
+  commits against the local journal. Decision 132 already catches a batch measured above L0 and committed without its
+  quiz; this catches the remaining risk, an agent that never calls `cordee rope` at all, so the 30-batch review counts
+  real coverage instead of only the batches where the rope ran.
+- `docs/rope.md` section 7 (step 5): a `tune-harness` tag feeds the notes; its durable form follows section 4.5. The
+  rope's skill follows.
 
 ## 5. Rope
 
 `docs/rope.md`, frozen in behavior until its 30-batch review, but for section 4.7 above. A refactor that keeps its
-behavior is allowed.
+behavior is allowed. Answering stays outside the agent's chat so the human, never the agent, gives the answer; a
+later voice add-on can follow the same rule.
 
 ## 6. Bill
 
@@ -218,33 +244,49 @@ human would be quizzed twice. Leave the old kit first, in one batch of that repo
 - remove the kit's machinery: `bin/`, `guide/`, the workflow, reference and getting-started files, `config.yml`, the
   `AGENTS.md` section between its markers, the CI job that runs the kit;
 - keep the project's knowledge (decisions, architecture, product, roadmap, issues) in the repo, with its links fixed;
-- triage the coding style: the project's rules stay in the repo, the person's become seed for the packs (section 4.6);
+- triage the coding style: the project's rules stay in the repo, the person's are set aside to seed the pack
+  (section 4.6);
 - when the kit's job was the CI's only one, give the CI the repo's tests in the same batch.
 
 ## 8. Order
 
 0. Unknit: the sandbox redesign stops (decision 135), the frame is set (decision 136), the handoff says so. Done
    2026-12-16.
-1. Real use at once: install on this machine; the first roped batches are on Cordee itself, starting with the two
-   corrections of section 4.6 done by hand.
-2. Rules: notes, `cordee lint` with levels, packs installed and linked, the `consolidate` skill, the seed of the
-   common and Python packs.
-3. Atlas leaves 4.x and runs on 5.0; real batches there and on Cordee, on Linux and on Windows.
-4. After 30 real batches: the rope's review, the bill's review, a first consolidation of every pack. Then, if a
-   second person installs Cordee: a package (`pyproject.toml`, `uv tool` or mise), `npx skills`.
+1. First roped batches on Cordee: install on this machine, then run the two small corrections of section 4.6 (enums,
+   `--numstat`) as roped batches on this repo.
+2. Skipped-rope detector: add the zero-token check comparing `git log` to the local journal in `cordee rope review`,
+   so silent skips are measured before the field test.
+3. Atlas leaves 4.x: strip the old kit in one batch (section 7), with no new Cordee code, so global hooks and
+   `AGENTS.md` stop invoking 4.x.
+4. Ten roped batches on atlas: real product batches with the rope as it stands, building nothing new in Cordee, on
+   Linux and on Windows. Use a step-back prompt if the order of features gets in the way.
+5. Minimal rules system: plain notes (no `--insist`, `--against` or routing), one pack, `cordee lint` on the diff
+   with a baseline, principles at batch start, and the seed of that one pack. Consolidation stays a prompt, run only
+   once real notes exist.
+6. The 30-batch review: rope review (including unroped commits), bill review, open notes paired with recurring
+   corrections and `retry-batch` rate, and a first consolidation of real notes. Only after that: multiple packs and
+   note routing, `--insist` and `--against`, rule demotion, 90-day expiry; and, if a second person installs Cordee, a
+   package (`pyproject.toml`, `uv tool` or mise) and `npx skills`.
 
 ## 9. Left to the builder
 
-The exact output of `cordee lint` and `cordee note`, the 30-line cap, how a note's kind is grouped at consolidation,
-the layout of a pack beyond what section 4.1 fixes.
+The exact output of `cordee lint`, `cordee note` and the unroped-commits lines of `cordee rope review`, the 30-line
+cap, how base files are materialized for the baseline, how a note's kind is grouped at consolidation, the layout of a
+pack beyond what section 4.1 fixes.
 
 ## 10. Settled on 2026-12-16
 
-- Three parts, rules first in leverage; the rope frozen until its review; the bill delegated but for its levers.
+- Three parts, rules first in leverage; the rope frozen until its review (save the skipped-rope detector and
+  `tune-harness` feeding notes); the bill delegated but for its levers.
+- Prove before building: two small batches on Cordee, the skipped-rope detector, atlas leaving 4.x, then ten real
+  roped batches on atlas before writing any rules code.
+- Minimal rules first: plain notes, one pack, `cordee lint` with a baseline on `HEAD` versions of touched files,
+  consolidation as a prompt once notes exist. Multiple packs, routing, `--insist`, `--against`, demotion and 90-day
+  expiry wait until after the 30-batch review.
 - Developers first; data scientists, product owners and managers on the horizon.
 - Linux, macOS and Windows; no new per-agent code; no sandbox redesign; packaging waits for a second person.
 - Feedback ripens from bronze (local notes) to silver (advice) to gold (binding), only on the human's yes, and goes
   back down when it is wrong; a one-off correction is dropped.
-- Rules live in versioned packs, one repo per stack plus a common one, holding rules and skills; each pack runs its
-  checks with its own mise config, `cordee install` links its skills; notes and rules are filed by pack.
 - A rule a pack turns on without listing it advises: nothing binds before the human's yes.
+- Ordering features in a project needs no Cordee code: a step-back prompt (kept as a pack skill) is enough.
+- Open notes per 10 batches is paired with recurring corrections and `retry-batch` rate so silence cannot mislead.
