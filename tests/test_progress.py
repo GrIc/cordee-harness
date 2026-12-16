@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from cordee import journal, progress
+from cordee.model import Tension
 
 
 class ProgressTest(unittest.TestCase):
@@ -52,14 +53,14 @@ class ProgressTest(unittest.TestCase):
         self.assertTrue(progress.header(self.ws, ["a", "b", "c"], starts).startswith("Zone b: taut"))
 
     def test_after_lines(self):
-        before = {"src/billing": "normal", "src/api": "normal", "src/db": "taut"}
-        after = {"src/billing": "slack", "src/api": "normal", "src/db": "normal"}
+        before = {"src/billing": Tension.NORMAL, "src/api": Tension.NORMAL, "src/db": Tension.TAUT}
+        after = {"src/billing": Tension.SLACK, "src/api": Tension.NORMAL, "src/db": Tension.NORMAL}
         self.assertEqual(progress.after(before, after, 2),
                          ["src/billing is now slack.", "src/db is now normal.", "Agent errors caught this month: 2."])
 
     def test_a_move_to_taut_says_which_tags_cancel_it(self):
-        self.assertEqual(progress.after({"a": "normal"}, {"a": "taut"}, 0),
+        self.assertEqual(progress.after({"a": Tension.NORMAL}, {"a": Tension.TAUT}, 0),
                          ["a is now taut, unless you tag the batch retry-batch or unclear-question."])
 
     def test_after_nothing_to_say(self):
-        self.assertEqual(progress.after({"a": "normal"}, {"a": "normal"}, 0), [])
+        self.assertEqual(progress.after({"a": Tension.NORMAL}, {"a": Tension.NORMAL}, 0), [])

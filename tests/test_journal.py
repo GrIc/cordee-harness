@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from cordee import journal
+from cordee.model import Tension
 
 
 class JournalTest(unittest.TestCase):
@@ -114,6 +115,11 @@ class JournalTest(unittest.TestCase):
         self.assertEqual(journal.started(self.ws, "src"), "normal")
         self.assertEqual(journal.started(self.ws, "a"), "taut")
         self.assertIsNone(journal.started(self.ws, "zzz"))
+
+    def test_steps_read_back_as_tensions(self):
+        journal.append(self.ws, "b1", "start", ["src"], "-", "src=taut")
+        self.assertIs(journal.started(self.ws, "src"), Tension.TAUT)
+        self.assertIs(journal.tension(self.ws, "src", "normal"), Tension.NORMAL)
 
     def test_words_are_flattened(self):
         journal.append(self.ws, "b1", "tag", ["src"], "tune-harness", "a\tb\nc", now=5.0)

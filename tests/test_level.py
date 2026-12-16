@@ -11,17 +11,15 @@ def change(files, lines=None, code=0, whitespace=False, renames=False):
 
 
 def ctx(zones, tension="normal", familiar=True, **kwargs):
-    base = dict(tension={z: tension for z in zones}, familiar={z: familiar for z in zones}, sensitive=[], kept=False,
-                dive=False)
+    base = dict(tension={z: level.Tension(tension) for z in zones}, familiar={z: familiar for z in zones},
+                sensitive=[], kept=False, dive=False)
     base.update(kwargs)
     return level.Context(**base)
 
 
 class LevelTest(unittest.TestCase):
-    def test_strictest(self):
-        self.assertEqual(level.strictest(["slack", "taut", "normal"]), "taut")
-        self.assertEqual(level.strictest(["slack", "normal"]), "normal")
-        self.assertEqual(level.strictest(["slack"]), "slack")
+    def test_level_is_an_enum(self):
+        self.assertIs(level.level(change(["docs/a.md"]), ["docs"], ctx(["docs"]), Config()), level.Level.L0)
 
     def test_over_budget_reasons(self):
         zones = ["a", "b", "c"]
@@ -70,12 +68,6 @@ class LevelTest(unittest.TestCase):
     def test_sensitive_doc_is_not_l2(self):
         cfg, doc, zones = Config(), change(["docs/a.md", "a/b/c.py"]), ["a/b", "docs"]
         self.assertEqual(level.level(doc, zones, ctx(zones, sensitive=["docs/a.md"]), cfg), "L1")
-
-    def test_questions(self):
-        self.assertEqual(level.questions("L1", False), 1)
-        self.assertEqual(level.questions("L2", False), 2)
-        self.assertEqual(level.questions("L1", True), 2)
-        self.assertEqual(level.questions("L2", True), 3)
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import urllib.parse
 from collections import namedtuple
 
 from cordee import diff
+from cordee.model import Form, Outcome
 
 Question = namedtuple("Question", "form title see hint boxes")
 Result = namedtuple("Result", "number form outcome hint problem")
@@ -30,7 +31,7 @@ def hash_letter(fingerprint, number, letter):
 
 
 def form_of(number):
-    return "high" if number == 1 else "dive"
+    return Form.HIGH if number == 1 else Form.DIVE
 
 
 def box_hash(texts):
@@ -113,16 +114,17 @@ def _answer(number, block, stamp, letter_hash, boxes):
                 ticked.append(found)
     texts = [found.group(3) for found in sealed if found.group(2)]
     if [found.group(2) for found in sealed] != [*LETTERS, None]:
-        return "wrong", "the question was damaged"
+        return Outcome.WRONG, "the question was damaged"
     if box_hash(texts) != boxes:
-        return "wrong", "a box text was changed"
+        return Outcome.WRONG, "a box text was changed"
     if not ticked:
-        return "wrong", UNTICKED
+        return Outcome.WRONG, UNTICKED
     if len(ticked) > 1:
-        return "wrong", f"{len(ticked)} boxes ticked"
+        return Outcome.WRONG, f"{len(ticked)} boxes ticked"
     if ticked[0].group(4):
-        return "idk", ""
-    return ("right" if hash_letter(stamp, number, ticked[0].group(2)) == letter_hash else "wrong"), ""
+        return Outcome.IDK, ""
+    right = hash_letter(stamp, number, ticked[0].group(2)) == letter_hash
+    return (Outcome.RIGHT if right else Outcome.WRONG), ""
 
 
 def grade(quiz_md, key):

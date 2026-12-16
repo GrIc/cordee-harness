@@ -8,18 +8,16 @@ import secrets
 import statistics
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 from cordee import diff, editor, git, journal, level, paths, progress, quiz, terminal, workspace, zones as zone_lib
+from cordee.model import Form, Kind, Level, Outcome, Tag, Tension
 
-SAYS = {"right": "right", "wrong": "wrong", "idk": "I don't know"}
-TAGS = ("retry-batch", "tune-harness", "unclear-question")
+TAGS = list(Tag)
 ASKS = 3
 REVIEWED = 30
 LONG_QUIZ = 30 * 60
-RETRY = "Fix the working tree; run cordee rope measure again only if the human asks."
-TUNE = ("Same kind again? Propose a refactor, a test, a linter rule, then an AGENTS.md line, "
-        "and the line it makes useless.")
 COMMANDS = ("intent", "measure", "seal", "check", "answer", "tag", "skip", "diff", "review")
 PENDING = ("A quiz waits for the human: ask them to run cordee rope answer in their own terminal, or "
            "cordee rope skip. Do nothing else.")
@@ -28,7 +26,7 @@ PENDING = ("A quiz waits for the human: ask them to run cordee rope answer in th
 def tension_of(top, ws, zone, cfg):
     start = journal.started(ws, zone)
     if start is None:
-        start = "normal" if zone_lib.familiar(top, zone, git.user_email(), cfg) else "taut"
+        start = Tension.first(zone_lib.familiar(top, zone, git.user_email(), cfg))
     return journal.tension(ws, zone, start)
 
 
@@ -48,7 +46,7 @@ def draw_hunks(change, ctx, cfg, n, rng):
         weights = [1]
         if paths.is_sensitive(hunk.path, cfg):
             weights.append(3)
-        if not ctx.familiar[zone] or ctx.tension[zone] == "taut":
+        if not ctx.familiar[zone] or ctx.tension[zone] is Tension.TAUT:
             weights.append(2)
         return max(weights)
 
@@ -66,10 +64,9 @@ def draw_hunks(change, ctx, cfg, n, rng):
 
 def budget_line(top, ws, zones, cfg):
     tension = {zone: tension_of(top, ws, zone, cfg) for zone in zones}
-    worst = level.strictest(list(tension.values()))
-    first = next(zone for zone in zones if tension[zone] == worst)
-    max_zones, max_unfamiliar = level.BUDGET[worst]
-    return f"Budget: {max_zones} zones, {max_unfamiliar} unfamiliar ({worst} in {first})"
+    worst = Tension.strictest(tension.values())
+    first = next(zone for zone in zones if tension[zone] is worst)
+    return f"Budget: {worst.max_zones} zones, {worst.max_unfamiliar} unfamiliar ({worst} in {first})"
 
 
 def passed_zones(top, args, cfg):
@@ -90,27 +87,12 @@ def passed_zones(top, args, cfg):
 
 
 def taut_zones(top, ws, cfg, zones=()):
-    named = []
-    for record in journal.records(ws):
-        if record.kind == "start":
-            named += [word.rpartition("=")[0] for word in record.words.split(",") if word]
-    named = list(dict.fromkeys(named + list(zones)))
-    return [zone for zone in named if tension_of(top, ws, zone, cfg) == "taut"]
-
-
-def start_steps(ws):
-    steps = {}
-    for record in journal.records(ws):
-        if record.kind == "start":
-            for word in record.words.split(","):
-                name, _, step = word.rpartition("=")
-                if name:
-                    steps.setdefault(name, step)
-    return steps
+    named = dict.fromkeys([*journal.starts(ws), *zones])
+    return [zone for zone in named if tension_of(top, ws, zone, cfg) is Tension.TAUT]
 
 
 def replayed(ws, zones):
-    starts = start_steps(ws)
+    starts = journal.starts(ws)
     return {zone: journal.tension(ws, zone, starts[zone]) for zone in zones}
 
 
@@ -125,8 +107,7 @@ def uncommitted(top, ws, change):
     if not (ws / "last.json").exists():
         return False
     last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
-    retried = any(r.kind == "tag" and r.value == "retry-batch" and r.batch == last["batch"]
-                  for r in journal.records(ws))
+    retried = any(r.value == Tag.RETRY_BATCH and r.batch == last["batch"] for r in journal.records(ws, Kind.TAG))
     return not retried and last.get("head") == diff.head(top) and bool(set(last["files"]) & set(change.files))
 
 
@@ -136,7 +117,7 @@ def drop_measured(top, ws):
         return
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
     if pending.get("head") != diff.head(top):
-        journal.append(ws, pending["batch"], "skip", pending["zones"], pending["level"])
+        journal.append(ws, pending["batch"], Kind.SKIP, pending["zones"], pending["level"])
     (ws / "pending.json").unlink()
 
 
@@ -166,7 +147,7 @@ def measure(top, ws, cfg, keep):
     # Spec 4: only a batch kept over budget goes to L2 with one more question.
     ctx.kept = keep and bool(reasons)
     lvl = level.level(change, zones, ctx, cfg)
-    if lvl == "L0":
+    if lvl is Level.L0:
         (ws / "intent.md").unlink(missing_ok=True)
         return 0
     if not (ws / "intent.md").exists():
@@ -175,13 +156,13 @@ def measure(top, ws, cfg, keep):
         return 1
     new = [zone for zone in zones if journal.started(ws, zone) is None]
     if new:
-        steps = ",".join(f"{zone}={'normal' if ctx.familiar[zone] else 'taut'}" for zone in new)
-        journal.append(ws, batch, "start", new, "", steps)
+        steps = ",".join(f"{zone}={Tension.first(ctx.familiar[zone])}" for zone in new)
+        journal.append(ws, batch, Kind.START, new, "", steps)
     if reasons and not keep:
         print("\n".join(reasons))
         print("Propose a split, or run cordee rope measure --keep if the human keeps the batch.")
         return 3
-    dives = draw_hunks(change, ctx, cfg, level.questions(lvl, ctx.kept) - 1, rng)
+    dives = draw_hunks(change, ctx, cfg, lvl.questions + ctx.kept - 1, rng)
     cited = [f"{top}/{hunk.path}:{hunk.start}-{hunk.end}" for hunk in dives]
     pending = {"batch": batch, "level": lvl, "zones": zones, "questions": 1 + len(cited), "dives": cited,
                "kept": ctx.kept, "sealed_at": None, "files": change.files, "head": diff.head(top)}
@@ -218,7 +199,7 @@ def seal(top, ws, argv=()):
         form = quiz.form_of(number)
         if question.form != form:
             problems.append(f"Question {number}: form {question.form}, write {form}.")
-        if form == "dive" and number - 2 < len(pending["dives"]):
+        if form is Form.DIVE and number - 2 < len(pending["dives"]):
             hunk_path = pending["dives"][number - 2].rpartition(":")[0]
             if not any(entry.rpartition(":")[0] == hunk_path or entry == hunk_path for entry in question.see):
                 problems.append(f"Question {number}: See must cite {pending['dives'][number - 2]}.")
@@ -226,7 +207,7 @@ def seal(top, ws, argv=()):
         print("\n".join(problems))
         return 1
     text, key = quiz.seal(questions, top, ws, random.Random())
-    line = progress.header(ws, pending["zones"], start_steps(ws))
+    line = progress.header(ws, pending["zones"], journal.starts(ws))
     (ws / "quiz.md").write_text(f"{line}\n\n{text}", encoding="utf-8")
     (ws / "key").write_text("\n".join(key) + "\n", encoding="utf-8")
     (ws / "draft.md").unlink()
@@ -255,15 +236,15 @@ def check(top, ws, cfg, answered=False):
         print("Save quiz.md in your editor, then run cordee rope check again.")
         return 1
     before = replayed(ws, pending["zones"])
-    journal.append(ws, pending["batch"], "batch", pending["zones"], pending["level"])
+    journal.append(ws, pending["batch"], Kind.BATCH, pending["zones"], pending["level"])
     for result in results:
         zones = pending["zones"]
-        if result.form == "dive":
+        if result.form is Form.DIVE:
             hunk = pending["dives"][result.number - 2].rpartition(":")[0]
             zones = [zone_lib.zone_of(hunk.removeprefix(top + "/"), cfg.zone_depth)]
-        journal.append(ws, pending["batch"], "answer", zones, f"{result.form}:{result.outcome}")
-        print(f"Question {result.number}: {SAYS[result.outcome]}")
-        if result.outcome != "right":
+        journal.append(ws, pending["batch"], Kind.ANSWER, zones, f"{result.form}:{result.outcome}")
+        print(f"Question {result.number}: {result.outcome.says}")
+        if result.outcome is not Outcome.RIGHT:
             print(f"  Hint: {result.hint}")
         if result.problem:
             print(f"  Problem: {result.problem}")
@@ -339,7 +320,7 @@ def answer(top, ws, cfg):
     code = check(top, ws, cfg, answered=True)
     last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
     for _ in range(ASKS):
-        line = ask("Tags (retry-batch, tune-harness, unclear-question, then -- words), empty for none: ")
+        line = ask(f"Tags ({', '.join(TAGS)}, then -- words), empty for none: ")
         if not line:
             break
         if record_tags(ws, last["batch"], last["zones"], line):
@@ -356,24 +337,23 @@ def record_tags(ws, batch, zones, line):
     if not tags or any(tag not in TAGS for tag in tags):
         return False
     for tag in tags:
-        journal.append(ws, batch, "tag", zones, tag, words.strip())
+        journal.append(ws, batch, Kind.TAG, zones, tag, words.strip())
     return True
 
 
 def follow_up(ws, batch, zones, line):
     for tag in line.partition(" -- ")[0].split():
-        to_do(ws, batch, zones, tag)
+        to_do(ws, batch, zones, Tag(tag))
 
 
 def to_do(ws, batch, zones, tag):
-    if tag == "retry-batch":
-        print(RETRY)
-    elif tag == "tune-harness":
-        earlier = [r for r in journal.records(ws)
-                   if r.kind == "tag" and r.value == tag and r.batch != batch and set(r.zones) & set(zones)]
+    if tag.recalls:
+        earlier = [r for r in journal.records(ws, Kind.TAG)
+                   if r.value == tag and r.batch != batch and set(r.zones) & set(zones)]
         for r in earlier[-3:]:
-            print(f"Earlier tune-harness: {r.words or 'no words'} ({r.batch})")
-        print(TUNE)
+            print(f"Earlier {tag}: {r.words or 'no words'} ({r.batch})")
+    if tag.advice:
+        print(tag.advice)
 
 
 def relay(ws):
@@ -384,11 +364,11 @@ def relay(ws):
     last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
     mark = ws / "relayed"
     shown = float(mark.read_text(encoding="utf-8")) if mark.exists() else 0
-    new = [r for r in journal.records(ws) if r.kind == "tag" and r.batch == last["batch"] and r.epoch > shown
-           and r.value in ("retry-batch", "tune-harness")]
+    new = [r for r in journal.records(ws, Kind.TAG)
+           if r.batch == last["batch"] and r.epoch > shown and Tag(r.value).advice]
     for r in new:
         print(f"{r.value} on the last batch: {r.words or 'no words'}")
-        to_do(ws, r.batch, r.zones, r.value)
+        to_do(ws, r.batch, r.zones, Tag(r.value))
     if new:
         mark.write_text(repr(new[-1].epoch), encoding="utf-8")
 
@@ -414,7 +394,7 @@ def skip(ws):
         print("No quiz to skip: nothing waits, go on.")
         return 1
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
-    journal.append(ws, pending["batch"], "skip", pending["zones"], pending["level"])
+    journal.append(ws, pending["batch"], Kind.SKIP, pending["zones"], pending["level"])
     for name in ("quiz.md", "key", "draft.md", "pending.json", "intent.md"):
         (ws / name).unlink(missing_ok=True)
     return 0
@@ -426,13 +406,10 @@ def share(part, whole):
 
 def review(ws):
     recs = journal.records(ws)
-    batches = list(dict.fromkeys(r.batch for r in recs if r.kind in ("batch", "skip")))[-REVIEWED:]
+    batches = list(dict.fromkeys(r.batch for r in recs if r.kind in (Kind.BATCH, Kind.SKIP)))[-REVIEWED:]
     mine = [r for r in recs if r.batch in batches]
-    graded = sum(r.kind == "batch" for r in mine)
-    skips = sum(r.kind == "skip" for r in mine)
-    answers = sum(r.kind == "answer" for r in mine)
-    unclear = sum(r.kind == "tag" and r.value == "unclear-question" for r in mine)
-    catches = sum(r.kind == "tag" and r.value == "retry-batch" for r in mine)
+    kinds = Counter(r.kind for r in mine)
+    tags = Counter(r.value for r in mine if r.kind == Kind.TAG)
     times = {}
     if (ws / "times.tsv").exists():
         for row in (ws / "times.tsv").read_text(encoding="utf-8").splitlines():
@@ -441,10 +418,10 @@ def review(ws):
     taken = [times[name] for name in batches if name in times]
     quick = [t for t in taken if t <= LONG_QUIZ]
     print(f"Batches: {len(batches)}")
-    print(f"Answered: {share(graded, graded + skips)}")
-    print(f"Skips: {skips}")
-    print(f"Caught by retry-batch: {catches}")
-    print(f"Unclear questions: {share(unclear, answers)}")
+    print(f"Answered: {share(kinds[Kind.BATCH], kinds[Kind.BATCH] + kinds[Kind.SKIP])}")
+    print(f"Skips: {kinds[Kind.SKIP]}")
+    print(f"Caught by retry-batch: {tags[Tag.RETRY_BATCH]}")
+    print(f"Unclear questions: {share(tags[Tag.UNCLEAR_QUESTION], kinds[Kind.ANSWER])}")
     print(f"Moves to taut: {journal.moves_to_taut(ws, set(batches))}")
     if quick:
         minutes, seconds = divmod(round(statistics.median(quick)), 60)

@@ -1,11 +1,12 @@
 import json
 
 from cordee import git, journal, workspace
-from cordee.rope import TUNE
+from cordee.model import Tag
 from tests.helpers import RepoTest, run
 
 UNKNOWN = "Tags: retry-batch, tune-harness, unclear-question. Run cordee rope tag <tags> [words]."
 RETRY = "Fix the working tree; run cordee rope measure again only if the human asks."
+TUNE = Tag.TUNE_HARNESS.advice
 
 
 class TagSkipTest(RepoTest):
