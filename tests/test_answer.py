@@ -1,7 +1,14 @@
+import io
 import json
+import os
+import subprocess
+import sys
+import unittest
+from contextlib import redirect_stdout
+from unittest import mock
 
-from tests.helpers import RepoTest, run
-from cordee import diff, git, journal, quiz, workspace
+from tests.helpers import CORDEE, RepoTest, env, run
+from cordee import diff, git, journal, quiz, rope, terminal, workspace
 
 DRAFT = """## 1. high: What happens when the file is missing?
 See {path}:1-3
@@ -42,7 +49,36 @@ class AnswerTest(RepoTest):
                     if quiz.hash_letter(self.key[0], number, letter) == sealed)
 
     def answer(self, text):
-        return run(self.repo, "rope", "answer", input=text)
+        """Answers in this process, as from a terminal: a subprocess gets a pipe, which answer refuses."""
+        out = io.StringIO()
+        with mock.patch.object(terminal, "human", return_value=True), mock.patch("sys.stdin", io.StringIO(text)), \
+                redirect_stdout(out):
+            code = rope.answer(self.top, self.ws, workspace.config(self.ws))
+        return subprocess.CompletedProcess([], code, out.getvalue())
+
+    def test_answer_refuses_without_a_terminal(self):
+        quiz_text = (self.ws / "quiz.md").read_text()
+        result = run(self.repo, "rope", "answer", input="1\n1\n")
+        self.assertEqual((result.returncode, result.stdout),
+                         (1, "No terminal here: the human runs cordee rope answer in their own terminal.\n"),
+                         result.stderr)
+        self.assertEqual((self.ws / "quiz.md").read_text(), quiz_text)
+        self.assertTrue((self.ws / "key").exists())
+        self.assertTrue((self.ws / "pending.json").exists())
+        self.assertEqual([r.kind for r in journal.records(self.ws)], ["start"])
+
+    @unittest.skipUnless(hasattr(os, "openpty"), "no pseudo-terminal on Windows")
+    def test_answer_runs_in_a_terminal(self):
+        primary, replica = os.openpty()
+        os.write(primary, f"{self.right_digit(1)}\n4\n\n".encode())
+        result = subprocess.run([sys.executable, "-X", "utf8", str(CORDEE), "rope", "answer"], cwd=self.repo,
+                                env=env(self.tmp.name), stdin=replica, capture_output=True, encoding="utf-8",
+                                timeout=60)
+        os.close(replica)
+        os.close(primary)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Question 1: right", result.stdout)
+        self.assertIn("Question 2: I don't know", result.stdout)
 
     def test_answer_one_go(self):
         result = self.answer(f"{self.right_digit(1)}\n4\nretry-batch -- wrong table\n")
@@ -95,3 +131,11 @@ class AnswerTest(RepoTest):
     def test_tags_line_prints_follow_up(self):
         result = self.answer("1\n1\nretry-batch\n")
         self.assertIn("Fix the working tree; run cordee rope measure again only if the human asks.", result.stdout)
+
+
+class MinttyTest(unittest.TestCase):
+    def test_mintty_pipes(self):
+        self.assertTrue(terminal.mintty_pipe("\\msys-1888ae32e00d56aa-pty0-from-master"))
+        self.assertTrue(terminal.mintty_pipe("\\cygwin-e022582115c10879-pty3-from-master"))
+        self.assertFalse(terminal.mintty_pipe("\\Win32Pipes.000012ac.00000002"))
+        self.assertFalse(terminal.mintty_pipe("\\uv\\0000020a-1234"))

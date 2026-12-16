@@ -234,7 +234,8 @@ readable):
 - IDE mode: once the reviewer has written the questions, `quiz.md` opens in the current editor (`code`, `idea` or
   `$EDITOR`), next to the diff. The human ticks, then `cordee rope check` grades.
 - Terminal mode: `cordee rope answer` reads one answer per question on standard input (1, 2, 3 or 4), updates
-  `quiz.md`, grades, then shows the card and the tags, in one go.
+  `quiz.md`, grades, then shows the card and the tags, in one go. It runs only in a terminal the human types in, so
+  an agent that runs it gets a refusal, not the questions.
 
 For the agent, a global skill of about thirty lines describes the loop. It calls `cordee rope` at the start of the
 batch and `cordee rope measure` at the end. A fresh reviewer on a smaller model works for each batch at L1 or L2. A

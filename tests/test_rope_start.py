@@ -29,7 +29,8 @@ class RopeStartTest(RepoTest):
         (self.ws() / "quiz.md").write_text("q\n")
         result = run(self.repo, "rope", "a/b")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("A quiz waits: answer it with cordee rope answer, or cordee rope skip.", result.stdout)
+        self.assertIn("A quiz waits for the human: ask them to run cordee rope answer in their own terminal, or "
+                      "cordee rope skip. Do nothing else.", result.stdout)
         (self.ws() / "quiz.md").unlink()
         (self.ws() / "draft.md").write_text("d\n")
         self.assertEqual(run(self.repo, "rope").returncode, 2)

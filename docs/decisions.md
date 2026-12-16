@@ -1333,3 +1333,15 @@ again, with the human's note in it.
 _Rejected:_ only swapping the steps in the skill (an agent that saves the intent first still overwrites it, and the
 skill is read by six different agents); clearing `intent.md` at `cordee rope` start (an agent that saves the intent
 first would lose it at once); checking the intent at seal (the reviewer has already written the quiz from it).
+
+## 126. Only the human's terminal answers the quiz (2026-12-16)
+
+The final review of 5.0 found that an agent could run `cordee rope answer`, and the pending-quiz message told it to.
+With no terminal on standard input, every question went into the agent's output, all were graded as "no box ticked",
+journaled as wrong, and the quiz was deleted. `answer` now refuses when standard input is not a terminal, before it
+prints or grades anything, and tells that the human runs it in their own terminal. On Windows, `os.isatty` is also
+true for the NUL device, which an agent's tool may hand as standard input, so only a console counts there, or the
+named pipe Git Bash's mintty gives native programs when its pseudo console option is off. The pending-quiz message
+and the skill now ask the human to run `answer` or `skip`, and tell the agent to do nothing else.
+_Rejected:_ an environment variable to force terminal mode in tests (an agent would set it too); refusing only on
+Unix and trusting `os.isatty` on Windows (NUL passes, and mintty users could not answer).

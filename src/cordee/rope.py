@@ -7,7 +7,7 @@ import statistics
 import sys
 import time
 
-from cordee import diff, editor, git, journal, level, paths, progress, quiz, workspace, zones as zone_lib
+from cordee import diff, editor, git, journal, level, paths, progress, quiz, terminal, workspace, zones as zone_lib
 
 SAYS = {"right": "right", "wrong": "wrong", "idk": "I don't know"}
 TAGS = ("retry-batch", "tune-harness", "unclear-question")
@@ -17,7 +17,8 @@ LONG_QUIZ = 30 * 60
 RETRY = "Fix the working tree; run cordee rope measure again only if the human asks."
 TUNE = ("Same kind again? Propose a refactor, a test, a linter rule, then an AGENTS.md line, "
         "and the line it makes useless.")
-PENDING = "A quiz waits: answer it with cordee rope answer, or cordee rope skip."
+PENDING = ("A quiz waits for the human: ask them to run cordee rope answer in their own terminal, or "
+           "cordee rope skip. Do nothing else.")
 
 
 def tension_of(top, ws, zone, cfg):
@@ -240,6 +241,9 @@ def question_number(heading):
 def answer(top, ws, cfg):
     if not ((ws / "quiz.md").exists() and (ws / "key").exists()):
         print("No quiz to answer.")
+        return 1
+    if not terminal.human():
+        print("No terminal here: the human runs cordee rope answer in their own terminal.")
         return 1
     lines = (ws / "quiz.md").read_text(encoding="utf-8").split("\n")
     questions = {}
