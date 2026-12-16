@@ -10,13 +10,46 @@ class RopeStartTest(RepoTest):
         commit(self.repo, {"a/b/x.py": "x = 1\n"})
         result = run(self.repo, "rope", "a/b", "c/d")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "Budget: 1 zones, 0 unfamiliar (taut in c/d)")
+        self.assertEqual(result.stdout.strip(), "Budget: 1 zones, 0 unfamiliar (taut in c/d)\nTaut zones: c/d")
 
     def test_start_budget_follows_journal(self):
         commit(self.repo, {"a/b/x.py": "x = 1\n", "c/d/y.py": "y = 1\n"})
         journal.append(self.ws(), "b1", "start", ["a/b"], "x", "a/b=slack")
         result = run(self.repo, "rope", "a/b")
-        self.assertEqual(result.stdout.strip(), "Budget: 4 zones, 1 unfamiliar (slack in a/b)")
+        self.assertEqual(result.stdout.strip(), "Budget: 4 zones, 1 unfamiliar (slack in a/b)\nNo taut zone.")
+
+    def test_start_gives_each_path_its_zone(self):
+        commit(self.repo, {"src/billing/inv.py": "x = 1\n", "src/billing/sub/tax.py": "y = 1\n"})
+        normal = "Budget: 2 zones, 1 unfamiliar (normal in src/billing)\nNo taut zone."
+        for arg in ("src/billing", "src/billing/", "./src/billing", "src\\billing\\", "src/billing/inv.py",
+                    "src/billing/sub/"):
+            result = run(self.repo, "rope", arg)
+            self.assertEqual((result.returncode, result.stdout.strip()), (0, normal), arg)
+        (self.ws() / "config.yml").write_text("zone-depth: 1\n")
+        result = run(self.repo, "rope", "src/billing/inv.py")
+        self.assertEqual(result.stdout.strip(), "Budget: 2 zones, 1 unfamiliar (normal in src)\nNo taut zone.")
+
+    def test_start_takes_a_zone_still_to_create_written_as_a_path(self):
+        result = run(self.repo, "rope", "src/export/")
+        self.assertEqual((result.returncode, result.stdout.strip()),
+                         (0, "Budget: 1 zones, 0 unfamiliar (taut in src/export)\nTaut zones: src/export"))
+
+    def test_start_refuses_a_word_that_is_no_path(self):
+        commit(self.repo, {"src/billing/inv.py": "x = 1\n"})
+        for args in (["mesure"], ["help"], ["src/billing", "chek"], ["../elsewhere/"], [".."]):
+            result = run(self.repo, "rope", *args)
+            self.assertEqual(result.returncode, 1, args)
+            self.assertIn(f"Not a path in the repo: {args[-1]}.", result.stdout)
+            self.assertIn("Commands: intent, measure, seal, check, answer, tag, skip, diff, review.", result.stdout)
+            self.assertNotIn("Budget", result.stdout)
+        self.assertEqual(run(self.repo, "rope", "src").returncode, 0)
+
+    def test_start_counts_tests_and_docs_only_without_code(self):
+        commit(self.repo, {"src/billing/inv.py": "x = 1\n", "tests/test_inv.py": "t = 1\n", "docs/a.md": "a\n"})
+        result = run(self.repo, "rope", "src/billing", "tests", "docs/a.md")
+        self.assertEqual(result.stdout.strip(), "Budget: 2 zones, 1 unfamiliar (normal in src/billing)\nNo taut zone.")
+        result = run(self.repo, "rope", "tests/")
+        self.assertEqual(result.stdout.strip(), "Budget: 1 zones, 0 unfamiliar (taut in tests)\nTaut zones: tests")
 
     def test_start_lists_taut_zones(self):
         self.assertEqual(run(self.repo, "rope").stdout.strip(), "No taut zone.")

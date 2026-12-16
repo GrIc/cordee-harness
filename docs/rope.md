@@ -203,7 +203,10 @@ Starting values, to recalibrate over the 30 batches:
 - Lines are only a net: past about 400 lines of code (tests excluded), the agent proposes a split, at any tension.
 
 Where the brake acts:
-- Before the batch, `cordee rope` gives the budget for the zones passed, and the agent plans within it.
+- Before the batch, `cordee rope` gives the budget for the zones passed, and the agent plans within it. Each path
+  passed counts as the zone measure would give it, a file as its folder's, and a zone of tests or docs alone
+  does not count, as at measure. A word that is not a path in the repo is refused, so a typo of a command is no
+  brake; a folder still to create is written with a slash (`src/export/`).
 - In `taut`, the agent first writes in two or three lines what it will touch and why, with its clarification
   questions if any, then waits for a go. That is the brake the human sees.
 - After the batch, if the measure goes over budget, the agent proposes a split before handing off. If the human keeps

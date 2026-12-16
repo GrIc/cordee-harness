@@ -1345,3 +1345,19 @@ named pipe Git Bash's mintty gives native programs when its pseudo console optio
 and the skill now ask the human to run `answer` or `skip`, and tell the agent to do nothing else.
 _Rejected:_ an environment variable to force terminal mode in tests (an agent would set it too); refusing only on
 Unix and trusting `os.isatty` on Windows (NUL passes, and mintty users could not answer).
+
+## 127. `cordee rope <zones>` gives each path its zone, and refuses a word that is no path (2026-12-16)
+
+The final review of 5.0 found that the zones passed to `cordee rope` were taken as written: `src/billing/`,
+`src/billing/inv.py`, a typo of a command (`mesure`) or `help` each became a zone never seen in the journal, so
+`taut`, exit 0: a false brake. Each argument now gives the zone `measure` would compute for it: the trailing slash and
+a `./` prefix go, a backslash reads as a slash, a file counts as its folder's zone, at the configured depth. As at
+measure (decision 122), a zone of tests or docs alone does not count, unless no argument holds code. An argument that
+is not a file or folder of the repo and has no slash is refused, with the list of commands, since it is more likely a
+typo than a zone; a zone still to create is written as a path (`src/export/`) and is accepted. A path outside the repo
+is refused. With arguments, `cordee rope` now also prints the taut zones, passed ones included, as the spec and the
+skill said.
+_Rejected:_ refusing every path that does not exist yet (an agent that creates a module could not ask its budget);
+accepting a new zone only when its parent folder exists (a typo inside `src/` would pass anyway); printing only the
+budget line with arguments and fixing the skill instead (the spec's loop names both, and the agent needs the taut
+zones to know where to announce the batch).

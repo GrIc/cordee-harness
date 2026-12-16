@@ -6,6 +6,7 @@ import random
 import statistics
 import sys
 import time
+from pathlib import Path
 
 from cordee import diff, editor, git, journal, level, paths, progress, quiz, terminal, workspace, zones as zone_lib
 
@@ -17,6 +18,7 @@ LONG_QUIZ = 30 * 60
 RETRY = "Fix the working tree; run cordee rope measure again only if the human asks."
 TUNE = ("Same kind again? Propose a refactor, a test, a linter rule, then an AGENTS.md line, "
         "and the line it makes useless.")
+COMMANDS = ("intent", "measure", "seal", "check", "answer", "tag", "skip", "diff", "review")
 PENDING = ("A quiz waits for the human: ask them to run cordee rope answer in their own terminal, or "
            "cordee rope skip. Do nothing else.")
 
@@ -68,12 +70,29 @@ def budget_line(top, ws, zones, cfg):
     return f"Budget: {max_zones} zones, {max_unfamiliar} unfamiliar ({worst} in {first})"
 
 
-def taut_zones(top, ws, cfg):
+def passed_zones(top, args, cfg):
+    """The zones measure would give the paths passed, and the arguments that are not paths in the repo. A zone of
+    tests or docs alone does not count, as at measure, unless no path holds code."""
+    code, other, unknown = [], [], []
+    for arg in args:
+        written = arg.replace("\\", "/")
+        path = Path(top, written)
+        name = os.path.relpath(path, top).replace(os.sep, "/")
+        # A word that is no file could be a typo of a command; a zone still to create is written as a path.
+        if name.split("/")[0] == ".." or not (path.exists() or "/" in written):
+            unknown.append(arg)
+            continue
+        name += "" if path.is_file() else "/"
+        (code if zone_lib.is_code(name, cfg) else other).append(zone_lib.zone_of(name, cfg.zone_depth))
+    return list(dict.fromkeys(code or other)), unknown
+
+
+def taut_zones(top, ws, cfg, zones=()):
     named = []
     for record in journal.records(ws):
         if record.kind == "start":
             named += [word.rpartition("=")[0] for word in record.words.split(",") if word]
-    named = list(dict.fromkeys(named))
+    named = list(dict.fromkeys(named + list(zones)))
     return [zone for zone in named if tension_of(top, ws, zone, cfg) == "taut"]
 
 
@@ -388,9 +407,14 @@ def main(argv):
         return 0
     if argv[:1] == ["measure"]:
         return measure(top, ws, cfg, "--keep" in argv, random.Random())
-    if argv:
-        print(budget_line(top, ws, argv, cfg))
-        return 0
-    taut = taut_zones(top, ws, cfg)
+    zones, unknown = passed_zones(top, argv, cfg)
+    if unknown:
+        print(f"Not a path in the repo: {', '.join(unknown)}. Commands: {', '.join(COMMANDS)}. "
+              "Else pass the folders you expect to touch, as src/billing; write a folder still to create with a "
+              "slash, as src/export/.")
+        return 1
+    if zones:
+        print(budget_line(top, ws, zones, cfg))
+    taut = taut_zones(top, ws, cfg, zones)
     print(f"Taut zones: {', '.join(taut)}" if taut else "No taut zone.")
     return 0
