@@ -1278,3 +1278,13 @@ after a pull, as in 118); Git Bash only (Codex and Copilot run PowerShell).
 Not decided: a Go rewrite. It would drop the launchers and the Python install, not the path, link, skill and CI work,
 and it would add a release pipeline and lose updates by `git pull`. To revisit if the field shows that a missing
 Python is what stops devs.
+
+## 122. A batch's zones are those of its code (2026-12-16)
+
+The final review of 5.0 found that a batch of code plus its test (`src/billing/inv.py` and `tests/test_inv.py`)
+touched two zones, and `tests` started `taut` forever: familiarity counts only code, so no commit ever made a dev
+familiar with a zone of tests or docs. The batch went over budget and the brake fired on the most common batch shape.
+Now the zones of a batch, for budget, tension and start records, come from its code files only, and from all its
+files when it holds no code. Dives are drawn from hunks in those zones.
+_Rejected:_ counting tests and docs toward familiarity (a dev who only writes tests in a zone does not hold its code);
+treating a zone without code as familiar (it would still count toward the number of zones touched).

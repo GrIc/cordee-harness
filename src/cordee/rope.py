@@ -47,7 +47,8 @@ def draw_hunks(change, ctx, cfg, n, rng):
             weights.append(2)
         return max(weights)
 
-    left = [hunk for hunk in change.hunks if hunk.path not in change.binary]
+    left = [hunk for hunk in change.hunks
+            if hunk.path not in change.binary and zone_lib.zone_of(hunk.path, cfg.zone_depth) in ctx.tension]
     drawn = []
     while left and len(drawn) < n:
         pick = rng.choices(left, [weight(hunk) for hunk in left])[0]
@@ -98,7 +99,7 @@ def measure(top, ws, cfg, keep, rng):
     change = diff.measure(top, cfg)
     if not change.files:
         return 0
-    zones = zone_lib.of_change(change, cfg.zone_depth)
+    zones = zone_lib.of_change(change, cfg)
     ctx = dataclasses.replace(context(top, ws, zones, cfg, rng), kept=keep,
                               sensitive=[path for path in change.files if paths.is_sensitive(path, cfg)])
     lvl = level.level(change, zones, ctx, cfg)

@@ -8,8 +8,14 @@ def zone_of(path, depth):
     return "/".join(folders[:depth]) or "."
 
 
-def of_change(change, depth):
-    return sorted({zone_of(path, depth) for path in change.files})
+def is_code(path, cfg):
+    return not (paths.is_doc(path, cfg) or paths.is_lock(path) or paths.is_test(path))
+
+
+def of_change(change, cfg):
+    """The zones of the batch's code: a zone of tests or docs alone would never become familiar."""
+    code = [path for path in change.files if is_code(path, cfg)] or change.files
+    return sorted({zone_of(path, cfg.zone_depth) for path in code})
 
 
 def familiar(top, zone, email, cfg):
@@ -20,7 +26,6 @@ def familiar(top, zone, email, cfg):
         author, *files = entry.strip("\n").split("\n")
         if author.lower() != email.lower():
             continue
-        if any(zone_of(path, cfg.zone_depth) == zone and not (paths.is_doc(path, cfg) or paths.is_lock(path)
-                                                              or paths.is_test(path)) for path in files if path):
+        if any(zone_of(path, cfg.zone_depth) == zone and is_code(path, cfg) for path in files if path):
             return True
     return False

@@ -191,6 +191,8 @@ Starting values, to recalibrate over the 30 batches:
 | `taut`   | 1             | 0                                   |
 
 - A zone is the path two levels from the root (`src/billing`), depth configurable.
+- A batch's zones are those of its code. Tests, docs and locks never make a zone familiar, so a zone that holds
+  only them would always start `taut`: it does not count, unless the batch holds no code at all.
 - Mixed concerns are not measured in phase 1: a co-change heuristic gives too many false positives (new files, central
   routers). The agent keeps the rule of one concern per intent.
 - Lines are only a net: past about 400 lines of code (tests excluded), the agent proposes a split, at any tension.

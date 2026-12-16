@@ -71,6 +71,17 @@ class MeasureTest(RepoTest):
         self.assertEqual([r.words for r in starts], ["a/b=taut"])
         self.assertEqual(self.pending()["level"], "L2")
 
+    def test_code_with_its_tests_and_docs_stays_in_budget(self):
+        commit(self.repo, {"src/billing/inv.py": "x = 1\n", "tests/test_inv.py": "x = 1\n", "docs/inv.md": "x\n"})
+        commit(self.repo, {"src/billing/inv.py": "x = 2\n"})
+        for path, text in {"src/billing/inv.py": "x = 3\n", "tests/test_inv.py": "x = 3\n", "docs/inv.md": "y\n"}.items():
+            (self.repo / path).write_text(text)
+        result = run(self.repo, "rope", "measure", "--keep")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.pending()["zones"], ["src/billing"])
+        self.assertEqual([r.words for r in journal.records(self.ws()) if r.kind == "start"], ["src/billing=normal"])
+        self.assertTrue(all("/src/billing/" in place for place in self.pending()["dives"]))
+
     def test_dives_capped_by_eligible_hunks(self):
         (self.repo / "a/b").mkdir(parents=True)
         (self.repo / "a/b/x.py").write_text("x = 1\n")

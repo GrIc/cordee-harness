@@ -16,7 +16,21 @@ class ZonesTest(RepoTest):
         for path in ("src/billing/a.py", "src/billing/b.py", "lib/c.py", "d.py"):
             (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / path).write_text("x = 1\n")
-        self.assertEqual(zones.of_change(diff.measure(str(self.repo)), 2), [".", "lib", "src/billing"])
+        self.assertEqual(zones.of_change(diff.measure(str(self.repo)), Config()), [".", "lib", "src/billing"])
+
+    def test_of_change_leaves_out_zones_without_code(self):
+        commit(self.repo, {"README.md": "hi\n"})
+        for path in ("src/billing/inv.py", "src/billing/test_inv.py", "tests/test_inv.py", "docs/inv.md"):
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text("x = 1\n")
+        self.assertEqual(zones.of_change(diff.measure(str(self.repo)), Config()), ["src/billing"])
+
+    def test_of_change_without_code_keeps_every_zone(self):
+        commit(self.repo, {"README.md": "hi\n"})
+        for path in ("tests/test_inv.py", "docs/inv.md"):
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text("x = 1\n")
+        self.assertEqual(zones.of_change(diff.measure(str(self.repo)), Config()), ["docs", "tests"])
 
     def test_familiar_after_own_commit(self):
         top, cfg = str(self.repo), Config()
