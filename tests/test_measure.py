@@ -16,6 +16,10 @@ def context(zones, familiar=True, tension="normal"):
 
 
 class MeasureTest(RepoTest):
+    def setUp(self):
+        super().setUp()
+        (self.ws() / "intent.md").write_text("Fix the rounding.\n")
+
     def ws(self):
         return workspace.path(git.toplevel(str(self.repo)))
 
@@ -26,6 +30,18 @@ class MeasureTest(RepoTest):
         (self.repo / "README.md").write_text("hello\n")
         result = run(self.repo, "rope", "measure")
         self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+        self.assertFalse((self.ws() / "pending.json").exists())
+        self.assertEqual(journal.records(self.ws()), [])
+        self.assertFalse((self.ws() / "intent.md").exists())
+
+    def test_measure_asks_for_the_intent(self):
+        (self.ws() / "intent.md").unlink()
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("x = 1\n")
+        result = run(self.repo, "rope", "measure", "--keep")
+        self.assertEqual((result.returncode, result.stdout),
+                         (1, "No intent: run cordee rope intent '<intent>', then cordee rope measure --keep again.\n"),
+                         result.stderr)
         self.assertFalse((self.ws() / "pending.json").exists())
         self.assertEqual(journal.records(self.ws()), [])
 

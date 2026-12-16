@@ -34,6 +34,7 @@ class CheckTest(RepoTest):
         journal.append(self.ws, "old", "start", ["a/b"], "", "a/b=normal")
         (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
         (self.ws / "card.md").write_text("The card\n")
+        (self.ws / "intent.md").write_text("Fix the rounding.\n")
         self.sealed = run(self.repo, "rope", "seal", "--no-open")
         self.assertEqual(self.sealed.returncode, 0, self.sealed.stdout)
         self.key = (self.ws / "key").read_text().splitlines()
@@ -186,7 +187,7 @@ class CheckTest(RepoTest):
     def test_files_rotate(self):
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
         self.check()
-        for name in ("quiz.md", "key", "card.md", "pending.json"):
+        for name in ("quiz.md", "key", "card.md", "pending.json", "intent.md"):
             self.assertFalse((self.ws / name).exists(), name)
         self.assertEqual((self.ws / "last-card.md").read_text(), "The card\n")
         last = json.loads((self.ws / "last.json").read_text())

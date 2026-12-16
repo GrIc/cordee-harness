@@ -16,9 +16,10 @@ Success:
 
 ## 2. The loop
 
-1. Before the batch, the agent states the intent (section 5) and runs `cordee rope [zone...]` with the zones it
-   expects to touch. It prints the budget (section 8) and the zones in `taut`. If the previous batch's quiz waits for
-   an answer, the agent stops and says so: that is the only reminder, carried by the global skill.
+1. Before the batch, the agent runs `cordee rope [zone...]` with the zones it expects to touch. It prints the budget
+   (section 8) and the zones in `taut`. If the previous batch's quiz waits for an answer, the agent stops and says
+   so: that is the only reminder, carried by the global skill. Then the agent states the intent (section 5). Saving
+   it is refused while a quiz waits, so the next batch's intent never replaces the one the quiz cites.
 2. Light clarification: the agent asks questions only on a structural or irreversible ambiguity, two or three at
    most, each with a default ("without an answer, I go with X"), so a plain "go" is enough. In a `taut` zone, these
    questions sit inside the two-or-three-line announcement (section 8).
@@ -211,7 +212,8 @@ Where the brake acts:
 ## 9. State and files
 
 Everything lives under `~/.cordee/workspaces/<slug>/`. Nothing is written in the repo: no trailer, no CI job.
-- `intent.md`: the current batch's intent.
+- `intent.md`: the current batch's intent. It lasts until the batch's quiz is graded or skipped, or its measure
+  ends at L0; a measure above L0 without it asks for it.
 - `quiz.md` and its hashed key: the current quiz, the only place to answer.
 - `card.md`: the card, hidden until grading.
 - `journal.tsv`, append-only: time, zones, level, question form, result (right, wrong, don't know, skipped), tags,

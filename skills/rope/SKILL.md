@@ -5,12 +5,12 @@ description: Keeps the human roped to each batch of code changes. Use at the sta
 
 # The rope
 
-1. Intent. If the human's request stands on its own, copy it word for word. After an exchange ("ok, option B"),
-   distill one or two lines and show them before coding. Save it: `cordee rope intent '<intent>'`, a quote inside
-   written `'\''` in sh, `''` in PowerShell.
-2. Run `cordee rope <zones>` with the folders you expect to touch (two levels deep, as `src/billing`). It prints the
+1. Run `cordee rope <zones>` with the folders you expect to touch (two levels deep, as `src/billing`). It prints the
    budget and the taut zones. Exit 2: a quiz waits. Stop and tell the human to run `cordee rope answer` or
    `cordee rope skip`; do nothing else.
+2. Intent. If the human's request stands on its own, copy it word for word. After an exchange ("ok, option B"),
+   distill one or two lines and show them before coding. Save it: `cordee rope intent '<intent>'`, a quote inside
+   written `'\''` in sh, `''` in PowerShell.
 3. Ask only on a structural or irreversible ambiguity: 3 questions at most, each with a default ("without an answer,
    I go with X"), so a plain go is enough.
 4. In a taut zone, announce the batch in 2 or 3 lines (questions included) and wait for a go.

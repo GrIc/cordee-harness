@@ -59,16 +59,18 @@ class TagSkipTest(RepoTest):
         self.assertEqual((result.returncode, result.stdout), (1, "No quiz to skip.\n"))
         (self.repo / "a/b").mkdir(parents=True)
         (self.repo / "a/b/x.py").write_text("x = 1\n")
+        (self.ws / "intent.md").write_text("Fix the rounding.\n")
         self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
         batch = json.loads((self.ws / "pending.json").read_text())["batch"]
         for name in ("quiz.md", "key", "draft.md"):
             (self.ws / name).write_text("x\n")
         result = run(self.repo, "rope", "skip")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for name in ("quiz.md", "key", "draft.md", "pending.json"):
+        for name in ("quiz.md", "key", "draft.md", "pending.json", "intent.md"):
             self.assertFalse((self.ws / name).exists(), name)
         skips = [(r.batch, r.zones) for r in journal.records(self.ws) if r.kind == "skip"]
         self.assertEqual(skips, [(batch, ["a/b"])])
         (self.repo / "a/b/x.py").write_text("x = 2\n")
+        (self.ws / "intent.md").write_text("Fix it again.\n")
         self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
         self.assertEqual(json.loads((self.ws / "pending.json").read_text())["level"], "L2")

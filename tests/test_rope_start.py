@@ -44,6 +44,15 @@ class RopeStartTest(RepoTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.ws() / "intent.md").read_text(), "Fix the rounding.\n")
 
+    def test_intent_waits_for_the_pending_quiz(self):
+        (self.ws() / "intent.md").write_text("Fix the rounding.\n")
+        for name in ("quiz.md", "draft.md"):
+            (self.ws() / name).write_text("q\n")
+            result = run(self.repo, "rope", "intent", "Add a currency.")
+            self.assertEqual((result.returncode, result.stdout), (2, rope.PENDING + "\n"), name)
+            self.assertEqual((self.ws() / "intent.md").read_text(), "Fix the rounding.\n")
+            (self.ws() / name).unlink()
+
     def test_context_dive_when_skipped(self):
         commit(self.repo, {"a/b/x.py": "x = 1\n"})
         ws, cfg = self.ws(), workspace.config(self.ws())

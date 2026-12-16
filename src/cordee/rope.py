@@ -106,7 +106,12 @@ def measure(top, ws, cfg, keep, rng):
                               sensitive=[path for path in change.files if paths.is_sensitive(path, cfg)])
     lvl = level.level(change, zones, ctx, cfg)
     if lvl == "L0":
+        (ws / "intent.md").unlink(missing_ok=True)
         return 0
+    if not (ws / "intent.md").exists():
+        again = "cordee rope measure --keep" if keep else "cordee rope measure"
+        print(f"No intent: run cordee rope intent '<intent>', then {again} again.")
+        return 1
     batch = diff.batch_id(top)
     new = [zone for zone in zones if journal.started(ws, zone) is None]
     if new:
@@ -205,6 +210,7 @@ def check(top, ws, cfg):
     (ws / "last.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
     for name in ("pending.json", "quiz.md", "key"):
         (ws / name).unlink()
+    (ws / "intent.md").unlink(missing_ok=True)
     return 0
 
 
@@ -309,7 +315,7 @@ def skip(ws):
         return 1
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
     journal.append(ws, pending["batch"], "skip", pending["zones"], pending["level"])
-    for name in ("quiz.md", "key", "draft.md", "pending.json"):
+    for name in ("quiz.md", "key", "draft.md", "pending.json", "intent.md"):
         (ws / name).unlink(missing_ok=True)
     return 0
 
@@ -352,10 +358,6 @@ def review(ws):
 def main(argv):
     top = git.toplevel()
     ws = workspace.path(top)
-    if argv[:1] == ["intent"]:
-        text = " ".join(argv[1:]) + "\n" if argv[1:] else sys.stdin.read()
-        (ws / "intent.md").write_text(text, encoding="utf-8")
-        return 0
     if argv[:1] == ["diff"]:
         print(diff.text(top))
         return 0
@@ -372,9 +374,14 @@ def main(argv):
         return check(top, ws, cfg)
     if argv[:1] == ["answer"]:
         return answer(top, ws, cfg)
+    # The pending quiz cites intent.md: the next batch's intent must not replace it.
     if (ws / "quiz.md").exists() or (ws / "draft.md").exists():
         print(PENDING)
         return 2
+    if argv[:1] == ["intent"]:
+        text = " ".join(argv[1:]) + "\n" if argv[1:] else sys.stdin.read()
+        (ws / "intent.md").write_text(text, encoding="utf-8")
+        return 0
     if argv[:1] == ["measure"]:
         return measure(top, ws, cfg, "--keep" in argv, random.Random())
     if argv:

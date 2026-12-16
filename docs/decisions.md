@@ -1318,3 +1318,18 @@ deletes, in a file that stays, is kept and cited at the line next to the gap: "w
 dive's own question, and leaving deletions out would let the agent steer dives away from a guard it removed.
 _Rejected:_ leaving out every hunk that only deletes (a removed check would escape the dive); citing a deleted file
 by its old path (the quiz link would open nothing).
+
+## 125. The intent waits for the pending quiz, and lasts one batch (2026-12-16)
+
+The final review of 5.0 found that `cordee rope intent`, step 1 of the skill, ran before the pending-quiz check of
+step 2: the next request's intent overwrote `intent.md`, which the waiting quiz cites in its `See` lines. And
+`intent.md` was never cleared, so an agent that forgot to save the intent handed the reviewer the previous batch's.
+`cordee rope intent` now stops with exit 2, as every command but `check`, `answer`, `seal`, `tag`, `skip`, `diff`
+and `review` does, while a quiz or a draft waits. The skill runs `cordee rope <zones>` first, so the agent meets the
+check on the command whose exit 2 it explains, before it distills an intent for nothing. `intent.md` lasts until the
+batch's quiz is graded or skipped, or until a measure ends at L0, the three ends of a batch. A measure above L0
+without it writes nothing and says to save the intent, then measure again; after a `retry-batch` the agent saves it
+again, with the human's note in it.
+_Rejected:_ only swapping the steps in the skill (an agent that saves the intent first still overwrites it, and the
+skill is read by six different agents); clearing `intent.md` at `cordee rope` start (an agent that saves the intent
+first would lose it at once); checking the intent at seal (the reviewer has already written the quiz from it).
