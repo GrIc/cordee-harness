@@ -1533,3 +1533,13 @@ _Rejected:_ a line in `.gitignore` (a tracked file of the team's repo changes fo
 setting, or the fixed words translated in the code (decision 43); an English progress line in a French quiz (the
 reviewer may miscopy a figure, but no decision rests on it); the whole card before the questions (it gives the answers
 away); a check by the harness that the opening gives no answer away (it takes a reader, so it is the reviewer's job).
+
+## 139. Measure reads git's own counts, blank lines included (2026-12-17)
+
+`diff.measure` parsed the unified diff line by line with state flags to count non-blank changed lines and spot binary
+files. It now reads counts and binary files from `git diff --numstat -z --no-renames` (plus `--no-index` against
+`/dev/null` for untracked files), and reads hunks and deleted files from the patch split per file on `^diff --git `.
+Line counts are now git's, blank lines included, which supersedes decision 67: the micro edit (5 lines) and the net
+(400 code lines) now count blank lines too.
+_Rejected:_ keeping blank lines out of the count (it brings the hand line-by-line parser back for a threshold that is
+only a net).

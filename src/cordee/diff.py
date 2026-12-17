@@ -8,6 +8,9 @@ from cordee.workspace import Config
 
 # The tree git compares to before the first commit.
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+CHUNK_RE = re.compile(r"(?m)^diff --git ")
+HUNK_RE = re.compile(r"(?m)^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
+DELETED_RE = re.compile(r"(?m)^deleted file mode ")
 
 
 @dataclass
@@ -57,40 +60,67 @@ def batch_id(top):
     return hashlib.sha1(text(top, 0).encode()).hexdigest()[:12]
 
 
+def _record_stat(added, deleted, path, counts, binary):
+    if added == "-":
+        binary.append(path)
+    else:
+        counts[path] = int(added) + int(deleted)
+
+
+def _numstat(top, ref, new_files):
+    counts, binary = {}, []
+    out = git.run("diff", "--no-ext-diff", "--numstat", "-z", "--no-renames", ref, cwd=top)
+    for entry in out.split("\0"):
+        if entry:
+            added, deleted, path = entry.split("\t", 2)
+            _record_stat(added, deleted, path, counts, binary)
+    for path in new_files:
+        # --no-index exits with 1 when files differ and prints the paths after a NUL, so read the counts only.
+        entry = git.run("diff", "--no-ext-diff", "--no-index", "--numstat", "-z", "--", "/dev/null", path,
+                        cwd=top, allow=(0, 1))
+        added, deleted = entry.split("\t", 2)[:2]
+        _record_stat(added, deleted, path, counts, binary)
+    return counts, binary
+
+
+def _hunk(path, match):
+    start, count = int(match.group(1)), int(match.group(2) or 1)
+    first = max(start, 1)
+    # A hunk that only deletes sits at the line before it.
+    return Hunk(path, first, first if count == 0 else start + count - 1)
+
+
+def _chunk_hunks(chunk):
+    first, _, rest = chunk.partition("\n")
+    header = rest.split("\n@@ ", 1)[0]
+    if DELETED_RE.search(header):
+        # No line of a deleted file is left to cite for a dive.
+        return []
+    # Without renames both sides name the same path, so its length tells where it ends, spaces and all.
+    names = first.removeprefix("a/")
+    path = names[:(len(names) - 3) // 2]
+    return [_hunk(path, match) for match in HUNK_RE.finditer(chunk)]
+
+
+def _hunks(patch):
+    return [hunk for chunk in CHUNK_RE.split(patch)[1:] for hunk in _chunk_hunks(chunk)]
+
+
+def _is_code(path, cfg):
+    return not (paths.is_doc(path, cfg) or paths.is_lock(path) or paths.is_test(path))
+
+
 def measure(top, cfg=None):
     cfg = cfg or Config()
-    files, hunks, counts, binary = [], [], {}, []
-    path, in_header, gone = None, False, False
-    for line in text(top, 0).split("\n"):
-        if line.startswith("diff --git a/"):
-            # Without renames both sides name the same path, so its length tells where it ends, spaces and all.
-            names = line[len("diff --git a/"):]
-            path = names[:(len(names) - 3) // 2]
-            files.append(path)
-            counts[path] = 0
-            in_header, gone = True, False
-        elif line.startswith("Binary files ") and in_header:
-            binary.append(path)
-        elif line.startswith("deleted file mode ") and in_header:
-            # No line of a deleted file is left to cite for a dive.
-            gone = True
-        elif line.startswith("@@ "):
-            in_header = False
-            new = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
-            start, count = int(new.group(1)), int(new.group(2) or 1)
-            # A hunk that only deletes sits at the line before it.
-            if not gone:
-                hunks.append(Hunk(path, max(start, 1), max(start, 1) if count == 0 else start + count - 1))
-        elif not in_header and line[:1] in ("+", "-") and line[1:].strip():
-            counts[path] += 1
-    code = sum(n for name, n in counts.items()
-               if name not in binary and not (paths.is_doc(name, cfg) or paths.is_lock(name) or paths.is_test(name)))
+    ref, new_files = base(top), untracked(top)
+    counts, binary = _numstat(top, ref, new_files)
+    files = sorted([*counts, *binary])
+    code = sum(n for path, n in counts.items() if _is_code(path, cfg))
     changed = bool(files)
-    new_files = bool(untracked(top))
-    ignoring_blanks = git.run("diff", "--no-color", "--no-ext-diff", "-w", "--ignore-blank-lines", base(top), cwd=top)
-    statuses = [status for status in git.run("diff", "--name-status", "-z", "-M100%", base(top), cwd=top).split("\0")
+    ignoring_blanks = git.run("diff", "--no-color", "--no-ext-diff", "-w", "--ignore-blank-lines", ref, cwd=top)
+    statuses = [status for status in git.run("diff", "--name-status", "-z", "-M100%", ref, cwd=top).split("\0")
                 if re.fullmatch(r"[A-Z]\d*", status)]
-    return Change(files=sorted(files), hunks=hunks, lines={name: n for name, n in counts.items() if name not in binary},
-                  code_lines=code, whitespace_only=changed and not new_files and "\n@@ " not in f"\n{ignoring_blanks}",
+    return Change(files=files, hunks=_hunks(text(top, 0)), lines=counts, code_lines=code,
+                  whitespace_only=changed and not new_files and "\n@@ " not in f"\n{ignoring_blanks}",
                   renames_only=changed and not new_files and bool(statuses) and all(s == "R100" for s in statuses),
                   binary=sorted(binary))

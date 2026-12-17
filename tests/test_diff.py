@@ -19,8 +19,15 @@ class DiffTest(RepoTest):
         (self.repo / "tests").mkdir()
         (self.repo / "tests/test_a.py").write_text(lines(30))
         change = diff.measure(self.top())
-        self.assertEqual(change.code_lines, 10)
-        self.assertEqual(change.lines, {"src/a.py": 10, "tests/test_a.py": 30})
+        self.assertEqual(change.code_lines, 12)
+        self.assertEqual(change.lines, {"src/a.py": 12, "tests/test_a.py": 30})
+
+    def test_counts_are_gits(self):
+        commit(self.repo, {"src/a.py": "x0 = 0\n"})
+        (self.repo / "src/a.py").write_text("x0 = 0\n\nx1 = 1\nx2 = 2\n")
+        change = diff.measure(self.top())
+        self.assertEqual(change.lines, {"src/a.py": 3})
+        self.assertEqual(change.code_lines, 3)
 
     def test_untracked_file_is_new(self):
         commit(self.repo, {"src/a.py": lines(3)})
