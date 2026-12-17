@@ -36,7 +36,8 @@ Failures, even if it all works:
 ## 2. Who and where
 
 - Developers first. Each has their own packs (section 4) and their own rope state. Several people work on one repo,
-  each with different packs: the repo holds nothing of Cordee, and its CI, shared by all, stays the repo's own.
+  each with different packs: the repo holds nothing of Cordee but an untracked `QUIZ.md` while a quiz waits, and its
+  CI, shared by all, stays the repo's own.
 - Horizon, not built: data scientists, product owners and managers. The design keeps the door open and no more: notes
   are words, packs are not tied to code, the rope's high question rests on an intent.
 - Linux, macOS and Windows: the person works on all three. Everything new runs on the three, and CI tests it there.
@@ -210,9 +211,10 @@ Prose the person wrote and kept for months counts as confirmed habit: it may sta
 
 ## 5. Rope
 
-`docs/rope.md`, frozen in behavior until its 30-batch review, but for section 4.7 above. A refactor that keeps its
-behavior is allowed. Answering stays outside the agent's chat so the human, never the agent, gives the answer; a
-later voice add-on can follow the same rule.
+`docs/rope.md`, frozen in behavior until its 30-batch review, but for section 4.7 above and one batch after its first
+real use (decision 138: the quiz in the human's language, the flow before the questions, `QUIZ.md` in the repo). A
+refactor that keeps its behavior is allowed. Answering stays outside the agent's chat so the human, never the agent,
+gives the answer; a later voice add-on can follow the same rule.
 
 ## 6. Bill
 

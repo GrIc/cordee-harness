@@ -5,6 +5,7 @@ import json
 import os
 import random
 import secrets
+import shutil
 import statistics
 import sys
 import time
@@ -175,6 +176,9 @@ def measure(top, ws, cfg, keep):
         print("Questions: 1, the high question.")
     for place in cited:
         print(f"  dive: {place}")
+    print("End the opening with these two lines, in the human's language:")
+    print(f"  {progress.header(ws, zones, journal.starts(ws))}")
+    print(f"  {quiz.INSTRUCTION}")
     print(f"Write the draft to {ws / 'draft.md'}, then run cordee rope seal.")
     print(f"The card goes to {ws / 'card.md'}.")
     return 0
@@ -192,7 +196,11 @@ def seal(top, ws, argv=()):
         print(f"The batch changed since cordee rope measure: delete {ws / 'draft.md'}, "
               "then run cordee rope measure again.")
         return 1
-    questions, problems = quiz.parse_draft((ws / "draft.md").read_text(encoding="utf-8"))
+    quiz_md = workspace.quiz_file(top)
+    if quiz_md.exists() and not (ws / "key").exists():
+        print(f"{quiz_md} is not the rope's: move it away, then run cordee rope seal again.")
+        return 1
+    opening, questions, problems = quiz.parse_draft((ws / "draft.md").read_text(encoding="utf-8"), top)
     if len(questions) != pending["questions"]:
         problems.append(f"{len(questions)} questions, write {pending['questions']}.")
     for number, question in enumerate(questions, 1):
@@ -206,34 +214,52 @@ def seal(top, ws, argv=()):
     if problems:
         print("\n".join(problems))
         return 1
-    text, key = quiz.seal(questions, top, ws, random.Random())
-    line = progress.header(ws, pending["zones"], journal.starts(ws))
-    (ws / "quiz.md").write_text(f"{line}\n\n{text}", encoding="utf-8")
+    try:
+        git.exclude(quiz_md.name, top)
+    except OSError as error:
+        # Codex keeps .git read-only in its sandbox.
+        print(f"Cannot write {error.filename}: ask the human to add the line /{quiz_md.name} to it, then run "
+              "cordee rope seal again.")
+        return 1
+    intent = (ws / "intent.md").read_text(encoding="utf-8")
+    text, key = quiz.seal(intent, opening, questions, top, random.Random())
+    quiz_md.write_text(text, encoding="utf-8")
     (ws / "key").write_text("\n".join(key) + "\n", encoding="utf-8")
     (ws / "draft.md").unlink()
     pending["sealed_at"] = time.time()
     (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
-    print(f"Sealed: {ws / 'quiz.md'} waits for the human.")
+    print(f"Sealed: {quiz_md} waits for the human.")
     if "--no-open" not in argv:
-        editor.open_file(ws / "quiz.md")
+        editor.open_file(quiz_md)
         other = editor.fallback(os.environ)
         if other:
-            print(f"If {other} did not open it, the human runs {other} {ws / 'quiz.md'}, or cordee rope answer, "
+            print(f"If {other} did not open it, the human runs {other} {quiz_md}, or cordee rope answer, "
                   "in their own terminal.")
     return 0
 
 
+def sealed(top, ws, verb):
+    """True when a quiz waits for its answers, else says why there is none to check or answer."""
+    if not (ws / "key").exists():
+        print(f"No quiz to {verb}: wait until the agent runs cordee rope seal.")
+        return False
+    if not workspace.quiz_file(top).exists():
+        print("QUIZ.md is gone from the repo's root: run cordee rope skip.")
+        return False
+    return True
+
+
 def check(top, ws, cfg, answered=False):
-    if not ((ws / "quiz.md").exists() and (ws / "key").exists()):
-        print("No quiz to check: wait until the agent runs cordee rope seal.")
+    if not sealed(top, ws, "check"):
         return 1
+    quiz_md = workspace.quiz_file(top)
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
-    results = quiz.grade((ws / "quiz.md").read_text(encoding="utf-8"),
+    results = quiz.grade(quiz_md.read_text(encoding="utf-8"),
                          (ws / "key").read_text(encoding="utf-8").splitlines())
-    # "I don't know" is a box too, so an empty question means the editor has not saved quiz.md yet. Not after
+    # "I don't know" is a box too, so an empty question means the editor has not saved QUIZ.md yet. Not after
     # answer: it ticks the boxes itself, and an empty question there is a reply never given in its tries.
     if not answered and any(result.problem == quiz.UNTICKED for result in results):
-        print("Save quiz.md in your editor, then run cordee rope check again.")
+        print("Save QUIZ.md in your editor, then run cordee rope check again.")
         return 1
     before = replayed(ws, pending["zones"])
     journal.append(ws, pending["batch"], Kind.BATCH, pending["zones"], pending["level"])
@@ -250,8 +276,8 @@ def check(top, ws, cfg, answered=False):
             print(f"  Problem: {result.problem}")
     if (ws / "card.md").exists():
         print(f"Where: {', '.join(pending['zones'])} ({', '.join(pending['files'])})")
-        print((ws / "card.md").read_text(encoding="utf-8"), end="")
         os.replace(ws / "card.md", ws / "last-card.md")
+        print(terminal.readable((ws / "last-card.md").read_text(encoding="utf-8"), ws / "last-card.md"), end="")
     else:
         (ws / "last-card.md").unlink(missing_ok=True)
     for line in progress.after(before, replayed(ws, pending["zones"]), journal.caught(ws, month_start())):
@@ -260,7 +286,8 @@ def check(top, ws, cfg, answered=False):
     with open(ws / "times.tsv", "a", encoding="utf-8") as handle:
         handle.write(f"{pending['batch']}\t{pending['sealed_at']}\t{pending['graded_at']}\n")
     (ws / "last.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
-    os.replace(ws / "quiz.md", ws / "last-quiz.md")
+    # The repo may be on another drive than ~/.cordee, where os.replace fails.
+    shutil.move(quiz_md, ws / "last-quiz.md")
     for name in ("pending.json", "key"):
         (ws / name).unlink()
     (ws / "intent.md").unlink(missing_ok=True)
@@ -291,21 +318,23 @@ def question_number(heading):
 
 
 def answer(top, ws, cfg):
-    if not ((ws / "quiz.md").exists() and (ws / "key").exists()):
-        print("No quiz to answer: wait until the agent runs cordee rope seal.")
+    if not sealed(top, ws, "answer"):
         return 1
     if not terminal.human():
         print("No terminal here: the human runs cordee rope answer in their own terminal.")
         return 1
-    lines = (ws / "quiz.md").read_text(encoding="utf-8").split("\n")
-    print(lines[0])
+    quiz_md = workspace.quiz_file(top)
+    lines = quiz_md.read_text(encoding="utf-8").split("\n")
+    opening = list(itertools.takewhile(lambda line: not quiz.SEALED_HEADING.fullmatch(line), lines))
+    print(terminal.readable("\n".join(opening), quiz_md).rstrip())
     questions = {}
-    for line in lines:
+    for line in lines[len(opening):]:
+        box = quiz.SEALED_BOX.fullmatch(line)
         if quiz.SEALED_HEADING.fullmatch(line):
             number = question_number(line)
             questions[number] = [line[3:]]
-        elif quiz.SEALED_BOX.fullmatch(line):
-            questions[number].append(line[6:].partition(". ")[2] if line[7:8] == "." else line[6:])
+        elif box:
+            questions[number].append(box.group(3) or box.group(4))
     for number, (title, *boxes) in questions.items():
         print(f"\n{title}")
         for choice, text in enumerate(boxes, 1):
@@ -315,7 +344,7 @@ def answer(top, ws, cfg):
             if reply in ("1", "2", "3", "4"):
                 tick(lines, number, int(reply))
                 break
-    (ws / "quiz.md").write_text("\n".join(lines), encoding="utf-8")
+    quiz_md.write_text("\n".join(lines), encoding="utf-8")
     print()
     code = check(top, ws, cfg, answered=True)
     last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
@@ -389,13 +418,15 @@ def tag(ws, argv):
     return 0
 
 
-def skip(ws):
+def skip(top, ws):
     if not (ws / "pending.json").exists():
         print("No quiz to skip: nothing waits, go on.")
         return 1
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
     journal.append(ws, pending["batch"], Kind.SKIP, pending["zones"], pending["level"])
-    for name in ("quiz.md", "key", "draft.md", "pending.json", "intent.md"):
+    if (ws / "key").exists():
+        workspace.quiz_file(top).unlink(missing_ok=True)
+    for name in ("key", "draft.md", "pending.json", "intent.md"):
         (ws / name).unlink(missing_ok=True)
     return 0
 
@@ -443,7 +474,7 @@ def main(argv):
     if argv[:1] == ["tag"]:
         return tag(ws, argv[1:])
     if argv[:1] == ["skip"]:
-        return skip(ws)
+        return skip(top, ws)
     if argv[:1] == ["review"]:
         return review(ws)
     cfg = workspace.config(ws)
@@ -451,8 +482,8 @@ def main(argv):
         return check(top, ws, cfg)
     if argv[:1] == ["answer"]:
         return answer(top, ws, cfg)
-    # The pending quiz cites intent.md: the next batch's intent must not replace it.
-    if (ws / "quiz.md").exists() or (ws / "draft.md").exists():
+    # Grading clears intent.md: the next batch's intent would go with it.
+    if (ws / "key").exists() or (ws / "draft.md").exists():
         print(PENDING)
         return 2
     if argv[:1] == ["intent"]:

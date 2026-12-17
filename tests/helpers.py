@@ -8,6 +8,36 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 CORDEE = ROOT / "bin" / "cordee"
+# A reviewer's draft for a human who writes in French; {path} is the file of the batch.
+DRAFT = """# Arrondi des factures
+
+Le chargeur lit `x.py`, puis arrondit.
+
+```mermaid
+flowchart LR
+  A --> B
+```
+
+Zone a/b : normal [---] (0/3 avant slack)
+
+Cochez une case par question, enregistrez, puis lancez `cordee rope check`.
+
+## 1. high: What happens when the file is missing?
+See {path}:1-3
+Hint: read the loader
+- [x] It starts empty
+- [ ] It crashes
+- [ ] It retries
+- [ ] Je ne sais pas
+
+## 2. dive: What does f return for 0?
+See {path}:2-2
+Hint: the early return
+- [x] 1
+- [ ] 0
+- [ ] None
+- [ ] Je ne sais pas
+"""
 
 
 def env(tmp):

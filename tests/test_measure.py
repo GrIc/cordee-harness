@@ -1,7 +1,7 @@
 import json
 import random
 
-from cordee import diff, git, journal, level, rope, workspace
+from cordee import diff, git, journal, level, quiz, rope, workspace
 from cordee.diff import Change, Hunk
 from tests.helpers import RepoTest, commit, git as run_git, run
 
@@ -83,7 +83,7 @@ class MeasureTest(RepoTest):
 
     def test_measure_stops_on_pending_quiz_or_draft(self):
         (self.repo / "a.py").write_text("x = 1\n")
-        for name in ("quiz.md", "draft.md"):
+        for name in ("key", "draft.md"):
             (self.ws() / name).write_text("q\n")
             result = run(self.repo, "rope", "measure")
             self.assertEqual(result.returncode, 2, name)
@@ -168,6 +168,8 @@ class MeasureTest(RepoTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.pending()["questions"], self.pending()["dives"]), (1, []))
         self.assertIn("Questions: 1, the high question.\n", result.stdout)
+        self.assertIn("in the human's language:\n  Zone ", result.stdout)
+        self.assertIn(f"\n  {quiz.INSTRUCTION}\n", result.stdout)
         self.assertNotIn("hunk", result.stdout)
 
     def test_keep_within_budget_adds_no_question(self):

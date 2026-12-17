@@ -1,22 +1,7 @@
 import json
 
-from tests.helpers import RepoTest, run
+from tests.helpers import DRAFT, RepoTest, run
 from cordee import diff, git, journal, quiz, workspace
-
-DRAFT = """## 1. high: What happens when the file is missing?
-See {path}:1-3
-Hint: read the loader
-- [x] It starts empty
-- [ ] It crashes
-- [ ] It retries
-
-## 2. dive: What does f return for 0?
-See {path}:2-2
-Hint: the early return
-- [x] 1
-- [ ] 0
-- [ ] None
-"""
 
 
 class CheckTest(RepoTest):
@@ -32,17 +17,19 @@ class CheckTest(RepoTest):
                    "files": ["a/b/x.py"]}
         (self.ws / "pending.json").write_text(json.dumps(pending))
         journal.append(self.ws, "old", "start", ["a/b"], "", "a/b=normal")
-        (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
+        self.draft()
         (self.ws / "card.md").write_text("The card\n")
         (self.ws / "intent.md").write_text("Fix the rounding.\n")
+        self.quiz = self.repo / "QUIZ.md"
         self.sealed = run(self.repo, "rope", "seal", "--no-open")
         self.assertEqual(self.sealed.returncode, 0, self.sealed.stdout)
         self.key = (self.ws / "key").read_text().splitlines()
 
-    def test_sealed_quiz_has_a_header_and_still_grades(self):
-        lines = (self.ws / "quiz.md").read_text().split("\n")
-        self.assertTrue(lines[0].startswith("Zone a/b: normal"))
-        self.assertEqual(lines[1], "")
+    def draft(self):
+        (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
+
+    def test_sealed_quiz_has_an_opening_and_still_grades(self):
+        self.assertTrue(self.quiz.read_text().startswith("> Fix the rounding.\n\n# Arrondi des factures\n"))
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
         self.assertIn("Question 1: right", self.check().stdout)
 
@@ -67,14 +54,14 @@ class CheckTest(RepoTest):
     def tick(self, answers):
         """answers maps a question number to the labels to tick: a letter or "idk"."""
         out, number = [], 0
-        for line in (self.ws / "quiz.md").read_text().split("\n"):
+        for line in self.quiz.read_text().split("\n"):
             if line.startswith("## "):
                 number = int(line[3:].split(".")[0])
             label = line[6] if line[7:8] == "." else "idk"
             if line.startswith("- [ ] ") and label in answers.get(number, ()):
                 line = "- [x]" + line[5:]
             out.append(line)
-        (self.ws / "quiz.md").write_text("\n".join(out))
+        self.quiz.write_text("\n".join(out))
 
     def check(self):
         return run(self.repo, "rope", "check")
@@ -89,7 +76,8 @@ class CheckTest(RepoTest):
         pending = {"batch": diff.batch_id(self.top), "level": "L2", "zones": ["a/b"], "questions": 2,
                    "dives": [f"{self.path}:1-2"], "kept": False, "sealed_at": None}
         (self.ws / "pending.json").write_text(json.dumps(pending))
-        (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
+        (self.ws / "intent.md").write_text("Fix the rounding again.\n")
+        self.draft()
         self.assertEqual(run(self.repo, "rope", "seal", "--no-open").returncode, 0)
         self.key = (self.ws / "key").read_text().splitlines()
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
@@ -133,8 +121,8 @@ class CheckTest(RepoTest):
 
     def test_badly_ticked_quiz(self):
         self.tick({1: "A", 2: self.right_letter(2)})
-        text = (self.ws / "quiz.md").read_text()
-        (self.ws / "quiz.md").write_text(text.replace("- [ ] I don't know", "- [x] I don't know", 1))
+        text = self.quiz.read_text()
+        self.quiz.write_text(text.replace("- [ ] Je ne sais pas", "- [x] Je ne sais pas", 1))
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:right"])
@@ -142,32 +130,32 @@ class CheckTest(RepoTest):
 
     def assert_not_graded(self, result, text):
         self.assertEqual((result.returncode, result.stdout),
-                         (1, "Save quiz.md in your editor, then run cordee rope check again.\n"), result.stderr)
-        self.assertEqual((self.ws / "quiz.md").read_text(), text)
+                         (1, "Save QUIZ.md in your editor, then run cordee rope check again.\n"), result.stderr)
+        self.assertEqual(self.quiz.read_text(), text)
         for name in ("key", "pending.json", "card.md", "intent.md"):
             self.assertTrue((self.ws / name).exists(), name)
         self.assertEqual([r.kind for r in journal.records(self.ws)], ["start"])
 
     def test_unsaved_quiz_is_not_graded(self):
-        text = (self.ws / "quiz.md").read_text()
+        text = self.quiz.read_text()
         self.assert_not_graded(self.check(), text)
 
     def test_question_left_unticked_is_not_graded(self):
         self.tick({1: self.right_letter(1)})
-        text = (self.ws / "quiz.md").read_text()
+        text = self.quiz.read_text()
         self.assert_not_graded(self.check(), text)
 
     def test_crlf_quiz(self):
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
-        text = (self.ws / "quiz.md").read_text()
-        (self.ws / "quiz.md").write_bytes(text.replace("\n", "\r\n").encode())
+        text = self.quiz.read_text()
+        self.quiz.write_bytes(text.replace("\n", "\r\n").encode())
         self.check()
         self.assertEqual([r.value for r in self.answers()], ["high:right", "dive:right"])
 
     def test_damaged_structure(self):
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
-        text = (self.ws / "quiz.md").read_text()
-        (self.ws / "quiz.md").write_text(text.replace("- [ ] I don't know\n", "", 1))
+        text = self.quiz.read_text()
+        self.quiz.write_text(text.replace("- [ ] Je ne sais pas\n", "", 1))
         result = self.check()
         self.assertIn("  Problem: the question was damaged", result.stdout)
         self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:right"])
@@ -181,14 +169,14 @@ class CheckTest(RepoTest):
 
     def test_edited_box_text(self):
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
-        text = (self.ws / "quiz.md").read_text().replace("It crashes", "It never crashes")
-        (self.ws / "quiz.md").write_text(text)
+        text = self.quiz.read_text().replace("It crashes", "It never crashes")
+        self.quiz.write_text(text)
         result = self.check()
         self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:right"])
         self.assertIn("  Problem: a box text was changed", result.stdout)
 
     def test_mangled_quiz_does_not_crash(self):
-        (self.ws / "quiz.md").write_text("nothing left\n")
+        self.quiz.write_text("nothing left\n")
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual([r.value for r in self.answers()], ["high:wrong", "dive:wrong"])
@@ -203,7 +191,8 @@ class CheckTest(RepoTest):
     def test_files_rotate(self):
         self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
         self.check()
-        for name in ("quiz.md", "key", "card.md", "pending.json", "intent.md"):
+        self.assertFalse(self.quiz.exists())
+        for name in ("key", "card.md", "pending.json", "intent.md"):
             self.assertFalse((self.ws / name).exists(), name)
         self.assertEqual((self.ws / "last-card.md").read_text(), "The card\n")
         self.assertIn("- [x] ", (self.ws / "last-quiz.md").read_text())
@@ -212,18 +201,32 @@ class CheckTest(RepoTest):
         self.assertIsNotNone(last["graded_at"])
 
     def test_without_sealed_quiz(self):
-        (self.ws / "quiz.md").unlink()
+        (self.ws / "key").unlink()
         result = self.check()
         self.assertEqual((result.returncode, result.stdout.strip()),
                          (1, "No quiz to check: wait until the agent runs cordee rope seal."))
 
+    def test_quiz_deleted_from_the_repo(self):
+        self.quiz.unlink()
+        self.assertEqual(run(self.repo, "rope").returncode, 2)
+        result = self.check()
+        self.assertEqual((result.returncode, result.stdout.strip()),
+                         (1, "QUIZ.md is gone from the repo's root: run cordee rope skip."))
+
+    def test_card_never_shows_raw_mermaid(self):
+        (self.ws / "card.md").write_text("The card\n\n```mermaid\nflowchart LR\n```\n")
+        self.tick({1: self.right_letter(1), 2: self.right_letter(2)})
+        out = self.check().stdout
+        self.assertNotIn("flowchart", out)
+        self.assertIn(f"The card\n\nDiagram: open {self.ws / 'last-card.md'}\n", out)
+
     def test_seal_refuses_when_batch_changed(self):
-        (self.ws / "quiz.md").unlink()
+        self.quiz.unlink()
         (self.ws / "key").unlink()
-        (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
+        self.draft()
         (self.repo / "a/b/y.py").write_text("y = 2\n")
         result = run(self.repo, "rope", "seal", "--no-open")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout.strip(), f"The batch changed since cordee rope measure: delete "
                                                 f"{self.ws / 'draft.md'}, then run cordee rope measure again.")
-        self.assertFalse((self.ws / "quiz.md").exists())
+        self.assertFalse(self.quiz.exists())

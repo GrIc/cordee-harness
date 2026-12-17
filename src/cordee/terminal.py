@@ -1,8 +1,14 @@
-"""Whether a human types on standard input, so that an agent cannot answer the quiz in their place."""
+"""The human's terminal: what it can show, and whether they type in it, so that an agent cannot answer the quiz in
+their place."""
 import os
 import re
 
 FILE_NAME_INFO = 2
+
+
+def readable(text, place):
+    """Markdown for the terminal, which shows a Mermaid diagram as code: place is the file to open to see it."""
+    return re.sub(r"^ *```+ *mermaid.*?^ *```+ *$", lambda _: f"Diagram: open {place}", text, flags=re.M | re.S)
 
 
 def mintty_pipe(name):

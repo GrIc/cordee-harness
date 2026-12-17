@@ -1,7 +1,8 @@
 # The rope: Cordee 5.0's comprehension loop
 
-Version 3, 2026-12-14. Replaces the comprehension part of `cordee-v2-architecture-spec.md` (`/debrief`, optional
-prediction question). Versions 1 and 2 were in French (`la-corde.md`).
+Version 4, 2026-12-16 (decision 138: the quiz after its first real use). Replaces the comprehension part of
+`cordee-v2-architecture-spec.md` (`/debrief`, optional prediction question). Versions 1 and 2 were in French
+(`la-corde.md`).
 
 ## 1. Intent
 
@@ -20,16 +21,16 @@ Success:
    (section 8) and the zones in `taut`, then the `retry-batch` and `tune-harness` tags the human put on the last
    graded batch since the agent last ran it (section 7). If the previous batch's quiz waits for an answer, the agent
    stops and says so: that is the only reminder, carried by the global skill. Then the agent states the intent
-   (section 5). Saving it is refused while a quiz waits, so the next batch's intent never replaces the one the quiz
-   cites.
+   (section 5). Saving it is refused while a quiz waits, since grading clears the intent.
 2. Light clarification: the agent asks questions only on a structural or irreversible ambiguity, two or three at
    most, each with a default ("without an answer, I go with X"), so a plain "go" is enough. In a `taut` zone, these
    questions sit inside the two-or-three-line announcement (section 8).
 3. During the batch, the project's deterministic checks run in the agent's loop. The rope stays out of it.
 4. At the end of the batch, before any commit, `cordee rope measure` computes the level with no token (section 4).
    At L0 nothing happens: the agent goes on, or commits locally if the repo's git habits say so, and never pushes.
-   At L1 or L2, a fresh reviewer writes the questions and the card. Then `quiz.md` opens (section 9).
-5. The human answers in `quiz.md`: multiple choice, always with an "I don't know" box.
+   At L1 or L2, a fresh reviewer writes the opening, the questions and the card, in the language the human writes in.
+   Then `QUIZ.md` opens (section 9).
+5. The human reads what was done, then answers in `QUIZ.md`: multiple choice, always with an "I don't know" box.
 6. Grading is offline and opens the card. The human may tag an agent defect (section 7). After a `retry-batch`, the
    agent fixes the working tree; running `measure` again is the human's choice, to spare a second loop on an obvious
    fix.
@@ -49,7 +50,8 @@ brakes early enough.
 - Total silence at L0.
 - When the card opens, the human can tag an agent defect to feed future checks.
 - Soft brake, no git hook.
-- The quiz happens before the commit, in `quiz.md`, never in the agent's chat.
+- The quiz happens before the commit, in `QUIZ.md`, never in the agent's chat.
+- The human never answers before they were told the flow, and the flow never gives an answer away.
 - One high question and one dive at most, plus one only when an over-budget batch was kept as is.
 - An error caused by the agent never tightens the rope.
 - Chance (the right box, the dive's place) is drawn by the harness, never by a model.
@@ -84,8 +86,9 @@ Input: the intent, the diff and the computed zone list. No contract, no author c
 
 The intent costs the human nothing:
 - when their request stands on its own, the agent copies it word for word;
-- when the batch follows an exchange ("ok, do option B"), the agent distills one or two lines of intent and shows
-  them before coding. The human can correct them, and the fresh reviewer gets the context it would lack otherwise.
+- when the batch follows an exchange ("ok, do option B"), the agent distills one or two lines of intent, in the human's
+  language, and shows them before coding. The human can correct them, and the fresh reviewer gets the context it would
+  lack otherwise.
 
 What it tests: the model the human holds at the level of their intent, against what the diff really does. The reviewer
 picks one of three forms, where intent and diff drift apart most:
@@ -96,7 +99,7 @@ picks one of three forms, where intent and diff drift apart most:
 
 Format:
 - three boxes, then "I don't know" last;
-- a `See` line citing the intent and one to three places of the diff, with absolute paths;
+- links to one to three places of the diff;
 - a hint that says where to look, never which box;
 - the right box's place is drawn by the harness, and the key is hashed, as in v4: a brake on a glance, not a lock.
 
@@ -124,21 +127,24 @@ The dive rate, per zone, applies to batches above L0:
 - doubled after a missed dive in the zone;
 - back to 20% after three right dives in a row.
 
-## 7. The 6W card and tags
+## 7. The opening, the card and tags
 
-The reviewer writes the card with the questions. It is stored apart in `~/.cordee/` and shown only after grading.
-A heading appears only when it says something:
-- What: very concise, but perfectly clear.
-- Why: the intent line the batch serves.
+The reviewer explains the batch in two parts, split by what the human may know before they answer.
+
+The opening comes before the questions, in `QUIZ.md`: the intent, copied by the harness, then what was done, step by
+step, and a Mermaid diagram (sequence, flow or components, whichever shows the behavior best), left out only when the
+change is too linear for a drawing to help. Nothing in it gives an answer away: the reviewer writes it after the
+questions and reads it again against each one.
+
+The card is stored apart in `~/.cordee/` and shown only after grading. It is read in a terminal, so it has no diagram,
+and it does not repeat the opening. A heading appears only when it says something:
+- What: what the opening held back because it would have given an answer away.
 - Where: zones and files touched, computed by the harness, not written by the model.
 - When: when this code runs, if that changed.
 - Who: what calls it or is affected, if that changed.
 - How: only when the approach does not read from the diff.
 
 Two lines are always there: "Decisions the agent took alone" (or "none") and "Gap with the intent" (or "none").
-
-A Mermaid diagram comes by default: sequence, flow or components, whichever shows the behavior best. It is left out
-only when the change is too linear for a drawing to help.
 
 After grading, the human sees each question right or wrong with its hint, then the card. They may add one or more
 one-word tags:
@@ -224,11 +230,17 @@ Where the brake acts:
 
 ## 9. State and files
 
-Everything lives under `~/.cordee/workspaces/<slug>/`. Nothing is written in the repo: no trailer, no CI job.
+`QUIZ.md`, at the repo's root, is the current quiz and the only place to answer. It is there only while the quiz
+waits: grading moves it to `last-quiz.md`, a skip deletes it. `seal` keeps it out of git with one line in the clone's
+`.git/info/exclude`, which its worktrees share, unless the repo ignores it already, so neither `measure` nor a commit
+sees it. A `QUIZ.md` that is not the rope's is never overwritten. Nothing else is written in the repo: no trailer, no
+CI job.
+
+Everything else lives under `~/.cordee/workspaces/<slug>/`:
 - `intent.md`: the current batch's intent. It lasts until the batch's quiz is graded or skipped, or its measure
   ends at L0; a measure above L0 without it asks for it.
-- `quiz.md` and its hashed key: the current quiz, the only place to answer. Once graded, it is kept as
-  `last-quiz.md`.
+- `key`: the hashed key of the quiz that waits.
+- `last-quiz.md`: the last graded quiz, with the human's ticks.
 - `card.md`: the card, hidden until grading, then kept as `last-card.md`.
 - `journal.tsv`, append-only: time, zones, level, question form, result (right, wrong, don't know, skipped), tags,
   the human's words.
@@ -236,7 +248,10 @@ Everything lives under `~/.cordee/workspaces/<slug>/`. Nothing is written in the
 - `relayed`: the time of the last tag `cordee rope` printed for the agent, so it prints each once.
 - `salt`: drawn once, it seeds the dive draw with the batch id (section 6).
 
-`quiz.md` starts with one factual line computed from the journal, for example:
+The whole quiz is in the language the human writes in, "I don't know" included: the agent tells it to the reviewer.
+The messages of `cordee` in the terminal stay in English, as git's own. The opening ends with two lines that
+`measure` gives in English and the reviewer translates: how to answer, and before it one factual line computed from
+the journal, for example:
 
 ```
 Zone src/billing: normal [##-] (2/3 before slack, budget 4 zones) | Repo: 5/8 zones at slack
@@ -245,18 +260,19 @@ Zone src/billing: normal [##-] (2/3 before slack, budget 4 zones) | Repo: 5/8 zo
 After grading, one factual line of state: a zone that moved to `slack`, or the agent errors caught this month. No
 streak, no badge.
 
-Two ways to answer `quiz.md`, never in the agent's chat (zero token, the author never sees the answers, and it stays
+Two ways to answer `QUIZ.md`, never in the agent's chat (zero token, the author never sees the answers, and it stays
 readable):
-- IDE mode: once the reviewer has written the questions, `quiz.md` opens in the current editor (`code`, `idea` or
+- IDE mode: once the reviewer has written the questions, `QUIZ.md` opens in the current editor (`code`, `idea` or
   `$EDITOR`), next to the diff. A `$VISUAL` or `$EDITOR` may need a terminal, which the agent's tool lacks: `seal`
   then also gives the command to open it in the human's own terminal, or `cordee rope answer`. The human ticks,
   saves, then `cordee rope check` grades. A question with no box ticked means the editor has not saved yet (VS Code
   does not save on its own, and "I don't know" is always there): `check` grades nothing, journals nothing, keeps the
   quiz and asks the human to save it and run `check` again.
-- Terminal mode: `cordee rope answer` reads one answer per question on standard input (1, 2, 3 or 4), updates
-  `quiz.md`, grades, then shows the card and the tags, in one go. It asks again after a reply that is not 1 to 4,
-  three times at most; a question still without a reply counts as wrong. It runs only in a terminal the human types
-  in, so an agent that runs it gets a refusal, not the questions.
+- Terminal mode: `cordee rope answer` prints the opening, with the path of `QUIZ.md` in place of the diagram, which a
+  terminal would show as code. It reads one answer per question on standard input (1, 2, 3 or 4), updates `QUIZ.md`,
+  grades, then shows the card and the tags, in one go. It asks again after a reply that is not 1 to 4, three times at
+  most; a question still without a reply counts as wrong. It runs only in a terminal the human types in, so an agent
+  that runs it gets a refusal, not the questions.
 
 For the agent, a global skill of about thirty lines describes the loop. It calls `cordee rope` at the start of the
 batch and `cordee rope measure` at the end. A fresh reviewer on a smaller model works for each batch at L1 or L2. A
@@ -270,7 +286,7 @@ Optional team mode: the same files, plus one line in `AGENTS.md`.
 ## 10. What comes from v4
 
 - `quiz.py`: multiple choice format, hashed key, offline grading, drawing of the right box. Changes: at most two
-  questions (three over budget), the "I don't know" box, absolute `See` paths, no `map` or `contract` levels. As in
+  questions (three over budget), the "I don't know" box, no `map` or `contract` levels. As in
   v4, `check` grades no quiz with a question left unticked and asks to save it.
 - `journal.py`: the local journal, plus tags and tension.
 - `size.py`: diff measurement, now giving zones, files and code lines without tests.
@@ -301,7 +317,7 @@ Where the high question comes from:
 
 Where the quiz is answered:
 - A. In the agent's chat. Rejected: tokens, the author sees the answers, less readable.
-- B. In `quiz.md`, in the editor or at the terminal. Chosen.
+- B. In `QUIZ.md`, in the editor or at the terminal. Chosen.
 
 How a pending quiz is recalled:
 - A. A global git hook. Rejected: it masks every repo's local hooks.
@@ -338,10 +354,10 @@ names.
 ## 15. Settled on 2026-12-14
 
 - Soft brake; quiz at the batch, before the commit; hybrid intent at no cost.
-- No global git hook; no co-change concerns in phase 1; `quiz.md` as the only place to answer, two ways in, never in
+- No global git hook; no co-change concerns in phase 1; `QUIZ.md` as the only place to answer, two ways in, never in
   chat; a concise but clear card; refactor first among durable forms, with the subtraction rule; optional team mode.
 - L0 may chain or commit locally, never push; 1 high question and 1 dive, one more only for a kept over-budget batch;
   a factual progress line, no streak; light clarification with defaults; Mermaid by default.
 - A zone started `taut` stays so until three right high answers in a row; the strictest tension sets the budget;
-  `cordee rope` takes the expected zones; `quiz.md` opens after the reviewer wrote it, the card kept apart until
+  `cordee rope` takes the expected zones; `QUIZ.md` opens after the reviewer wrote it, the card kept apart until
   grading; `measure` after `retry-batch` is the human's choice.

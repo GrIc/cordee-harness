@@ -59,12 +59,12 @@ class RopeStartTest(RepoTest):
         self.assertEqual(run(self.repo, "rope").stdout.strip(), "Taut zones: a/b, e/f")
 
     def test_start_stops_on_pending_quiz(self):
-        (self.ws() / "quiz.md").write_text("q\n")
+        (self.ws() / "key").write_text("q\n")
         result = run(self.repo, "rope", "a/b")
         self.assertEqual(result.returncode, 2)
         self.assertIn("A quiz waits for the human: ask them to run cordee rope answer in their own terminal, or "
                       "cordee rope skip. Do nothing else.", result.stdout)
-        (self.ws() / "quiz.md").unlink()
+        (self.ws() / "key").unlink()
         (self.ws() / "draft.md").write_text("d\n")
         self.assertEqual(run(self.repo, "rope").returncode, 2)
 
@@ -80,7 +80,7 @@ class RopeStartTest(RepoTest):
 
     def test_intent_waits_for_the_pending_quiz(self):
         (self.ws() / "intent.md").write_text("Fix the rounding.\n")
-        for name in ("quiz.md", "draft.md"):
+        for name in ("key", "draft.md"):
             (self.ws() / name).write_text("q\n")
             result = run(self.repo, "rope", "intent", "Add a currency.")
             self.assertEqual((result.returncode, result.stdout), (2, rope.PENDING + "\n"), name)

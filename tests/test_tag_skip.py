@@ -72,11 +72,13 @@ class TagSkipTest(RepoTest):
         (self.ws / "intent.md").write_text("Fix the rounding.\n")
         self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
         batch = json.loads((self.ws / "pending.json").read_text())["batch"]
-        for name in ("quiz.md", "key", "draft.md"):
+        for name in ("key", "draft.md"):
             (self.ws / name).write_text("x\n")
+        (self.repo / "QUIZ.md").write_text("x\n")
         result = run(self.repo, "rope", "skip")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for name in ("quiz.md", "key", "draft.md", "pending.json", "intent.md"):
+        self.assertFalse((self.repo / "QUIZ.md").exists())
+        for name in ("key", "draft.md", "pending.json", "intent.md"):
             self.assertFalse((self.ws / name).exists(), name)
         skips = [(r.batch, r.zones) for r in journal.records(self.ws) if r.kind == "skip"]
         self.assertEqual(skips, [(batch, ["a/b"])])
@@ -84,6 +86,14 @@ class TagSkipTest(RepoTest):
         (self.ws / "intent.md").write_text("Fix it again.\n")
         self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
         self.assertEqual(json.loads((self.ws / "pending.json").read_text())["level"], "L2")
+
+    def test_skip_before_the_seal_leaves_a_quiz_of_the_repo(self):
+        (self.repo / "QUIZ.md").write_text("theirs\n")
+        (self.repo / "x.py").write_text("x = 1\n")
+        (self.ws / "intent.md").write_text("Fix the rounding.\n")
+        self.assertEqual(run(self.repo, "rope", "measure").returncode, 0)
+        self.assertEqual(run(self.repo, "rope", "skip").returncode, 0)
+        self.assertEqual((self.repo / "QUIZ.md").read_text(), "theirs\n")
 
     def start(self, *zones):
         result = run(self.repo, "rope", *zones)

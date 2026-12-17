@@ -1510,3 +1510,26 @@ adds concepts before real notes exist); keeping `cordee lint` strictly hunk-line
 lines (a baseline on touched files from `HEAD` handles every function-level rule and every tool uniformly); relying on
 decision 132 alone for skip detection (misses sessions where `cordee rope` never ran); writing Cordee code to order
 features (a step-back prompt stored as a pack skill needs no code).
+
+## 138. The quiz tells the flow first, in the human's language, in the repo (2026-12-16)
+
+The first real use of the rope went badly for the owner: the quiz was in English while they talk to the agent in
+French, it asked before it explained anything, `quiz.md` was hard to find under `~/.cordee`, and `cordee rope answer`
+printed Mermaid as raw text. Thirty batches with such a quiz would measure annoyance, not comprehension, so the owner
+lifted for this one batch the freeze of decision 136 and the rule that nothing is written in the repo.
+
+- Language: the agent tells the reviewer the language the human writes in, as in decision 43, and the reviewer writes
+  everything in it, the "I don't know" box and the two lines the brief gives in English included. The harness knows
+  that box by its missing letter, so it holds no word of any language. The terminal's messages stay in English.
+- Flow first: the quiz opens with the intent, which the harness copies, then what was done and the diagram. Both leave
+  the card, which keeps what was held back, the decisions taken alone and the gap with the intent, until grading.
+- Place: `QUIZ.md` at the repo's root while it waits, excluded through the clone's `.git/info/exclude`. The key now
+  tells that a quiz waits, so a deleted `QUIZ.md` still has to be skipped. A `QUIZ.md` that was there before is left
+  alone and `seal` stops. Where the agent cannot write in `.git` (Codex), `seal` asks the human to add the line.
+- Terminal: a diagram is replaced by the path of the file that shows it.
+
+`See` now takes places of the repo only, the intent being in the quiz itself, and its links start at the root.
+_Rejected:_ a line in `.gitignore` (a tracked file of the team's repo changes for one person's tool); a language
+setting, or the fixed words translated in the code (decision 43); an English progress line in a French quiz (the
+reviewer may miscopy a figure, but no decision rests on it); the whole card before the questions (it gives the answers
+away); a check by the harness that the opening gives no answer away (it takes a reader, so it is the reviewer's job).

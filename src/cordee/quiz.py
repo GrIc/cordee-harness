@@ -1,22 +1,24 @@
 """The reviewer's draft, and the quiz and key it is sealed into."""
 import hashlib
-import os
 import re
-import urllib.parse
+import textwrap
 from collections import namedtuple
 
 from cordee import diff
 from cordee.model import Form, Outcome
 
-Question = namedtuple("Question", "form title see hint boxes")
+Question = namedtuple("Question", "form title see hint boxes unsure")
 Result = namedtuple("Result", "number form outcome hint problem")
 
 LETTERS = "ABC"
 HEADING = re.compile(r"## (\d+)\. (\w+): (.+)")
 BOX = re.compile(r"- \[([ xX])\] (.+)")
 SEALED_HEADING = re.compile(r"## (\d+)\. .+")
-SEALED_BOX = re.compile(r"- \[([ xX])\] (?:([ABC])\. (.+)|(I don't know))")
+# The box without a letter is "I don't know", in the human's language.
+SEALED_BOX = re.compile(r"- \[([ xX])\] (?:([ABC])\. (.+)|(.+))")
 UNTICKED = "no box ticked"
+INSTRUCTION = ("Tick one box per question, save, then run `cordee rope check`. "
+               "Or answer in your terminal: `cordee rope answer`.")
 
 
 def fingerprint(batch):
@@ -38,13 +40,17 @@ def box_hash(texts):
     return hashlib.sha256("\n".join(texts).encode()).hexdigest()
 
 
-def parse_draft(text):
-    blocks, problems = [], []
+def parse_draft(text, top):
+    """The opening, the questions, and what the reviewer has to fix."""
+    opening, blocks, problems = [], [], []
     for line in text.split("\n"):
         if HEADING.fullmatch(line):
             blocks.append((HEADING.fullmatch(line), []))
-        elif blocks:
-            blocks[-1][1].append(line)
+        else:
+            (blocks[-1][1] if blocks else opening).append(line)
+    opening = "\n".join(opening).strip()
+    if "cordee rope check" not in opening:
+        problems.append("No opening: before question 1, say what was done, then the two lines of the brief.")
     questions = []
     for number, (heading, lines) in enumerate(blocks, 1):
         see = next((line[4:] for line in lines if line.startswith("See ")), "")
@@ -52,52 +58,41 @@ def parse_draft(text):
         boxes = [BOX.fullmatch(line) for line in lines if BOX.fullmatch(line)]
         where = f"Question {number}:"
         if not see.strip():
-            problems.append(f"{where} no See line: cite the intent and the places of the diff.")
+            problems.append(f"{where} no See line: cite the places of the diff.")
         if not hint:
             problems.append(f"{where} no Hint line: say where to look.")
-        problems += [f"{where} See {entry} is not an absolute path: copy the path the brief gives."
-                     for entry in (e.strip() for e in see.split(", ")) if entry and not os.path.isabs(entry)]
-        if len(boxes) != 3:
-            problems.append(f"{where} {len(boxes)} boxes, write three.")
-        elif [box.group(1) != " " for box in boxes] != [True, False, False]:
+        places = [entry.strip() for entry in see.split(", ") if entry.strip()]
+        problems += [f"{where} See {entry} is not under {top}: write the whole path."
+                     for entry in places if not entry.startswith(top + "/")]
+        if len(boxes) != 4:
+            problems.append(f"{where} {len(boxes)} boxes, write three answers, then \"I don't know\".")
+        elif [box.group(1) != " " for box in boxes] != [True, False, False, False]:
             problems.append(f"{where} tick the right answer only, and put it first.")
-        questions.append(Question(heading.group(2), heading.group(3), [s.strip() for s in see.split(", ") if s.strip()],
-                                  hint, [box.group(2) for box in boxes]))
-    return questions, problems
+        *answers, unsure = [box.group(2) for box in boxes] or [""]
+        questions.append(Question(heading.group(2), heading.group(3), places, hint, answers, unsure))
+    return opening, questions, problems
 
 
-def link(entry, top, base):
-    """A Markdown link whose target is relative to base, the folder of quiz.md: the only form both editors follow."""
-    path, _, lines = entry.rpartition(":")
-    if not (path and re.fullmatch(r"\d+(-\d+)?", lines)):
-        path, lines = entry, ""
-    try:
-        target = os.path.relpath(path, base).replace(os.path.sep, "/")
-    except ValueError:
-        # On Windows, a repo on another drive than ~/.cordee has no relative path to it.
-        target = "file:///" + urllib.parse.quote(path.replace(os.path.sep, "/").lstrip("/"), safe="/:")
-    if path.startswith(top + "/"):
-        shown = os.path.relpath(path, top).replace(os.path.sep, "/")
-    elif not target.startswith(("../", "file:")):
-        shown = target
-    else:
-        shown = path
-    if not lines:
-        return f"[{shown}]({target})"
-    return f"[{shown}:{lines}]({target}#L{lines.partition('-')[0]})"
+def link(entry, top):
+    """A Markdown link relative to the repo's root, where the quiz is: the only form VS Code and IntelliJ both
+    follow."""
+    shown = entry.removeprefix(top + "/")
+    path, _, lines = shown.rpartition(":")
+    if not re.fullmatch(r"\d+(-\d+)?", lines):
+        return f"[{shown}]({shown})"
+    return f"[{shown}]({path}#L{lines.partition('-')[0]})"
 
 
-def seal(questions, top, base, rng):
+def seal(intent, opening, questions, top, rng):
     batch = diff.batch_id(top)
     stamp = fingerprint(batch)
-    out, key = ["# Quiz", "", "Tick one box per question, save, then run cordee rope check.", ""], [stamp]
+    out, key = [textwrap.indent(intent.strip(), "> ", lambda line: True), "", opening, ""], [stamp]
     for number, question in enumerate(questions, 1):
         order = list(range(len(question.boxes)))
         rng.shuffle(order)
-        see = ", ".join(link(entry, top, base) for entry in question.see)
-        out += [f"## {number}. {question.title}", f"See {see}", ""]
+        out += [f"## {number}. {question.title}", ", ".join(link(entry, top) for entry in question.see), ""]
         out += [f"- [ ] {LETTERS[place]}. {question.boxes[index]}" for place, index in enumerate(order)]
-        out += ["- [ ] I don't know", ""]
+        out += [f"- [ ] {question.unsure}", ""]
         shown = [question.boxes[index] for index in order]
         key.append(f"{hash_letter(stamp, number, LETTERS[order.index(0)])} {box_hash(shown)} {question.hint}")
     return "\n".join(out), key

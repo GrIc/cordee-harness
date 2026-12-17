@@ -7,23 +7,8 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from tests.helpers import CORDEE, RepoTest, env, run
+from tests.helpers import CORDEE, DRAFT, RepoTest, env, run
 from cordee import diff, git, journal, quiz, rope, terminal, workspace
-
-DRAFT = """## 1. high: What happens when the file is missing?
-See {path}:1-3
-Hint: read the loader
-- [x] It starts empty
-- [ ] It crashes
-- [ ] It retries
-
-## 2. dive: What does f return for 0?
-See {path}:2-2
-Hint: the early return
-- [x] 1
-- [ ] 0
-- [ ] None
-"""
 
 
 class AnswerTest(RepoTest):
@@ -40,6 +25,8 @@ class AnswerTest(RepoTest):
         journal.append(self.ws, "old", "start", ["a/b"], "", "a/b=normal")
         (self.ws / "draft.md").write_text(DRAFT.format(path=self.path))
         (self.ws / "card.md").write_text("The card\n")
+        (self.ws / "intent.md").write_text("Fix the rounding.\n")
+        self.quiz = self.repo / "QUIZ.md"
         self.assertEqual(run(self.repo, "rope", "seal", "--no-open").returncode, 0)
         self.key = (self.ws / "key").read_text().splitlines()
 
@@ -57,12 +44,12 @@ class AnswerTest(RepoTest):
         return subprocess.CompletedProcess([], code, out.getvalue())
 
     def test_answer_refuses_without_a_terminal(self):
-        quiz_text = (self.ws / "quiz.md").read_text()
+        quiz_text = self.quiz.read_text()
         result = run(self.repo, "rope", "answer", input="1\n1\n")
         self.assertEqual((result.returncode, result.stdout),
                          (1, "No terminal here: the human runs cordee rope answer in their own terminal.\n"),
                          result.stderr)
-        self.assertEqual((self.ws / "quiz.md").read_text(), quiz_text)
+        self.assertEqual(self.quiz.read_text(), quiz_text)
         self.assertTrue((self.ws / "key").exists())
         self.assertTrue((self.ws / "pending.json").exists())
         self.assertEqual([r.kind for r in journal.records(self.ws)], ["start"])
@@ -83,15 +70,22 @@ class AnswerTest(RepoTest):
     def test_answer_one_go(self):
         result = self.answer(f"{self.right_digit(1)}\n4\nretry-batch -- wrong table\n")
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertTrue(result.stdout.startswith("Zone a/b: normal [---] (0/3 before slack"), result.stdout)
         self.assertIn("1. What happens when the file is missing?", result.stdout)
-        self.assertIn("4. I don't know", result.stdout)
+        self.assertIn("4. Je ne sais pas", result.stdout)
         self.assertIn("Question 1: right", result.stdout)
         self.assertIn("Question 2: I don't know", result.stdout)
         self.assertIn("The card", result.stdout)
         tags = [r for r in journal.records(self.ws) if r.kind == "tag"]
         self.assertEqual([(r.value, r.words, r.zones) for r in tags], [("retry-batch", "wrong table", ["a/b"])])
-        self.assertFalse((self.ws / "quiz.md").exists())
+        self.assertFalse(self.quiz.exists())
+
+    def test_answer_tells_the_flow_before_the_questions(self):
+        out = self.answer("").stdout
+        self.assertTrue(out.startswith("> Fix the rounding.\n\n# Arrondi des factures\n"), out)
+        self.assertIn(f"puis arrondit.\n\nDiagram: open {workspace.quiz_file(self.top)}\n\nZone a/b", out)
+        self.assertNotIn("flowchart", out)
+        self.assertNotIn("```", out)
+        self.assertLess(out.index("Zone a/b"), out.index("1. What happens"))
 
     def test_answer_retries_bad_input(self):
         result = self.answer(f"x\n9\n{self.right_digit(1)}\n4\n\n")
@@ -117,13 +111,13 @@ class AnswerTest(RepoTest):
         self.assertEqual(tags, [("tune-harness", "slow"), ("unclear-question", "slow")])
 
     def test_no_quiz(self):
-        (self.ws / "quiz.md").unlink()
+        (self.ws / "key").unlink()
         result = self.answer("")
         self.assertEqual((result.returncode, result.stdout.strip()),
                          (1, "No quiz to answer: wait until the agent runs cordee rope seal."))
 
     def test_answer_replaces_a_tick_made_in_the_editor(self):
-        quiz_path = self.ws / "quiz.md"
+        quiz_path = self.quiz
         text = quiz_path.read_text()
         quiz_path.write_text(text.replace("- [ ] A. ", "- [x] A. ", 1))
         result = self.answer(f"{self.right_digit(1)}\n{self.right_digit(2)}\n\n")
