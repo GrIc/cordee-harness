@@ -1,7 +1,7 @@
 import json
 import random
 
-from cordee import diff, git, journal, level, quiz, rope, workspace
+from cordee import diff, git, journal, level, rope, workspace
 from cordee.diff import Change, Hunk
 from tests.helpers import RepoTest, commit, git as run_git, run
 
@@ -16,10 +16,6 @@ def context(zones, familiar=True, tension="normal"):
 
 
 class MeasureTest(RepoTest):
-    def setUp(self):
-        super().setUp()
-        (self.ws() / "intent.md").write_text("Fix the rounding.\n")
-
     def ws(self):
         return workspace.path(git.toplevel(str(self.repo)))
 
@@ -32,7 +28,6 @@ class MeasureTest(RepoTest):
         self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
         self.assertFalse((self.ws() / "pending.json").exists())
         self.assertEqual(journal.records(self.ws()), [])
-        self.assertFalse((self.ws() / "intent.md").exists())
 
     def test_measure_at_l0_drops_an_earlier_measure(self):
         (self.repo / "a/b").mkdir(parents=True)
@@ -69,26 +64,6 @@ class MeasureTest(RepoTest):
             dives.add(tuple(self.pending()["dives"]))
         self.assertEqual(len(dives), 1, dives)
         self.assertEqual(run_git(self.repo, "status", "--porcelain"), " M a/b/x.py\n")
-
-    def test_measure_asks_for_the_intent(self):
-        (self.ws() / "intent.md").unlink()
-        (self.repo / "a/b").mkdir(parents=True)
-        (self.repo / "a/b/x.py").write_text("x = 1\n")
-        result = run(self.repo, "rope", "measure", "--keep")
-        self.assertEqual((result.returncode, result.stdout),
-                         (1, "No intent: run cordee rope intent '<intent>', then cordee rope measure --keep again.\n"),
-                         result.stderr)
-        self.assertFalse((self.ws() / "pending.json").exists())
-        self.assertEqual(journal.records(self.ws()), [])
-
-    def test_measure_stops_on_pending_quiz_or_draft(self):
-        (self.repo / "a.py").write_text("x = 1\n")
-        for name in ("key", "draft.md"):
-            (self.ws() / name).write_text("q\n")
-            result = run(self.repo, "rope", "measure")
-            self.assertEqual(result.returncode, 2, name)
-            self.assertIn(rope.PENDING, result.stdout)
-            (self.ws() / name).unlink()
 
     def test_measure_empty_change_is_silent(self):
         result = run(self.repo, "rope", "measure")
@@ -127,13 +102,13 @@ class MeasureTest(RepoTest):
     def test_code_with_its_tests_and_docs_stays_in_budget(self):
         commit(self.repo, {"src/billing/inv.py": "x = 1\n", "tests/test_inv.py": "x = 1\n", "docs/inv.md": "x\n"})
         commit(self.repo, {"src/billing/inv.py": "x = 2\n"})
-        for path, text in {"src/billing/inv.py": "x = 3\n", "tests/test_inv.py": "x = 3\n", "docs/inv.md": "y\n"}.items():
-            (self.repo / path).write_text(text)
+        for path in ("src/billing/inv.py", "tests/test_inv.py", "docs/inv.md"):
+            (self.repo / path).write_text("x = 3\n")
         result = run(self.repo, "rope", "measure", "--keep")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.pending()["zones"], ["src/billing"])
         self.assertEqual([r.words for r in journal.records(self.ws()) if r.kind == "start"], ["src/billing=normal"])
-        self.assertTrue(all("/src/billing/" in place for place in self.pending()["dives"]))
+        self.assertTrue(all(place.startswith("src/billing/") for place in self.pending()["dives"]))
 
     def test_sensitive_doc_hunk_stays_drawable_beside_code(self):
         (self.repo / "a/b").mkdir(parents=True)
@@ -142,7 +117,7 @@ class MeasureTest(RepoTest):
         result = run(self.repo, "rope", "measure", "--keep")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.pending()["zones"], [".", "a/b"])
-        self.assertIn(f"{git.toplevel(str(self.repo))}/AGENTS.md:1-1", self.pending()["dives"])
+        self.assertIn("AGENTS.md:1-1", self.pending()["dives"])
 
     def test_copilot_instructions_alone_are_not_l0(self):
         (self.repo / ".github").mkdir()
@@ -158,8 +133,8 @@ class MeasureTest(RepoTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         pending = self.pending()
         self.assertEqual((pending["questions"], len(pending["dives"])), (2, 1))
-        self.assertTrue(pending["dives"][0].startswith(f"{git.toplevel(str(self.repo))}/a/b/x.py:"))
-        self.assertIsNone(pending["sealed_at"])
+        self.assertEqual(pending["dives"], ["a/b/x.py:1-1"])
+        self.assertGreater(pending["measured_at"], 0)
 
     def test_dives_none_for_binary_only(self):
         (self.repo / ".claude").mkdir()
@@ -168,9 +143,9 @@ class MeasureTest(RepoTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.pending()["questions"], self.pending()["dives"]), (1, []))
         self.assertIn("Questions: 1, the high question.\n", result.stdout)
-        self.assertIn("in the human's language:\n  Zone ", result.stdout)
-        self.assertIn(f"\n  {quiz.INSTRUCTION}\n", result.stdout)
-        self.assertNotIn("hunk", result.stdout)
+        self.assertIn("\nZone .claude: taut", result.stdout)
+        self.assertIn("cordee rope record <1 x right, wrong or idk> [tags] [-- the human's words]", result.stdout)
+        self.assertNotIn("dive", result.stdout)
 
     def test_keep_within_budget_adds_no_question(self):
         (self.repo / "a/b").mkdir(parents=True)
@@ -184,17 +159,8 @@ class MeasureTest(RepoTest):
         self.assertEqual(pending["zones"], ["a/b"])
         self.assertEqual(pending["files"], ["a/b/x.py", "a/b/y.py"])
         self.assertEqual(pending["batch"], diff.batch_id(git.toplevel(str(self.repo))))
-        self.assertIn("cordee rope diff", result.stdout)
-        self.assertIn(str(self.ws() / "draft.md"), result.stdout)
-        self.assertIn(str(self.ws() / "card.md"), result.stdout)
-        self.assertIn(str(self.ws() / "intent.md"), result.stdout)
-        self.assertIn(pending["dives"][0], result.stdout)
-
-    def test_rope_diff_shows_untracked_without_head(self):
-        (self.repo / "new.py").write_text("print('hi')\n")
-        result = run(self.repo, "rope", "diff")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("+print('hi')", result.stdout)
+        self.assertIn(f"  dive: {pending['dives'][0]}\n", result.stdout)
+        self.assertIn("cordee rope record <2 x right, wrong or idk>", result.stdout)
 
     def test_draw_prefers_sensitive(self):
         hunks = [Hunk("AGENTS.md", 1, 2), Hunk("x.py", 1, 2)]
@@ -245,13 +211,12 @@ class PreviousBatchTest(RepoTest):
 
     def edit(self, text):
         (self.repo / "a/b/x.py").write_text(text)
-        (self.ws / "intent.md").write_text("Change x.\n")
 
     def measure(self):
         return run(self.repo, "rope", "measure")
 
     def graded(self):
-        """measure, then what check leaves: pending.json becomes last.json."""
+        """measure, then what record leaves: pending.json becomes last.json."""
         result = self.measure()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         (self.ws / "pending.json").replace(self.ws / "last.json")
@@ -272,15 +237,6 @@ class PreviousBatchTest(RepoTest):
 
     def test_measures_again_after_retry_batch(self):
         self.graded()
-        self.assertEqual(run(self.repo, "rope", "tag", "retry-batch", "wrong", "value").returncode, 0)
-        self.edit("x = 4\n")
-        self.assertEqual(self.measure().returncode, 0)
-
-    def test_a_skipped_batch_leaves_the_next_measure_free(self):
-        self.graded()
-        commit(self.repo, {})
-        self.edit("x = 3\n")
-        self.assertEqual(self.measure().returncode, 0)
-        self.assertEqual(run(self.repo, "rope", "skip").returncode, 0)
+        self.assertEqual(run(self.repo, "rope", "record", "retry-batch", "--", "wrong value").returncode, 0)
         self.edit("x = 4\n")
         self.assertEqual(self.measure().returncode, 0)

@@ -1,27 +1,20 @@
 """cordee rope and its commands, from the start of a batch to the review of the last ones."""
 import dataclasses
-import itertools
 import json
 import os
 import random
 import secrets
-import shutil
 import statistics
-import sys
 import time
 from collections import Counter
 from pathlib import Path
 
-from cordee import diff, editor, git, journal, level, paths, progress, quiz, terminal, workspace, zones as zone_lib
+from cordee import diff, git, journal, level, paths, progress, workspace, zones as zone_lib
 from cordee.model import Form, Kind, Level, Outcome, Tag, Tension
 
-TAGS = list(Tag)
-ASKS = 3
 REVIEWED = 30
 LONG_QUIZ = 30 * 60
-COMMANDS = ("intent", "measure", "seal", "check", "answer", "tag", "skip", "diff", "review")
-PENDING = ("A quiz waits for the human: ask them to run cordee rope answer in their own terminal, or "
-           "cordee rope skip. Do nothing else.")
+COMMANDS = ("measure", "record", "review")
 
 
 def tension_of(top, ws, zone, cfg):
@@ -103,7 +96,7 @@ def month_start():
 
 
 def uncommitted(top, ws, change):
-    """True when the last graded batch is still in the working tree, on the HEAD it was measured on. After a
+    """True when the last recorded batch is still in the working tree, on the HEAD it was measured on. After a
     retry-batch its files differ from HEAD by design: the agent fixes them and the human asks for a new measure."""
     if not (ws / "last.json").exists():
         return False
@@ -113,7 +106,7 @@ def uncommitted(top, ws, change):
 
 
 def drop_measured(top, ws):
-    """Forgets an earlier measure never sealed. Once HEAD moved, its batch was committed without its quiz: a skip."""
+    """Forgets an earlier measure never recorded. Once HEAD moved, its batch was committed without its quiz: a skip."""
     if not (ws / "pending.json").exists():
         return
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
@@ -149,12 +142,7 @@ def measure(top, ws, cfg, keep):
     ctx.kept = keep and bool(reasons)
     lvl = level.level(change, zones, ctx, cfg)
     if lvl is Level.L0:
-        (ws / "intent.md").unlink(missing_ok=True)
         return 0
-    if not (ws / "intent.md").exists():
-        again = "cordee rope measure --keep" if keep else "cordee rope measure"
-        print(f"No intent: run cordee rope intent '<intent>', then {again} again.")
-        return 1
     new = [zone for zone in zones if journal.started(ws, zone) is None]
     if new:
         steps = ",".join(f"{zone}={Tension.first(ctx.familiar[zone])}" for zone in new)
@@ -164,215 +152,63 @@ def measure(top, ws, cfg, keep):
         print("Propose a split, or run cordee rope measure --keep if the human keeps the batch.")
         return 3
     dives = draw_hunks(change, ctx, cfg, lvl.questions + ctx.kept - 1, rng)
-    cited = [f"{top}/{hunk.path}:{hunk.start}-{hunk.end}" for hunk in dives]
+    cited = [f"{hunk.path}:{hunk.start}-{hunk.end}" for hunk in dives]
     pending = {"batch": batch, "level": lvl, "zones": zones, "questions": 1 + len(cited), "dives": cited,
-               "kept": ctx.kept, "sealed_at": None, "files": change.files, "head": diff.head(top)}
+               "kept": ctx.kept, "measured_at": time.time(), "files": change.files, "head": diff.head(top)}
     (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
-    print(f"Intent: {ws / 'intent.md'}")
-    print("Diff: run cordee rope diff")
     if cited:
-        print(f"Questions: {pending['questions']}, the first high, then {len(cited)} on a hunk of code:")
+        print(f"Questions: {pending['questions']}, the first high, then one on the block around each place:")
     else:
         print("Questions: 1, the high question.")
     for place in cited:
         print(f"  dive: {place}")
-    print("End the opening with these two lines, in the human's language:")
-    print(f"  {progress.header(ws, zones, journal.starts(ws))}")
-    print(f"  {quiz.INSTRUCTION}")
-    print(f"Write the draft to {ws / 'draft.md'}, then run cordee rope seal.")
-    print(f"The card goes to {ws / 'card.md'}.")
+    print(progress.header(ws, zones, journal.starts(ws)))
+    print(f"Once the human answered: {usage(pending['questions'])}")
     return 0
 
 
-def seal(top, ws, argv=()):
-    if not (ws / "pending.json").exists():
+def usage(questions):
+    return (f"cordee rope record <{questions} x right, wrong or idk> [tags] [-- the human's words]. "
+            f"Tags: {', '.join(Tag)}.")
+
+
+def record(ws, cfg, argv):
+    """Journals the answers of the measured batch, with the human's tags. Tags alone go to the last recorded one: the
+    human may contest a grade, or find the agent's error, once it is written."""
+    end = argv.index("--") if "--" in argv else len(argv)
+    given, words = argv[:end], " ".join(argv[end + 1:])
+    outcomes = [word for word in given if word in list(Outcome)]
+    tags = [Tag(word) for word in given if word in list(Tag)]
+    measured = (ws / "pending.json").exists()
+    late = not measured and not outcomes and bool(tags) and (ws / "last.json").exists()
+    if not measured and not late:
         print("No batch measured: run cordee rope measure first.")
         return 1
-    if not (ws / "draft.md").exists():
-        print(f"No draft: write {ws / 'draft.md'} first.")
+    batch = json.loads((ws / ("last.json" if late else "pending.json")).read_text(encoding="utf-8"))
+    questions = 0 if late else batch["questions"]
+    if len(outcomes) != questions or len(outcomes) + len(tags) != len(given) or (words and not tags):
+        print(usage(questions))
         return 1
-    pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
-    if diff.batch_id(top) != pending["batch"]:
-        print(f"The batch changed since cordee rope measure: delete {ws / 'draft.md'}, "
-              "then run cordee rope measure again.")
-        return 1
-    quiz_md = workspace.quiz_file(top)
-    if quiz_md.exists() and not (ws / "key").exists():
-        print(f"{quiz_md} is not the rope's: move it away, then run cordee rope seal again.")
-        return 1
-    opening, questions, problems = quiz.parse_draft((ws / "draft.md").read_text(encoding="utf-8"), top)
-    if len(questions) != pending["questions"]:
-        problems.append(f"{len(questions)} questions, write {pending['questions']}.")
-    for number, question in enumerate(questions, 1):
-        form = quiz.form_of(number)
-        if question.form != form:
-            problems.append(f"Question {number}: form {question.form}, write {form}.")
-        if form is Form.DIVE and number - 2 < len(pending["dives"]):
-            hunk_path = pending["dives"][number - 2].rpartition(":")[0]
-            if not any(entry.rpartition(":")[0] == hunk_path or entry == hunk_path for entry in question.see):
-                problems.append(f"Question {number}: See must cite {pending['dives'][number - 2]}.")
-    if problems:
-        print("\n".join(problems))
-        return 1
-    try:
-        git.exclude(quiz_md.name, top)
-    except OSError as error:
-        # Codex keeps .git read-only in its sandbox.
-        print(f"Cannot write {error.filename}: ask the human to add the line /{quiz_md.name} to it, then run "
-              "cordee rope seal again.")
-        return 1
-    intent = (ws / "intent.md").read_text(encoding="utf-8")
-    text, key = quiz.seal(intent, opening, questions, top, random.Random())
-    quiz_md.write_text(text, encoding="utf-8")
-    (ws / "key").write_text("\n".join(key) + "\n", encoding="utf-8")
-    (ws / "draft.md").unlink()
-    pending["sealed_at"] = time.time()
-    (ws / "pending.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
-    print(f"Sealed: {quiz_md} waits for the human.")
-    if "--no-open" not in argv:
-        editor.open_file(quiz_md)
-        other = editor.fallback(os.environ)
-        if other:
-            print(f"If {other} did not open it, the human runs {other} {quiz_md}, or cordee rope answer, "
-                  "in their own terminal.")
-    return 0
-
-
-def sealed(top, ws, verb):
-    """True when a quiz waits for its answers, else says why there is none to check or answer."""
-    if not (ws / "key").exists():
-        print(f"No quiz to {verb}: wait until the agent runs cordee rope seal.")
-        return False
-    if not workspace.quiz_file(top).exists():
-        print("QUIZ.md is gone from the repo's root: run cordee rope skip.")
-        return False
-    return True
-
-
-def check(top, ws, cfg, answered=False):
-    if not sealed(top, ws, "check"):
-        return 1
-    quiz_md = workspace.quiz_file(top)
-    pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
-    results = quiz.grade(quiz_md.read_text(encoding="utf-8"),
-                         (ws / "key").read_text(encoding="utf-8").splitlines())
-    # "I don't know" is a box too, so an empty question means the editor has not saved QUIZ.md yet. Not after
-    # answer: it ticks the boxes itself, and an empty question there is a reply never given in its tries.
-    if not answered and any(result.problem == quiz.UNTICKED for result in results):
-        print("Save QUIZ.md in your editor, then run cordee rope check again.")
-        return 1
-    before = replayed(ws, pending["zones"])
-    journal.append(ws, pending["batch"], Kind.BATCH, pending["zones"], pending["level"])
-    for result in results:
-        zones = pending["zones"]
-        if result.form is Form.DIVE:
-            hunk = pending["dives"][result.number - 2].rpartition(":")[0]
-            zones = [zone_lib.zone_of(hunk.removeprefix(top + "/"), cfg.zone_depth)]
-        journal.append(ws, pending["batch"], Kind.ANSWER, zones, f"{result.form}:{result.outcome}")
-        print(f"Question {result.number}: {result.outcome.says}")
-        if result.outcome is not Outcome.RIGHT:
-            print(f"  Hint: {result.hint}")
-        if result.problem:
-            print(f"  Problem: {result.problem}")
-    if (ws / "card.md").exists():
-        print(f"Where: {', '.join(pending['zones'])} ({', '.join(pending['files'])})")
-        os.replace(ws / "card.md", ws / "last-card.md")
-        print(terminal.readable((ws / "last-card.md").read_text(encoding="utf-8"), ws / "last-card.md"), end="")
-    else:
-        (ws / "last-card.md").unlink(missing_ok=True)
-    for line in progress.after(before, replayed(ws, pending["zones"]), journal.caught(ws, month_start())):
-        print(line)
-    pending["graded_at"] = time.time()
-    with open(ws / "times.tsv", "a", encoding="utf-8") as handle:
-        handle.write(f"{pending['batch']}\t{pending['sealed_at']}\t{pending['graded_at']}\n")
-    (ws / "last.json").write_text(json.dumps(pending, indent=2), encoding="utf-8")
-    # The repo may be on another drive than ~/.cordee, where os.replace fails.
-    shutil.move(quiz_md, ws / "last-quiz.md")
-    for name in ("pending.json", "key"):
-        (ws / name).unlink()
-    (ws / "intent.md").unlink(missing_ok=True)
-    return 0
-
-
-def ask(prompt):
-    try:
-        return input(prompt).strip()
-    except EOFError:
-        return None
-
-
-def tick(lines, number, choice):
-    """Ticks the choice-th box of question number in lines, and clears the others."""
-    current, seen = 0, 0
-    for index, line in enumerate(lines):
-        heading = quiz.SEALED_HEADING.fullmatch(line)
-        if heading:
-            current, seen = question_number(line), 0
-        elif current == number and quiz.SEALED_BOX.fullmatch(line):
-            seen += 1
-            lines[index] = ("- [x]" if seen == choice else "- [ ]") + line[5:]
-
-
-def question_number(heading):
-    return int(heading[3:].split(".")[0])
-
-
-def answer(top, ws, cfg):
-    if not sealed(top, ws, "answer"):
-        return 1
-    if not terminal.human():
-        print("No terminal here: the human runs cordee rope answer in their own terminal.")
-        return 1
-    quiz_md = workspace.quiz_file(top)
-    lines = quiz_md.read_text(encoding="utf-8").split("\n")
-    opening = list(itertools.takewhile(lambda line: not quiz.SEALED_HEADING.fullmatch(line), lines))
-    print(terminal.readable("\n".join(opening), quiz_md).rstrip())
-    questions = {}
-    for line in lines[len(opening):]:
-        box = quiz.SEALED_BOX.fullmatch(line)
-        if quiz.SEALED_HEADING.fullmatch(line):
-            number = question_number(line)
-            questions[number] = [line[3:]]
-        elif box:
-            questions[number].append(box.group(3) or box.group(4))
-    for number, (title, *boxes) in questions.items():
-        print(f"\n{title}")
-        for choice, text in enumerate(boxes, 1):
-            print(f"  {choice}. {text}")
-        for _ in range(ASKS):
-            reply = ask("Answer 1 to 4: ")
-            if reply in ("1", "2", "3", "4"):
-                tick(lines, number, int(reply))
-                break
-    quiz_md.write_text("\n".join(lines), encoding="utf-8")
-    print()
-    code = check(top, ws, cfg, answered=True)
-    last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
-    for _ in range(ASKS):
-        line = ask(f"Tags ({', '.join(TAGS)}, then -- words), empty for none: ")
-        if not line:
-            break
-        if record_tags(ws, last["batch"], last["zones"], line):
-            follow_up(ws, last["batch"], last["zones"], line)
-            break
-        print(f"Tags: {', '.join(TAGS)}.")
-    return code
-
-
-def record_tags(ws, batch, zones, line):
-    """Writes one tag record per tag in the line; False, and nothing written, when a tag is unknown."""
-    tags, _, words = line.partition(" -- ")
-    tags = tags.split()
-    if not tags or any(tag not in TAGS for tag in tags):
-        return False
+    before = replayed(ws, batch["zones"])
+    if measured:
+        record_answers(ws, cfg, batch, outcomes)
     for tag in tags:
-        journal.append(ws, batch, Kind.TAG, zones, tag, words.strip())
-    return True
+        journal.append(ws, batch["batch"], Kind.TAG, batch["zones"], tag, words)
+        to_do(ws, batch["batch"], batch["zones"], tag)
+    for line in progress.after(before, replayed(ws, batch["zones"]), journal.caught(ws, month_start())):
+        print(line)
+    return 0
 
 
-def follow_up(ws, batch, zones, line):
-    for tag in line.partition(" -- ")[0].split():
-        to_do(ws, batch, zones, Tag(tag))
+def record_answers(ws, cfg, pending, outcomes):
+    journal.append(ws, pending["batch"], Kind.BATCH, pending["zones"], pending["level"])
+    journal.append(ws, pending["batch"], Kind.ANSWER, pending["zones"], f"{Form.HIGH}:{outcomes[0]}")
+    for place, outcome in zip(pending["dives"], outcomes[1:]):
+        zone = zone_lib.zone_of(place.rpartition(":")[0], cfg.zone_depth)
+        journal.append(ws, pending["batch"], Kind.ANSWER, [zone], f"{Form.DIVE}:{outcome}")
+    with open(ws / "times.tsv", "a", encoding="utf-8") as handle:
+        handle.write(f"{pending['batch']}\t{pending['measured_at']}\t{time.time()}\n")
+    os.replace(ws / "pending.json", ws / "last.json")
 
 
 def to_do(ws, batch, zones, tag):
@@ -383,52 +219,6 @@ def to_do(ws, batch, zones, tag):
             print(f"Earlier {tag}: {r.words or 'no words'} ({r.batch})")
     if tag.advice:
         print(tag.advice)
-
-
-def relay(ws):
-    """The last graded batch's tags the agent acts on, each printed once: they are typed in the human's terminal,
-    which the agent never reads."""
-    if not (ws / "last.json").exists():
-        return
-    last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
-    mark = ws / "relayed"
-    shown = float(mark.read_text(encoding="utf-8")) if mark.exists() else 0
-    new = [r for r in journal.records(ws, Kind.TAG)
-           if r.batch == last["batch"] and r.epoch > shown and Tag(r.value).advice]
-    for r in new:
-        print(f"{r.value} on the last batch: {r.words or 'no words'}")
-        to_do(ws, r.batch, r.zones, Tag(r.value))
-    if new:
-        mark.write_text(repr(new[-1].epoch), encoding="utf-8")
-
-
-def tag(ws, argv):
-    if not (ws / "last.json").exists():
-        print("No graded batch: tag after cordee rope check.")
-        return 1
-    last = json.loads((ws / "last.json").read_text(encoding="utf-8"))
-    tags = list(itertools.takewhile(lambda word: word in TAGS, argv))
-    words = argv[len(tags):]
-    line = " ".join(tags) + " -- " + " ".join(words[1:] if words[:1] == ["--"] else words)
-    if not tags:
-        print(f"Tags: {', '.join(TAGS)}. Run cordee rope tag <tags> [words].")
-        return 1
-    record_tags(ws, last["batch"], last["zones"], line)
-    follow_up(ws, last["batch"], last["zones"], line)
-    return 0
-
-
-def skip(top, ws):
-    if not (ws / "pending.json").exists():
-        print("No quiz to skip: nothing waits, go on.")
-        return 1
-    pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
-    journal.append(ws, pending["batch"], Kind.SKIP, pending["zones"], pending["level"])
-    if (ws / "key").exists():
-        workspace.quiz_file(top).unlink(missing_ok=True)
-    for name in ("key", "draft.md", "pending.json", "intent.md"):
-        (ws / name).unlink(missing_ok=True)
-    return 0
 
 
 def share(part, whole):
@@ -444,8 +234,8 @@ def review(ws):
     times = {}
     if (ws / "times.tsv").exists():
         for row in (ws / "times.tsv").read_text(encoding="utf-8").splitlines():
-            name, sealed, done = row.split("\t")
-            times[name] = float(done) - float(sealed)
+            name, start, end = row.split("\t")
+            times[name] = float(end) - float(start)
     taken = [times[name] for name in batches if name in times]
     quick = [t for t in taken if t <= LONG_QUIZ]
     print(f"Batches: {len(batches)}")
@@ -466,30 +256,11 @@ def review(ws):
 def main(argv):
     top = git.toplevel()
     ws = workspace.path(top)
-    if argv[:1] == ["diff"]:
-        print(diff.text(top))
-        return 0
-    if argv[:1] == ["seal"]:
-        return seal(top, ws, argv)
-    if argv[:1] == ["tag"]:
-        return tag(ws, argv[1:])
-    if argv[:1] == ["skip"]:
-        return skip(top, ws)
     if argv[:1] == ["review"]:
         return review(ws)
     cfg = workspace.config(ws)
-    if argv[:1] == ["check"]:
-        return check(top, ws, cfg)
-    if argv[:1] == ["answer"]:
-        return answer(top, ws, cfg)
-    # Grading clears intent.md: the next batch's intent would go with it.
-    if (ws / "key").exists() or (ws / "draft.md").exists():
-        print(PENDING)
-        return 2
-    if argv[:1] == ["intent"]:
-        text = " ".join(argv[1:]) + "\n" if argv[1:] else sys.stdin.read()
-        (ws / "intent.md").write_text(text, encoding="utf-8")
-        return 0
+    if argv[:1] == ["record"]:
+        return record(ws, cfg, argv[1:])
     if argv[:1] == ["measure"]:
         return measure(top, ws, cfg, "--keep" in argv)
     zones, unknown = passed_zones(top, argv, cfg)
@@ -502,5 +273,4 @@ def main(argv):
         print(budget_line(top, ws, zones, cfg))
     taut = taut_zones(top, ws, cfg, zones)
     print(f"Taut zones: {', '.join(taut)}" if taut else "No taut zone.")
-    relay(ws)
     return 0

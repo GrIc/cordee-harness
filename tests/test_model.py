@@ -1,6 +1,6 @@
 import unittest
 
-from cordee.model import Level, Outcome, Tag, Tension
+from cordee.model import Level, Tag, Tension
 
 
 class ModelTest(unittest.TestCase):
@@ -30,7 +30,6 @@ class ModelTest(unittest.TestCase):
         self.assertEqual([(step.max_zones, step.max_unfamiliar) for step in Tension], [(4, 1), (2, 1), (1, 0)])
         self.assertEqual([tag for tag in Tag if tag.cancels], [Tag.RETRY_BATCH, Tag.UNCLEAR_QUESTION])
         self.assertEqual([tag for tag in Tag if tag.advice], [Tag.RETRY_BATCH, Tag.TUNE_HARNESS])
-        self.assertEqual(Outcome.IDK.says, "I don't know")
 
 
 if __name__ == "__main__":

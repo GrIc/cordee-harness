@@ -36,8 +36,8 @@ Failures, even if it all works:
 ## 2. Who and where
 
 - Developers first. Each has their own packs (section 4) and their own rope state. Several people work on one repo,
-  each with different packs: the repo holds nothing of Cordee but an untracked `QUIZ.md` while a quiz waits, and its
-  CI, shared by all, stays the repo's own.
+  each with different packs: the repo holds nothing of Cordee, and its CI, shared by all, stays the repo's
+  own.
 - Horizon, not built: data scientists, product owners and managers. The design keeps the door open and no more: notes
   are words, packs are not tied to code, the rope's high question rests on an intent.
 - Linux, macOS and Windows: the person works on all three. Everything new runs on the three, and CI tests it there.
@@ -145,12 +145,12 @@ After the 30-batch review, once real notes call for them, notes gain three field
 
 ### 4.4 Checking a batch
 
-`cordee lint` runs each installed pack's `check` on the batch's files that pack judges (the files of `cordee rope
-diff`, except deleted and binary ones) and on the base (`HEAD`) version of those same files that existed before the
-batch, keeping only the findings that are new. A new file counts whole; a finding on an unchanged line that was
-already present at its base line in `HEAD` is dropped. This baseline works for every function-level rule (such as
-`C901`, reported on the `def` line rather than on the branch added inside the function) and every tool, costs little
-because it only covers touched files, and avoids special cases tied to a tool or a language.
+`cordee lint` runs each installed pack's `check` on the batch's files that pack judges (those `cordee rope measure`
+counts, except deleted and binary ones) and on the base (`HEAD`) version of those same files that existed before the
+batch, keeping only the findings that are new. A new file counts whole; a finding on an unchanged line that was already
+present at its base line in `HEAD` is dropped. This baseline works for every function-level rule (such as `C901`,
+reported on the `def` line rather than on the branch added inside the function) and every tool, costs little because it
+only covers touched files, and avoids special cases tied to a tool or a language.
 
 A rule's level comes from its pack's `rules.tsv`; a rule not listed there is silver, since nothing binds before the
 human's yes. It prints the gold findings, then the silver ones as advice, at most 30 lines in all, then a count; it
@@ -211,20 +211,20 @@ Prose the person wrote and kept for months counts as confirmed habit: it may sta
 
 ## 5. Rope
 
-`docs/rope.md`, frozen in behavior until its 30-batch review, but for section 4.7 above and one batch after its first
-real use (decision 138: the quiz in the human's language, the flow before the questions, `QUIZ.md` in the repo). A
-refactor that keeps its behavior is allowed. Answering stays outside the agent's chat so the human, never the agent,
-gives the answer; a later voice add-on can follow the same rule.
+`docs/rope.md`, frozen in behavior until its 30-batch review, but for section 4.7 above and two batches after its first
+real uses: the quiz in the human's language, what was done before the questions (decision 138), then the quiz in the
+conversation, with no reviewer and no command for the human (decision 140). A refactor that keeps its behavior is
+allowed. The human, never the agent, gives the answer; a later voice add-on can follow the same rule.
 
 ## 6. Bill
 
 - Measure, delegated: the harness's share in `/usage` or ccusage, read at the 30-batch review.
 - Where 12% comes from: a target set in the review of 2026-12-14, half of the 24% of tokens the 4.x reviewer took
   over the kit's last 10 batches. No outside source gives a figure; it is recalibrated at the first review.
-- Levers Cordee owns, all without token: silence at L0; a fresh reviewer on a smaller model, with no history; checks
+- Levers Cordee owns, all without token: silence at L0; a quiz in the conversation, with no sub-agent; checks
   instead of prose (a principle turned into a check costs no more tokens in any later session); principles capped at
   40 lines per pack and printed only for packs that judge the repo; `cordee lint` capped at 30 lines.
-- At each 30-batch review: the reviewer's tokens per `retry-batch` catch, and a pruning pass on what the agent loads
+- At each 30-batch review: the quiz's tokens per `retry-batch` catch, and a pruning pass on what the agent loads
   each session (skills, MCP servers, instruction files), using `/usage`'s own advice. Cut what did not pay.
 
 ## 7. Deploy on a repo

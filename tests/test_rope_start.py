@@ -40,7 +40,7 @@ class RopeStartTest(RepoTest):
             result = run(self.repo, "rope", *args)
             self.assertEqual(result.returncode, 1, args)
             self.assertIn(f"Not a path in the repo: {args[-1]}.", result.stdout)
-            self.assertIn("Commands: intent, measure, seal, check, answer, tag, skip, diff, review.", result.stdout)
+            self.assertIn("Commands: measure, record, review.", result.stdout)
             self.assertNotIn("Budget", result.stdout)
         self.assertEqual(run(self.repo, "rope", "src").returncode, 0)
 
@@ -57,35 +57,6 @@ class RopeStartTest(RepoTest):
         journal.append(ws, "b1", "start", ["a/b", "c/d"], "x", "a/b=taut,c/d=slack")
         journal.append(ws, "b1", "start", ["e/f"], "x", "e/f=taut")
         self.assertEqual(run(self.repo, "rope").stdout.strip(), "Taut zones: a/b, e/f")
-
-    def test_start_stops_on_pending_quiz(self):
-        (self.ws() / "key").write_text("q\n")
-        result = run(self.repo, "rope", "a/b")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("A quiz waits for the human: ask them to run cordee rope answer in their own terminal, or "
-                      "cordee rope skip. Do nothing else.", result.stdout)
-        (self.ws() / "key").unlink()
-        (self.ws() / "draft.md").write_text("d\n")
-        self.assertEqual(run(self.repo, "rope").returncode, 2)
-
-    def test_intent_reads_stdin(self):
-        result = run(self.repo, "rope", "intent", input="Fix the rounding.\n")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.ws() / "intent.md").read_text(), "Fix the rounding.\n")
-
-    def test_intent_reads_its_arguments(self):
-        result = run(self.repo, "rope", "intent", "Fix the", "rounding.")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.ws() / "intent.md").read_text(), "Fix the rounding.\n")
-
-    def test_intent_waits_for_the_pending_quiz(self):
-        (self.ws() / "intent.md").write_text("Fix the rounding.\n")
-        for name in ("key", "draft.md"):
-            (self.ws() / name).write_text("q\n")
-            result = run(self.repo, "rope", "intent", "Add a currency.")
-            self.assertEqual((result.returncode, result.stdout), (2, rope.PENDING + "\n"), name)
-            self.assertEqual((self.ws() / "intent.md").read_text(), "Fix the rounding.\n")
-            (self.ws() / name).unlink()
 
     def test_context_dive_when_skipped(self):
         commit(self.repo, {"a/b/x.py": "x = 1\n"})

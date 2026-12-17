@@ -1,4 +1,4 @@
-"""The progress shown to the human: a header on the quiz and the state lines after grading."""
+"""The progress shown to the human: a header with the questions and the state lines after the answers."""
 from cordee import journal
 from cordee.model import Tension
 

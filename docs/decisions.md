@@ -1543,3 +1543,29 @@ Line counts are now git's, blank lines included, which supersedes decision 67: t
 (400 code lines) now count blank lines too.
 _Rejected:_ keeping blank lines out of the count (it brings the hand line-by-line parser back for a threshold that is
 only a net).
+
+## 140. The quiz happens in the conversation (2026-12-17)
+
+Replaces decision 138, and with it what only served `QUIZ.md`: decisions 126, 128, 129, 133 and 134, and the saved
+intent of 125. After one answer in `QUIZ.md`, the owner asked for fewer commands and a quiz in the chat: the file and
+`cordee rope check` broke the flow, and a dive on a regular expression taught nothing. Decision 139's batch tried it
+by hand: a short brief, two open questions, the answers in the owner's words, the grading by the agent. The owner
+found it conclusive: it made them read code they had not read.
+
+- The agent that wrote the batch asks and grades. There is no reviewer, no multiple choice, no key and no card.
+- The human types no command. The agent runs the four left: `cordee rope [zones]`, `measure`, `record` and `review`.
+  `record` takes one outcome per question, the tags and the human's words. Tags alone go to the last recorded batch:
+  the human reads the grade after they answered, so they can only contest it later.
+- `measure` still draws the hunk, so the agent cannot choose where the dive lands. The question is on the block that
+  holds it.
+- The agent commits locally once the human answered and nothing is left to redo. It never pushes.
+- A measured batch no longer stops the next one: with no file to answer, a stop would need a command to lift it. Left
+  uncommitted, it is measured again with what follows; committed without its result, it is a skip (decision 132).
+- Journals written before this decision read as they are.
+
+The price: the agent grades questions on its own code, so it can be lenient or hint at the answer. The skill asks it to
+quote the code, and the rope stays a brake, not a lock.
+_Rejected:_ keeping both ways to answer (two flows to maintain, and the trial settled it); a fresh reviewer that writes
+the questions for the conversation (about 50,000 tokens per batch, for questions the author writes with more context);
+multiple choice in the chat (the author would show its own right answer among two wrong ones, and an open answer shows
+more); keeping `skip` (committing already says it).

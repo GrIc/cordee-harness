@@ -44,10 +44,10 @@ def untracked(top):
     return [path for path in git.run("ls-files", "--others", "--exclude-standard", "-z", cwd=top).split("\0") if path]
 
 
-def text(top, context=3):
-    """The batch as one diff: what the reviewer reads and, without context, what the rope measures."""
+def text(top):
+    """The batch as one diff, without context lines."""
     # Pinned so the user's diff settings (noprefix, mnemonicPrefix, interHunkContext) do not change what measure parses.
-    options = ["--no-color", "--no-ext-diff", f"-U{context}", "--inter-hunk-context=0", "--src-prefix=a/",
+    options = ["--no-color", "--no-ext-diff", "-U0", "--inter-hunk-context=0", "--src-prefix=a/",
                "--dst-prefix=b/"]
     parts = [git.run("diff", *options, "--no-renames", base(top), cwd=top)]
     # git diff exits with 1 when the files differ, which they always do against /dev/null.
@@ -57,7 +57,7 @@ def text(top, context=3):
 
 
 def batch_id(top):
-    return hashlib.sha1(text(top, 0).encode()).hexdigest()[:12]
+    return hashlib.sha1(text(top).encode()).hexdigest()[:12]
 
 
 def _record_stat(added, deleted, path, counts, binary):
@@ -120,7 +120,7 @@ def measure(top, cfg=None):
     ignoring_blanks = git.run("diff", "--no-color", "--no-ext-diff", "-w", "--ignore-blank-lines", ref, cwd=top)
     statuses = [status for status in git.run("diff", "--name-status", "-z", "-M100%", ref, cwd=top).split("\0")
                 if re.fullmatch(r"[A-Z]\d*", status)]
-    return Change(files=files, hunks=_hunks(text(top, 0)), lines=counts, code_lines=code,
+    return Change(files=files, hunks=_hunks(text(top)), lines=counts, code_lines=code,
                   whitespace_only=changed and not new_files and "\n@@ " not in f"\n{ignoring_blanks}",
                   renames_only=changed and not new_files and bool(statuses) and all(s == "R100" for s in statuses),
                   binary=sorted(binary))

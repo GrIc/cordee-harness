@@ -1,4 +1,4 @@
-"""Where the rope keeps a repo's state, out of the repo but for the quiz, and its settings."""
+"""Where the rope keeps a repo's state, out of the repo, and its settings."""
 import hashlib
 import os
 import re
@@ -19,7 +19,7 @@ def home():
 
 
 def slug(toplevel):
-    """Each worktree has its own: two of them never share a pending quiz."""
+    """Each worktree has its own: two of them never share a measured batch."""
     real = os.path.realpath(toplevel)
     return f"{os.path.basename(real)}-{hashlib.sha1(real.encode()).hexdigest()[:8]}"
 
@@ -28,11 +28,6 @@ def path(toplevel):
     ws = home() / "workspaces" / slug(toplevel)
     ws.mkdir(parents=True, exist_ok=True)
     return ws
-
-
-def quiz_file(toplevel):
-    """At the repo's root, where the human finds it."""
-    return Path(toplevel, "QUIZ.md")
 
 
 def config(ws):

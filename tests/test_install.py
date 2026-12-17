@@ -163,10 +163,5 @@ class SkillTest(unittest.TestCase):
     def test_skill_names_every_command(self):
         text = SKILL.read_text()
         self.assertIn("cordee rope <zones>", text)
-        for command in ("measure", "seal", "answer", "check", "tag", "skip"):
+        for command in ("measure", "record"):
             self.assertIn(f"cordee rope {command}", text)
-
-    def test_skill_saves_the_intent_in_any_shell(self):
-        text = SKILL.read_text()
-        self.assertIn("cordee rope intent '<intent>'", text)
-        self.assertNotIn("printf", text)

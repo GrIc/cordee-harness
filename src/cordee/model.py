@@ -29,13 +29,10 @@ class Form(Word):
 
 
 class Outcome(Word):
-    """How a question was answered. says: the words the human reads."""
-    RIGHT = "right", "right"
-    WRONG = "wrong", "wrong"
-    IDK = "idk", "I don't know"
-
-    def __init__(self, _, says):
-        self.says = says
+    """How a question was answered, idk being "I don't know"."""
+    RIGHT = "right"
+    WRONG = "wrong"
+    IDK = "idk"
 
 
 class Level(Word):
@@ -49,7 +46,7 @@ class Level(Word):
 
 
 class Tag(Word):
-    """What the human says of a graded batch.
+    """What the human says of a recorded batch.
     cancels: the batch's misses do not count. recalls: the earlier ones of the same zones are shown again.
     advice: what the agent does with it, none when the tag is not for the agent."""
     RETRY_BATCH = ("retry-batch", True, False,
@@ -67,7 +64,7 @@ class Tension(Word):
     """From the loosest to the strictest. caveat: what the human reads after "is now <tension>"."""
     SLACK = "slack", 4, 1, ""
     NORMAL = "normal", 2, 1, ""
-    # The human tags after reading this line, and those tags cancel the miss that made the zone taut.
+    # The human may still contest the grade after this line: those tags cancel the miss that made the zone taut.
     TAUT = "taut", 1, 0, f", unless you tag the batch {' or '.join(tag for tag in Tag if tag.cancels)}"
 
     def __init__(self, _, max_zones, max_unfamiliar, caveat):
