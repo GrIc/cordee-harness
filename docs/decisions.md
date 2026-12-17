@@ -1606,3 +1606,22 @@ the 30-batch review would then count only the batches where the rope worked. `co
 _Rejected:_ starting old journals at their first date (every batch already roped would be listed as unroped); matching
 on the batch id (it is the hash of the working tree's diff, which an amend or one more line changes); a git hook that
 records each commit (a global `core.hooksPath` masks it); a trailer in the message (nothing is written in the repo).
+
+## 143. Questions on situations of use, and a lesson on "I don't know" (2026-12-17)
+
+The quiz of decision 142's batch was tagged `unclear-question`. The high question asked why the journal keeps one
+commit and not another, which is the agent's reason for an implementation detail. The dive was drawn on an argument
+passed to `git diff`, so it tested git. An earlier dive had landed on a regular expression in the same way, and
+forbidding syntax in the skill did not prevent the second one: it takes a rule on what to ask.
+
+- Each question is a situation of use, and the answer is what the module does there, and why. Two tests drop the bad
+  ones: knowing git or the language is enough to answer, or a wrong answer would not lead to misusing the module.
+- When the drawn block is plumbing, the agent climbs to the first caller that decides something, and says so.
+- On "I don't know" or a miss, the agent offers a lesson, then checks with a new question. Right there, the batch is
+  recorded `right`: the rope wants the human to follow at the commit, not to have known before.
+
+The price: climbing gives the agent some room to steer the dive, and the journal no longer tells an answer found alone
+from one found after a lesson.
+_Rejected:_ a longer list of forbidden questions (the list did not hold); weighing the draw by the kind of line (code
+that guesses what plumbing is, for a choice the agent makes better); an outcome of its own for a lesson (one more word
+in the journal, and no decision rests on it yet).

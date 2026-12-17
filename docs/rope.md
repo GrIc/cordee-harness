@@ -1,8 +1,8 @@
 # The rope: Cordee 5.0's comprehension loop
 
-Version 7, 2026-12-17 (decision 142: unroped commits in the review). Replaces the comprehension part of
-`cordee-v2-architecture-spec.md` (`/debrief`, optional prediction question). Versions 1 and 2 were in French
-(`la-corde.md`).
+Version 8, 2026-12-17 (decision 143: questions on situations of use, a lesson on "I don't know").
+Replaces the comprehension part of `cordee-v2-architecture-spec.md` (`/debrief`, optional prediction question).
+Versions 1 and 2 were in French (`la-corde.md`).
 
 ## 1. Intent
 
@@ -99,9 +99,16 @@ What it tests: the model the human holds at the level of their intent, against w
 asks one single idea (never a double question), answerable from the explained flow without hunting across files:
 - consequence: "With this batch, what happens when <situation from the intent>?"
 - reach: "What changes behavior outside <the intent's target>?"
-- trade-off or why: "Why does this flow do <X> instead of <Y>?"
+- trade-off: "In <situation>, the module does <X>. Does that suit you, and why?"
 
-It is an open question, answered in a sentence or two, without reading code line by line. "I don't know" is an answer.
+It is an open question, answered in a sentence or two, without reading code line by line. "I don't know" is an answer
+(section 7).
+
+Every question, high or dive, puts the human in a situation of use: the answer is what the module does there, and why.
+The agent drops a question when:
+- someone who knows git and the language, but not this module, could answer it;
+- a wrong answer would not make the human misuse the module or break it later. The agent's reasons for an
+  implementation detail fall here.
 
 ## 6. The dive
 
@@ -114,8 +121,10 @@ file that stays, is cited at the line next to the gap. Starting weights, to reca
 - 1 elsewhere.
 
 To avoid split-attention, the agent pastes or summarizes the drawn block and its caller directly in the conversation
-(with its path and lines), then asks one single question on it: a concrete input->output prediction in guided mode, or
-its role, what it protects or a side effect otherwise. Never on syntax, a regular expression, or two questions in one.
+(with its path and lines), then asks one single question on it, under the rule of section 5: a concrete input->output
+prediction in guided mode, or its role, what it protects or a side effect otherwise. When the block is plumbing (an
+argument passed on, a regular expression), the agent climbs to the first caller that decides something, says so, and
+asks there. Chance still picks the place; the agent only climbs from it.
 
 Why chance: the human does not know where the dive lands, so they keep the ability to go down anywhere, and the agent
 cannot steer the dive away from its weak spot. The draw, whether a dive comes and where, is seeded with the batch id
@@ -143,6 +152,10 @@ missed, without flattery. An answer is right when the point of the question is t
 Then comes any gap with the intent (or "none"). If a wrong answer exposes a mismatch on a decision the agent took
 alone, the agent confirms with the human before committing.
 
+On "I don't know" or a miss, the agent offers a lesson, and does not insist. On a yes it teaches: plain words, one
+concrete example, one step at a time. It asks whether it is clear, then checks with a new question on another situation.
+A right answer there is recorded `right`: the batch is understood. Without a lesson, the first answer is recorded.
+
 The human adds their remarks in their own words, with the answers or after the grading. The agent puts a
 tag only when those words call for it, and tells which one:
 - `retry-batch`: the agent did it wrong, or not what was wanted. The batch is redone with the human's note. The
@@ -169,7 +182,8 @@ Tension belongs to a person and a zone. It is computed from the local journal an
 `slack`, `normal`, `taut`.
 - A zone starts `normal`; `taut` where the person never committed (familiarity read from `git log`, no token). A zone
   that started `taut` stays `taut` until three right high answers in a row, even after the person's first commit there.
-- A wrong high answer or "I don't know", without `retry-batch` or `unclear-question`, makes the zone `taut`.
+- A wrong high answer or "I don't know", not made up for by a lesson (section 7) and without `retry-batch` or
+  `unclear-question`, makes the zone `taut`.
 - Three right high answers in a row in the zone loosen it one step.
 - A batch measured above L0, then committed without a recorded result, counts as skipped at the next `measure`. A
   skip puts the zone's next batch at L2, tension unchanged.

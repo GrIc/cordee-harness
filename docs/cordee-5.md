@@ -211,9 +211,10 @@ Prose the person wrote and kept for months counts as confirmed habit: it may sta
 
 ## 5. Rope
 
-`docs/rope.md`, frozen in behavior until its 30-batch review, but for section 4.7 above and two batches after its first
-real uses: the quiz in the human's language, what was done before the questions (decision 138), then the quiz in the
-conversation, with no reviewer and no command for the human (decision 140). A refactor that keeps its behavior is
+`docs/rope.md`, frozen in behavior until its 30-batch review, but for section 4.7 above and what its first real uses
+called for: the quiz in the human's language, what was done before the questions (decision 138), the quiz in the
+conversation, with no reviewer and no command for the human (decision 140), then questions on situations of use and a
+lesson on "I don't know" (decision 143). A refactor that keeps its behavior is
 allowed. The human, never the agent, gives the answer; a later voice add-on can follow the same rule.
 
 ## 6. Bill
