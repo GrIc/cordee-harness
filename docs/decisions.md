@@ -1569,3 +1569,21 @@ _Rejected:_ keeping both ways to answer (two flows to maintain, and the trial se
 the questions for the conversation (about 50,000 tokens per batch, for questions the author writes with more context);
 multiple choice in the chat (the author would show its own right answer among two wrong ones, and an open answer shows
 more); keeping `skip` (committing already says it).
+
+## 141. Explain visually first, adapt scaffolding to tension, never trap on lone decisions (2026-12-17)
+
+The first batch under decision 140 (`c2ad269`) showed that hiding the agent's lone decisions from the brief turned the
+high question into a trap, pointing at line ranges without showing the block or its caller forced cross-file hunting
+(split-attention), and packing two questions into one made the quiz feel like an exam rather than comprehension support.
+
+- The brief now comes before the questions with the agent's lone decisions stated upfront and a visual adapted to the
+  host interface (Mermaid or SVG/artifact in web/desktop/IDE, compact ASCII or Before/After table in a terminal).
+- Scaffolding adapts to tension (faded scaffolding / expertise reversal): when `measure` sees a `taut` or unfamiliar
+  zone, it prints a `Mode: guided` cue right before the quiz so the agent gives a visual, 2-3 named steps, a concrete
+  input->output trace and accessible prediction questions; `normal` gets a compact visual; `slack` stays brief.
+- Each question asks one single idea. For a dive, the agent shows or summarizes the drawn block and its caller right in
+  the conversation. If a wrong answer exposes a mismatch on a lone decision, the agent confirms before committing.
+
+_Rejected:_ per-agent UI detection via environment variables such as `CLAUDE_CODE_ENTRYPOINT` (fragile and against
+decision 136: the agent already knows what its interface renders); keeping lone decisions hidden until grading (traps
+the human instead of checking alignment); heavy diagrams in `slack` zones (expertise reversal slows familiar work).

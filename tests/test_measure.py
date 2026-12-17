@@ -99,6 +99,18 @@ class MeasureTest(RepoTest):
         self.assertEqual([r.words for r in starts], ["a/b=taut"])
         self.assertEqual(self.pending()["level"], "L2")
 
+    def test_measure_prints_guided_mode_when_taut_or_unfamiliar(self):
+        (self.repo / "a/b").mkdir(parents=True)
+        (self.repo / "a/b/x.py").write_text("x = 1\n")
+        unfamiliar = run(self.repo, "rope", "measure")
+        self.assertEqual(unfamiliar.returncode, 0, unfamiliar.stderr)
+        self.assertIn("Mode: guided", unfamiliar.stdout)
+        commit(self.repo, {"src/billing/inv.py": "x = 1\n"})
+        (self.repo / "src/billing/inv.py").write_text("x = 2\n")
+        normal = run(self.repo, "rope", "measure")
+        self.assertEqual(normal.returncode, 0, normal.stderr)
+        self.assertNotIn("Mode: guided", normal.stdout)
+
     def test_code_with_its_tests_and_docs_stays_in_budget(self):
         commit(self.repo, {"src/billing/inv.py": "x = 1\n", "tests/test_inv.py": "x = 1\n", "docs/inv.md": "x\n"})
         commit(self.repo, {"src/billing/inv.py": "x = 2\n"})

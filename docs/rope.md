@@ -1,6 +1,6 @@
 # The rope: Cordee 5.0's comprehension loop
 
-Version 5, 2026-12-17 (decision 140: the quiz in the conversation). Replaces the comprehension part of
+Version 6, 2026-12-17 (decision 141: guided visual brief, adaptive scaffolding). Replaces the comprehension part of
 `cordee-v2-architecture-spec.md` (`/debrief`, optional prediction question). Versions 1 and 2 were in French
 (`la-corde.md`).
 
@@ -53,7 +53,8 @@ comes at the batch, not at the push, so the rope brakes early enough.
 - The human can report an agent defect in the same reply as their answers, to feed future checks.
 - Soft brake, no git hook.
 - The quiz happens before the commit, in the conversation. The human types no command.
-- The human never answers before they were told what the batch does, and that brief never gives an answer away.
+- The human never answers before they were explained the batch (with a visual suited to the interface) and the agent's
+  lone decisions: the quiz checks alignment, never a hidden trap.
 - The human answers, never the agent. The agent grades against the code and quotes it.
 - One high question and one dive at most, plus one only when an over-budget batch was kept as is.
 - An error caused by the agent never tightens the rope.
@@ -95,14 +96,12 @@ The intent costs the human nothing:
 It stays in the conversation and is written nowhere.
 
 What it tests: the model the human holds at the level of their intent, against what the diff really does. The agent
-picks one of three forms, where intent and diff drift apart most:
+asks one single idea (never a double question), answerable from the explained flow without hunting across files:
 - consequence: "With this batch, what happens when <situation from the intent>?"
 - reach: "What changes behavior outside <the intent's target>?"
-- implicit decision: "Your intent said nothing about <X>. What did the agent choose?" Preferred when the agent
-  decided alone.
+- trade-off or why: "Why does this flow do <X> instead of <Y>?"
 
-It is an open question, answered in a sentence or two, without reading code line by line. The diff stays open for
-whoever wants to check. "I don't know" is an answer.
+It is an open question, answered in a sentence or two, without reading code line by line. "I don't know" is an answer.
 
 ## 6. The dive
 
@@ -114,8 +113,9 @@ file that stays, is cited at the line next to the gap. Starting weights, to reca
 - 2 in a `taut` zone;
 - 1 elsewhere.
 
-The question is on the block that holds the hunk, a function or a section, named with its lines: its role, what it
-protects, a side effect. Never on syntax or a regular expression: the first dive of that kind taught nothing.
+To avoid split-attention, the agent pastes or summarizes the drawn block and its caller directly in the conversation
+(with its path and lines), then asks one single question on it: a concrete input->output prediction in guided mode, or
+its role, what it protects or a side effect otherwise. Never on syntax, a regular expression, or two questions in one.
 
 Why chance: the human does not know where the dive lands, so they keep the ability to go down anywhere, and the agent
 cannot steer the dive away from its weak spot. The draw, whether a dive comes and where, is seeded with the batch id
@@ -128,15 +128,20 @@ The dive rate, per zone, applies to batches above L0:
 
 ## 7. The brief, the grading and tags
 
-The agent explains the batch in two parts, split by what the human may know before they answer.
+The agent explains the batch first, adapts its scaffolding to tension, and states any decisions it took alone upfront
+so the quiz checks comprehension rather than setting traps:
+- `Mode: guided` (`taut` or unfamiliar zone, signaled by `measure`): a visual suited to the host interface (Mermaid, or
+  SVG/artifact when supported and helpful, in web/desktop/IDE; compact ASCII or a Before/After table in a terminal),
+  2-3 named steps, one concrete input->output trace, and accessible questions.
+- `normal`: a short brief with a compact visual (flow or Before/After table).
+- `slack`: a brief of 2 lines, visual only if helpful, avoiding expertise reversal on familiar code.
 
-The brief comes before the questions: what the batch does, in two or three lines, then the zone's state as `measure`
-prints it. It gives no answer away: limit cases and what the agent decided alone wait for the grading.
+Then come the zone's state as `measure` prints it, the questions, and an invitation to add remarks.
 
 The grading comes after the answers. For each one, the agent quotes the lines that settle it and names what the answer
 missed, without flattery. An answer is right when the point of the question is there, even if a detail is missing.
-Then come the decisions the agent took alone and the gap with the intent, or "none", and a Mermaid diagram only when
-words are not enough.
+Then comes any gap with the intent (or "none"). If a wrong answer exposes a mismatch on a decision the agent took
+alone, the agent confirms with the human before committing.
 
 The human adds their remarks in their own words, with the answers or after the grading. The agent puts a
 tag only when those words call for it, and tells which one:
@@ -238,6 +243,9 @@ gives one factual line computed from the journal, for example:
 Zone src/billing: normal [##-] (2/3 before slack, budget 4 zones) | Repo: 5/8 zones at slack
 ```
 
+When any touched zone is `taut` or unfamiliar, `measure` also prints a `Mode: guided` line right before the agent
+writes the quiz, so the script leads the posture rather than relying on the agent's memory of the skill.
+
 `record` ends with the facts that changed: a zone that moved to another step, or the agent errors caught this month. No
 streak, no badge.
 
@@ -318,8 +326,8 @@ The slug's form, default doc patterns, exact command names.
 - Soft brake; quiz at the batch, before the commit; hybrid intent at no cost.
 - No global git hook; no co-change concerns in phase 1; the quiz in the conversation, graded by the agent, and no
   command for the human; refactor first among durable forms, with the subtraction rule; optional team mode.
-- The agent commits locally once the human answered and nothing is left to redo. L0 may chain or commit locally.
-  Never a push; 1 high question and 1 dive, one more only for a kept over-budget batch;
-  a factual progress line, no streak; light clarification with defaults; Mermaid only when words are not enough.
+- The agent commits locally once the human answered and nothing is left to redo or confirm. L0 may chain or commit
+  locally. Never a push; 1 high question and 1 dive, one more only for a kept over-budget batch; a factual progress
+  line, no streak; light clarification with defaults; visual before the questions, adapted to tension and interface.
 - A zone started `taut` stays so until three right high answers in a row; the strictest tension sets the budget;
   `cordee rope` takes the expected zones; `measure` after `retry-batch` is the human's choice.

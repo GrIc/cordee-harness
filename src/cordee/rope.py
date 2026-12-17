@@ -124,6 +124,10 @@ def draw(ws, batch):
     return random.Random(f"{salt.read_text(encoding='utf-8')} {batch}")
 
 
+def is_guided(ctx):
+    return any(t is Tension.TAUT for t in ctx.tension.values()) or not all(ctx.familiar.values())
+
+
 def measure(top, ws, cfg, keep):
     drop_measured(top, ws)
     change = diff.measure(top, cfg)
@@ -163,6 +167,9 @@ def measure(top, ws, cfg, keep):
     for place in cited:
         print(f"  dive: {place}")
     print(progress.header(ws, zones, journal.starts(ws)))
+    if is_guided(ctx):
+        print("Mode: guided (taut or unfamiliar) - visual + concrete trace first, show drawn blocks in chat, "
+              "one simple question per point.")
     print(f"Once the human answered: {usage(pending['questions'])}")
     return 0
 
