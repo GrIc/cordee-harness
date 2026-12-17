@@ -15,7 +15,7 @@ from cordee.model import Form, Kind, Level, Outcome, Tag, Tension
 REVIEWED = 30
 LONG_QUIZ = 30 * 60
 LISTED = 5
-COMMANDS = ("measure", "record", "review")
+COMMANDS = ("measure", "record", "bypass", "review")
 
 
 def tension_of(top, ws, zone, cfg):
@@ -180,6 +180,7 @@ def measure(top, ws, cfg, keep):
         print("Mode: guided (taut or unfamiliar) - visual + concrete trace first, show drawn blocks in chat, "
               "one simple question per point.")
     print(f"Once the human answered: {usage(pending['questions'])}")
+    print("Only if the human says they have no time: cordee rope bypass.")
     return 0
 
 
@@ -227,6 +228,30 @@ def record_answers(ws, cfg, pending, outcomes):
     os.replace(ws / "pending.json", ws / "last.json")
 
 
+def offers_uninstall(run):
+    """True at 3, 5, 8, 13... bypasses in a row: a human who keeps Cordee is asked less and less often."""
+    step, following = 3, 5
+    while step < run:
+        step, following = following, step + following
+    return run == step
+
+
+def bypass(ws):
+    """Lets the measured batch through without its quiz. It says nothing of what the human knows, so it neither costs
+    anything nor clears the dive an earlier skip left due."""
+    if not (ws / "pending.json").exists():
+        print("No batch measured: run cordee rope measure first.")
+        return 1
+    pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
+    journal.append(ws, pending["batch"], Kind.BYPASS, pending["zones"], pending["level"], parent(pending))
+    os.replace(ws / "pending.json", ws / "last.json")
+    print("Bypassed, at no cost for the next batch. Commit this one locally.")
+    run = journal.bypassed_in_a_row(ws)
+    if offers_uninstall(run):
+        print(f"{run} batches bypassed in a row: offer the human to uninstall Cordee. On a no, go on as before.")
+    return 0
+
+
 def to_do(ws, batch, zones, tag):
     if tag.recalls:
         earlier = [r for r in journal.records(ws, Kind.TAG)
@@ -265,7 +290,7 @@ def unroped_commits(top, cfg, parents):
 
 def review(top, ws, cfg):
     recs = journal.records(ws)
-    batches = list(dict.fromkeys(r.batch for r in recs if r.kind in (Kind.BATCH, Kind.SKIP)))[-REVIEWED:]
+    batches = list(dict.fromkeys(r.batch for r in recs if r.kind in journal.ROPED))[-REVIEWED:]
     mine = [r for r in recs if r.batch in batches]
     kinds = Counter(r.kind for r in mine)
     tags = Counter(r.value for r in mine if r.kind == Kind.TAG)
@@ -278,9 +303,10 @@ def review(top, ws, cfg):
     quick = [t for t in taken if t <= LONG_QUIZ]
     print(f"Batches: {len(batches)}")
     print(f"Answered: {share(kinds[Kind.BATCH], kinds[Kind.BATCH] + kinds[Kind.SKIP])}")
+    print(f"Bypassed: {kinds[Kind.BYPASS]}")
     print(f"Skips: {kinds[Kind.SKIP]}")
     # Batches journaled before decision 142 have no parent.
-    parents = [r.words for r in mine if r.kind in (Kind.BATCH, Kind.SKIP) and r.words]
+    parents = [r.words for r in mine if r.kind in journal.ROPED and r.words]
     unroped, looked_at = unroped_commits(top, cfg, parents)
     print(f"Unroped commits: {share(len(unroped), looked_at)}")
     for title in unroped[:LISTED]:
@@ -307,6 +333,8 @@ def main(argv):
         return review(top, ws, cfg)
     if argv[:1] == ["record"]:
         return record(ws, cfg, argv[1:])
+    if argv[:1] == ["bypass"]:
+        return bypass(ws)
     if argv[:1] == ["measure"]:
         return measure(top, ws, cfg, "--keep" in argv)
     zones, unknown = passed_zones(top, argv, cfg)

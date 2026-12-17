@@ -1625,3 +1625,23 @@ from one found after a lesson.
 _Rejected:_ a longer list of forbidden questions (the list did not hold); weighing the draw by the kind of line (code
 that guesses what plumbing is, for a choice the agent makes better); an outcome of its own for a lesson (one more word
 in the journal, and no decision rests on it yet).
+
+## 144. A batch can be bypassed when the human has no time (2026-12-17)
+
+Until now a human in a hurry could only commit without answering: a skip, which puts the zone's next batch at L2 and
+counts against `Answered`. That is a penalty for a busy day. `cordee rope bypass` lets the measured batch through when
+the human says they have no time. Cordee is paused for that batch and concludes nothing about what they know.
+
+- The agent commits locally right after, as it does after an answer. A human who commits without a word is still a skip.
+- A bypass is neutral both ways: the dive an earlier skip left due stays due, or bypassing would be a way to erase it.
+- At 3, 5, 8, 13... bypasses in a row in the repo, the agent offers to uninstall Cordee. A human who wants to keep it
+  is asked less and less often. An answered or skipped batch starts the count again.
+- `review` counts bypasses on a line of their own, out of `Answered`. They are among the last 30 batches, and their
+  commits are not listed as unroped.
+- `measure` prints the command, so the skill does not change.
+
+The price: nothing proves the human really said it, as for the answers.
+
+_Rejected:_ a pause of several batches or days (a state to keep and to forget about); offering to uninstall at every
+bypass past the third (it nags someone who said no); guessing a lack of time from a missing answer (it would hide the
+skips).

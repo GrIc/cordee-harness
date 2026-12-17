@@ -32,8 +32,8 @@ the agent commits there only once you allow it.
 Then ask your agent for a change in any git repo. It measures the batch at the end, and when the batch deserves a
 question it tells you what was done, then asks. Answer in your own words, with your remarks in the same reply: it
 tells you what you missed, redoes what you want redone, then commits locally. It never pushes. You have no command to
-type; if you skip the questions and commit yourself, the batch counts as skipped. `cordee rope review` sums up the
-last 30 batches.
+type. No time for the questions? Say so: the batch goes through, at no cost. If you commit yourself without a word, it
+counts as skipped, and the next batch there gets a closer question. `cordee rope review` sums up the last 30 batches.
 
 A repo on Cordee 4.x stays on the `v4.3.0` tag: 5.0 is not an upgrade path. 4.x lives on the `v4` branch.
 

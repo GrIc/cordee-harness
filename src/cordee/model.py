@@ -20,6 +20,7 @@ class Kind(Word):
     ANSWER = "answer"
     TAG = "tag"
     SKIP = "skip"
+    BYPASS = "bypass"
 
 
 class Form(Word):

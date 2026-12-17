@@ -1,12 +1,14 @@
 """The local journal: one append-only line per event, and the tension and dive rate replayed from it."""
 import time
 from collections import namedtuple
-from itertools import pairwise
+from itertools import pairwise, takewhile
 
 from cordee.model import Form, Kind, Outcome, Tag, Tension
 
 DIVE_START = 0.2
 DIVE_CAP = 0.8
+# How a batch above L0 can end.
+ROPED = (Kind.BATCH, Kind.SKIP, Kind.BYPASS)
 
 Record = namedtuple("Record", "epoch batch kind zones value words")
 
@@ -85,8 +87,14 @@ def dive_rate(ws, zone):
 
 
 def skipped(ws, zone):
-    mine = [r for r in records(ws) if zone in r.zones and r.kind != Kind.START]
+    mine = [r for r in records(ws, Kind.BATCH, Kind.SKIP) if zone in r.zones]
     return bool(mine) and mine[-1].kind == Kind.SKIP
+
+
+def bypassed_in_a_row(ws):
+    """How many of the repo's last batches were bypassed, with none answered or skipped since."""
+    last_first = reversed(records(ws, *ROPED))
+    return sum(1 for _ in takewhile(lambda r: r.kind == Kind.BYPASS, last_first))
 
 
 def starts(ws):

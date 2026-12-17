@@ -40,7 +40,7 @@ class RopeStartTest(RepoTest):
             result = run(self.repo, "rope", *args)
             self.assertEqual(result.returncode, 1, args)
             self.assertIn(f"Not a path in the repo: {args[-1]}.", result.stdout)
-            self.assertIn("Commands: measure, record, review.", result.stdout)
+            self.assertIn("Commands: measure, record, bypass, review.", result.stdout)
             self.assertNotIn("Budget", result.stdout)
         self.assertEqual(run(self.repo, "rope", "src").returncode, 0)
 

@@ -1,6 +1,6 @@
 # The rope: Cordee 5.0's comprehension loop
 
-Version 8, 2026-12-17 (decision 143: questions on situations of use, a lesson on "I don't know").
+Version 9, 2026-12-17 (decision 144: a batch can be bypassed when the human has no time).
 Replaces the comprehension part of `cordee-v2-architecture-spec.md` (`/debrief`, optional prediction question).
 Versions 1 and 2 were in French (`la-corde.md`).
 
@@ -38,8 +38,11 @@ The agent runs every command; the human only talks.
 `measure` refuses the next batch while the recorded one's files still differ from the HEAD it was measured on, so a
 batch is not quizzed again with the next one; after a `retry-batch` it measures them again, if the human asks.
 
-The harness never blocks a commit and installs no git hook. The brake is soft and acts on the next batch. Out of
-tokens, or in a hurry, the human just commits: the batch counts as skipped (section 8). A batch neither answered nor
+When the human says they have no time, the agent runs `cordee rope bypass` instead of `record`, then commits locally.
+The pause lasts that one batch and costs nothing (section 8).
+
+The harness never blocks a commit and installs no git hook. The brake is soft and acts on the next batch. If the human
+commits without a word, the batch counts as skipped (section 8). A batch neither answered nor
 committed is measured again with what comes next, since both are in the working tree. An agent that ignores
 `cordee rope` is not stopped: a hard block would bring back the commit gate, and the urge to get around it. The quiz
 comes at the batch, not at the push, so the rope brakes early enough.
@@ -187,6 +190,10 @@ Tension belongs to a person and a zone. It is computed from the local journal an
 - Three right high answers in a row in the zone loosen it one step.
 - A batch measured above L0, then committed without a recorded result, counts as skipped at the next `measure`. A
   skip puts the zone's next batch at L2, tension unchanged.
+- A bypassed batch changes nothing: no tension, no dive due, and the dive an earlier skip left due stays due. It says
+  the human had no time, not what they know. At 3, 5, 8, 13... bypasses in a row in the repo, `bypass` tells the agent
+  to offer to uninstall Cordee: a rope always bypassed is of no use. An answered or skipped batch starts the count
+  again.
 - Across several zones, the strictest tension sets the budget.
 
 ### What the research says about `batch-lines`
@@ -242,10 +249,10 @@ Where the brake acts:
 
 Nothing is written in the repo: no quiz file, no trailer, no CI job. Everything lives under
 `~/.cordee/workspaces/<slug>/`:
-- `pending.json`: the measured batch, until its result is recorded.
-- `last.json`: the last recorded batch.
-- `journal.tsv`, append-only: time, zones, level, question form, result (right, wrong, don't know, skipped), tags,
-  the human's words, and for a recorded or skipped batch the commit it was measured on.
+- `pending.json`: the measured batch, until its result is recorded or it is bypassed.
+- `last.json`: the last recorded or bypassed batch.
+- `journal.tsv`, append-only: time, zones, level, question form, result (right, wrong, don't know, skipped, bypassed),
+  tags, the human's words, and for a recorded, skipped or bypassed batch the commit it was measured on.
 - `times.tsv`: when each batch was measured and recorded.
 - `config.yml`, optional: extra sensitive entries, zone depth, doc patterns.
 - `salt`: drawn once, it seeds the dive draw with the batch id (section 6).
@@ -322,7 +329,7 @@ Failures, even if it all works:
 
 - The harness's share of tokens stays at 12% or less.
 - At least 3 real errors were caught (`retry-batch`) that the checks had missed.
-- The human answers at least one time in two (skips count against).
+- The human answers at least one time in two (skips count against, bypasses are counted apart).
 - `cordee rope review` also lists the unroped commits: those of the human, since the first of the 30 batches, whose
   parent is not a commit a batch was measured on. They show an agent that never ran `cordee rope`. Merges and commits
   that are docs, locks, whitespace or renames only are left out. It is a list to judge, not a count of missed quizzes:

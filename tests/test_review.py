@@ -30,6 +30,7 @@ class ReviewTest(RepoTest):
         self.assertEqual(result.stdout.splitlines(), [
             "Batches: 5",
             "Answered: 80% (4 of 5)",
+            "Bypassed: 0",
             "Skips: 1",
             "Unroped commits: none",
             "Caught by retry-batch: 1",
