@@ -67,9 +67,9 @@ def _record_stat(added, deleted, path, counts, binary):
         counts[path] = int(added) + int(deleted)
 
 
-def _numstat(top, ref, new_files):
+def _numstat(top, refs, new_files):
     counts, binary = {}, []
-    out = git.run("diff", "--no-ext-diff", "--numstat", "-z", "--no-renames", ref, cwd=top)
+    out = git.run("diff", "--no-ext-diff", "--numstat", "-z", "--no-renames", *refs, cwd=top)
     for entry in out.split("\0"):
         if entry:
             added, deleted, path = entry.split("\t", 2)
@@ -111,16 +111,23 @@ def _is_code(path, cfg):
 
 
 def measure(top, cfg=None):
-    cfg = cfg or Config()
-    ref, new_files = base(top), untracked(top)
-    counts, binary = _numstat(top, ref, new_files)
+    return _change(top, cfg or Config(), [base(top)], untracked(top), _hunks(text(top)))
+
+
+def committed(top, parent, commit, cfg):
+    """What a commit changes from its parent, without the hunks: no dive is drawn in it."""
+    return _change(top, cfg, [parent, commit], [], [])
+
+
+def _change(top, cfg, refs, new_files, hunks):
+    counts, binary = _numstat(top, refs, new_files)
     files = sorted([*counts, *binary])
     code = sum(n for path, n in counts.items() if _is_code(path, cfg))
     changed = bool(files)
-    ignoring_blanks = git.run("diff", "--no-color", "--no-ext-diff", "-w", "--ignore-blank-lines", ref, cwd=top)
-    statuses = [status for status in git.run("diff", "--name-status", "-z", "-M100%", ref, cwd=top).split("\0")
+    ignoring_blanks = git.run("diff", "--no-color", "--no-ext-diff", "-w", "--ignore-blank-lines", *refs, cwd=top)
+    statuses = [status for status in git.run("diff", "--name-status", "-z", "-M100%", *refs, cwd=top).split("\0")
                 if re.fullmatch(r"[A-Z]\d*", status)]
-    return Change(files=files, hunks=_hunks(text(top)), lines=counts, code_lines=code,
+    return Change(files=files, hunks=hunks, lines=counts, code_lines=code,
                   whitespace_only=changed and not new_files and "\n@@ " not in f"\n{ignoring_blanks}",
                   renames_only=changed and not new_files and bool(statuses) and all(s == "R100" for s in statuses),
                   binary=sorted(binary))

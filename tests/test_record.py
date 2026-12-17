@@ -30,7 +30,7 @@ class RecordTest(RepoTest):
         self.measured(zones=("a/b", "c"))
         result = self.record("right", "idk")
         self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
-        self.assertEqual(self.lines("batch"), [("b9", ["a/b", "c"], "L2", "")])
+        self.assertEqual(self.lines("batch"), [("b9", ["a/b", "c"], "L2", "0")])
         self.assertEqual(self.lines("answer"), [("b9", ["a/b", "c"], "high:right", ""),
                                                 ("b9", ["a/b"], "dive:idk", "")])
         self.assertFalse((self.ws / "pending.json").exists())

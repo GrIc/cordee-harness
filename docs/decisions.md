@@ -1587,3 +1587,22 @@ high question into a trap, pointing at line ranges without showing the block or 
 _Rejected:_ per-agent UI detection via environment variables such as `CLAUDE_CODE_ENTRYPOINT` (fragile and against
 decision 136: the agent already knows what its interface renders); keeping lone decisions hidden until grading (traps
 the human instead of checking alignment); heavy diagrams in `slack` zones (expertise reversal slows familiar work).
+
+## 142. The review lists the commits made without the rope (2026-12-17)
+
+Decision 132 sees a batch measured, then committed without its quiz. It misses an agent that never ran `cordee rope`:
+the 30-batch review would then count only the batches where the rope worked. `cordee rope review` now compares
+`git log` with the journal, with no token.
+
+- A recorded or skipped batch keeps in the journal the commit it was measured on, in the words column, unused on those
+  lines. A commit whose parent is none of them is unroped. Amending keeps the parent, so it changes nothing.
+- It looks at the human's own commits on the current branch, since the first of the last 30 batches. Merges and commits
+  that are docs, locks, whitespace or renames only are left out.
+- Batches journaled before this decision have no commit and are not used: until a new one is recorded, the line says
+  `none`.
+- It prints the share and up to five subjects, for the human to judge. Git cannot tell a commit written by hand from an
+  agent's, and a micro edit at L0, a batch split in two commits or a rebase are listed too.
+
+_Rejected:_ starting old journals at their first date (every batch already roped would be listed as unroped); matching
+on the batch id (it is the hash of the working tree's diff, which an amend or one more line changes); a git hook that
+records each commit (a global `core.hooksPath` masks it); a trailer in the message (nothing is written in the repo).

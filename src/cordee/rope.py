@@ -14,6 +14,7 @@ from cordee.model import Form, Kind, Level, Outcome, Tag, Tension
 
 REVIEWED = 30
 LONG_QUIZ = 30 * 60
+LISTED = 5
 COMMANDS = ("measure", "record", "review")
 
 
@@ -105,13 +106,18 @@ def uncommitted(top, ws, change):
     return not retried and last.get("head") == diff.head(top) and bool(set(last["files"]) & set(change.files))
 
 
+def parent(pending):
+    """The commit the batch was measured on, which stays its commit's parent even once amended."""
+    return pending["head"] or diff.EMPTY_TREE
+
+
 def drop_measured(top, ws):
     """Forgets an earlier measure never recorded. Once HEAD moved, its batch was committed without its quiz: a skip."""
     if not (ws / "pending.json").exists():
         return
     pending = json.loads((ws / "pending.json").read_text(encoding="utf-8"))
-    if pending.get("head") != diff.head(top):
-        journal.append(ws, pending["batch"], Kind.SKIP, pending["zones"], pending["level"])
+    if pending["head"] != diff.head(top):
+        journal.append(ws, pending["batch"], Kind.SKIP, pending["zones"], pending["level"], parent(pending))
     (ws / "pending.json").unlink()
 
 
@@ -122,6 +128,10 @@ def draw(ws, batch):
     if not salt.exists():
         salt.write_text(secrets.token_hex(16), encoding="utf-8")
     return random.Random(f"{salt.read_text(encoding='utf-8')} {batch}")
+
+
+def sensitive_files(change, cfg):
+    return [path for path in change.files if paths.is_sensitive(path, cfg)]
 
 
 def is_guided(ctx):
@@ -139,8 +149,7 @@ def measure(top, ws, cfg, keep):
     zones = zone_lib.of_change(change, cfg)
     batch = diff.batch_id(top)
     rng = draw(ws, batch)
-    ctx = dataclasses.replace(context(top, ws, zones, cfg, rng),
-                              sensitive=[path for path in change.files if paths.is_sensitive(path, cfg)])
+    ctx = dataclasses.replace(context(top, ws, zones, cfg, rng), sensitive=sensitive_files(change, cfg))
     reasons = level.over_budget(change, zones, ctx)
     # Spec 4: only a batch kept over budget goes to L2 with one more question.
     ctx.kept = keep and bool(reasons)
@@ -208,7 +217,7 @@ def record(ws, cfg, argv):
 
 
 def record_answers(ws, cfg, pending, outcomes):
-    journal.append(ws, pending["batch"], Kind.BATCH, pending["zones"], pending["level"])
+    journal.append(ws, pending["batch"], Kind.BATCH, pending["zones"], pending["level"], parent(pending))
     journal.append(ws, pending["batch"], Kind.ANSWER, pending["zones"], f"{Form.HIGH}:{outcomes[0]}")
     for place, outcome in zip(pending["dives"], outcomes[1:]):
         zone = zone_lib.zone_of(place.rpartition(":")[0], cfg.zone_depth)
@@ -232,7 +241,29 @@ def share(part, whole):
     return f"{round(100 * part / whole)}% ({part} of {whole})" if whole else "none"
 
 
-def review(ws):
+def unroped_commits(top, cfg, parents):
+    """The human's commits since the first of the roped batches' parents that start from none of them, as "sha subject"
+    from the latest, and how many commits were looked at. Those that would be L0 anyway are left out."""
+    if not parents:
+        return [], 0
+    since = "HEAD" if parents[0] == diff.EMPTY_TREE else f"{parents[0]}..HEAD"
+    log = git.run("log", "--first-parent", "--no-merges", "--no-show-signature", "--fixed-strings",
+                  "--regexp-ignore-case", f"--author=<{git.user_email()}>", "--format=%H%x09%P%x09%h %s", since,
+                  cwd=top, check=False) or ""
+    unroped, looked_at = [], 0
+    for line in filter(None, log.split("\n")):
+        commit, start, title = line.split("\t", 2)
+        start = start or diff.EMPTY_TREE
+        change = diff.committed(top, start, commit, cfg)
+        if not sensitive_files(change, cfg) and level.is_harmless(change, cfg):
+            continue
+        looked_at += 1
+        if start not in parents:
+            unroped.append(title)
+    return unroped, looked_at
+
+
+def review(top, ws, cfg):
     recs = journal.records(ws)
     batches = list(dict.fromkeys(r.batch for r in recs if r.kind in (Kind.BATCH, Kind.SKIP)))[-REVIEWED:]
     mine = [r for r in recs if r.batch in batches]
@@ -248,6 +279,14 @@ def review(ws):
     print(f"Batches: {len(batches)}")
     print(f"Answered: {share(kinds[Kind.BATCH], kinds[Kind.BATCH] + kinds[Kind.SKIP])}")
     print(f"Skips: {kinds[Kind.SKIP]}")
+    # Batches journaled before decision 142 have no parent.
+    parents = [r.words for r in mine if r.kind in (Kind.BATCH, Kind.SKIP) and r.words]
+    unroped, looked_at = unroped_commits(top, cfg, parents)
+    print(f"Unroped commits: {share(len(unroped), looked_at)}")
+    for title in unroped[:LISTED]:
+        print(f"  {title}")
+    if len(unroped) > LISTED:
+        print(f"  {len(unroped) - LISTED} more.")
     print(f"Caught by retry-batch: {tags[Tag.RETRY_BATCH]}")
     print(f"Unclear questions: {share(tags[Tag.UNCLEAR_QUESTION], kinds[Kind.ANSWER])}")
     print(f"Moves to taut: {journal.moves_to_taut(ws, set(batches))}")
@@ -263,9 +302,9 @@ def review(ws):
 def main(argv):
     top = git.toplevel()
     ws = workspace.path(top)
-    if argv[:1] == ["review"]:
-        return review(ws)
     cfg = workspace.config(ws)
+    if argv[:1] == ["review"]:
+        return review(top, ws, cfg)
     if argv[:1] == ["record"]:
         return record(ws, cfg, argv[1:])
     if argv[:1] == ["measure"]:

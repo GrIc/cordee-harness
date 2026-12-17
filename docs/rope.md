@@ -1,6 +1,6 @@
 # The rope: Cordee 5.0's comprehension loop
 
-Version 6, 2026-12-17 (decision 141: guided visual brief, adaptive scaffolding). Replaces the comprehension part of
+Version 7, 2026-12-17 (decision 142: unroped commits in the review). Replaces the comprehension part of
 `cordee-v2-architecture-spec.md` (`/debrief`, optional prediction question). Versions 1 and 2 were in French
 (`la-corde.md`).
 
@@ -231,7 +231,7 @@ Nothing is written in the repo: no quiz file, no trailer, no CI job. Everything 
 - `pending.json`: the measured batch, until its result is recorded.
 - `last.json`: the last recorded batch.
 - `journal.tsv`, append-only: time, zones, level, question form, result (right, wrong, don't know, skipped), tags,
-  the human's words.
+  the human's words, and for a recorded or skipped batch the commit it was measured on.
 - `times.tsv`: when each batch was measured and recorded.
 - `config.yml`, optional: extra sensitive entries, zone depth, doc patterns.
 - `salt`: drawn once, it seeds the dive draw with the batch id (section 6).
@@ -309,6 +309,10 @@ Failures, even if it all works:
 - The harness's share of tokens stays at 12% or less.
 - At least 3 real errors were caught (`retry-batch`) that the checks had missed.
 - The human answers at least one time in two (skips count against).
+- `cordee rope review` also lists the unroped commits: those of the human, since the first of the 30 batches, whose
+  parent is not a commit a batch was measured on. They show an agent that never ran `cordee rope`. Merges and commits
+  that are docs, locks, whitespace or renames only are left out. It is a list to judge, not a count of missed quizzes:
+  a commit written by hand, a micro edit at L0, a batch split in two commits or a rebase end up there too.
 - The median quiz takes under two minutes. It runs from `measure` to `record`, so it holds the agent's writing and
   grading too.
 - Under 20% of questions are tagged `unclear-question`.

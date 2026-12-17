@@ -32,12 +32,16 @@ def over_budget(change, zones, ctx):
     return reasons
 
 
+def is_harmless(change, cfg):
+    """Without a sensitive file, L0 whatever the zone and its tension."""
+    return (all(paths.is_doc(path, cfg) or paths.is_lock(path) for path in change.files)
+            or change.whitespace_only or change.renames_only)
+
+
 def is_l0(change, zones, ctx, cfg):
     if ctx.sensitive:
         return False
-    if all(paths.is_doc(path, cfg) or paths.is_lock(path) for path in change.files):
-        return True
-    if change.whitespace_only or change.renames_only:
+    if is_harmless(change, cfg):
         return True
     if len(change.files) != 1 or change.lines.get(change.files[0], 0) > MICRO_LINES:
         return False
