@@ -1645,3 +1645,22 @@ The price: nothing proves the human really said it, as for the answers.
 _Rejected:_ a pause of several batches or days (a state to keep and to forget about); offering to uninstall at every
 bypass past the third (it nags someone who said no); guessing a lack of time from a missing answer (it would hide the
 skips).
+
+## 145. A few words answer a question, multiple choice when it is too subtle (2026-12-17)
+
+On decision 144's batch, the high question was "what do you expect from Cordee on Thursday, and why?". The owner got
+the tension right and was first graded wrong for the dive still due, which the question did not name. They had to guess
+every aspect to cover, on an edge case: an exam, not a check that they follow.
+
+- A question names the one aspect it asks about, on a common situation, and a few words answer it. This drops the "and
+  why" of decision 143.
+- What the question did not name is never a miss. The agent tells it, and it does not count.
+- When the subject is too subtle for a few words, the agent asks it as multiple choice: three options a careful reader
+  could believe. The agent picks the form, by the situation and the impact. This reverses decision 140 on that point.
+- Both rules hold for the dive as for the high question.
+
+The price: a multiple choice can be answered right by luck, one time in three, and the agent that wrote the code also
+writes the options, so the right one may show. That is why it stays the second choice.
+_Rejected:_ closed yes or no questions only (luck is one in two, and they say little of what the human has in mind);
+multiple choice every time (picking an answer is easier than building one, and the owner found on decision 141's batch
+that free text shows what is really in mind); a word in the journal for the form used (no decision rests on it yet).

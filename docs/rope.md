@@ -1,6 +1,6 @@
 # The rope: Cordee 5.0's comprehension loop
 
-Version 9, 2026-12-17 (decision 144: a batch can be bypassed when the human has no time).
+Version 10, 2026-12-17 (decision 145: a few words answer a question, multiple choice when the subject is too subtle).
 Replaces the comprehension part of `cordee-v2-architecture-spec.md` (`/debrief`, optional prediction question).
 Versions 1 and 2 were in French (`la-corde.md`).
 
@@ -29,7 +29,7 @@ The agent runs every command; the human only talks.
    At L0 nothing happens: the agent goes on, or commits locally if the repo's git habits say so. At L1 or L2 it
    prints how many questions to ask and the places drawn for the dives.
 5. The agent writes a short brief and the questions in the conversation (sections 5 to 7), then stops.
-6. The human answers in their own words, with any remark in the same reply. The agent grades against the code, tells
+6. The human answers in a few words, with any remark in the same reply. The agent grades against the code, tells
    what it decided alone, and redoes what the human wants redone.
 7. The agent runs `cordee rope record` with each outcome, the tags (section 7) and the human's words, then commits
    locally once nothing is left to redo, without asking again. It never pushes. The result sets the zone's tension
@@ -100,14 +100,19 @@ It stays in the conversation and is written nowhere.
 
 What it tests: the model the human holds at the level of their intent, against what the diff really does. The agent
 asks one single idea (never a double question), answerable from the explained flow without hunting across files:
-- consequence: "With this batch, what happens when <situation from the intent>?"
-- reach: "What changes behavior outside <the intent's target>?"
-- trade-off: "In <situation>, the module does <X>. Does that suit you, and why?"
+- consequence: "With this batch, what happens to <one named thing> when <situation from the intent>?"
+- reach: "Which command, besides <the intent's target>, now behaves differently?"
+- trade-off: "In <situation>, which one does the module keep, <A> or <B>?"
 
-It is an open question, answered in a sentence or two, without reading code line by line. "I don't know" is an answer
-(section 7).
+Every question, high or dive, follows these rules:
+- It puts the human in a situation of use, a common one rather than an edge case. The answer is what the module does
+  there.
+- It names the one aspect it asks about, and a few words answer it, without reading code line by line. The answer can
+  be richer than yes or no, never an essay.
+- When the subject is too subtle for that, the agent asks it as multiple choice: three options a careful reader could
+  believe, with no hint at the right one. The agent chooses between the two forms, by the situation and the impact.
+- "I don't know" is an answer (section 7), in both forms.
 
-Every question, high or dive, puts the human in a situation of use: the answer is what the module does there, and why.
 The agent drops a question when:
 - someone who knows git and the language, but not this module, could answer it;
 - a wrong answer would not make the human misuse the module or break it later. The agent's reasons for an
@@ -151,9 +156,10 @@ so the quiz checks comprehension rather than setting traps:
 Then come the zone's state as `measure` prints it, the questions, and an invitation to add remarks.
 
 The grading comes after the answers. For each one, the agent quotes the lines that settle it and names what the answer
-missed, without flattery. An answer is right when the point of the question is there, even if a detail is missing.
-Then comes any gap with the intent (or "none"). If a wrong answer exposes a mismatch on a decision the agent took
-alone, the agent confirms with the human before committing.
+missed, without flattery. An answer is right when the aspect asked is there, even if a detail is missing. What the
+question did not name is never a miss: the agent tells it, and it does not count. Then comes any gap with the intent
+(or "none"). If a wrong answer exposes a mismatch on a decision the agent took alone, the agent confirms with the
+human before committing.
 
 On "I don't know" or a miss, the agent offers a lesson, and does not insist. On a yes it teaches: plain words, one
 concrete example, one step at a time. It asks whether it is clear, then checks with a new question on another situation.
@@ -285,8 +291,8 @@ Optional team mode: the same files, plus one line in `AGENTS.md`.
 - `brief.newcomer`: familiarity by author, on a path prefix instead of a contract's paths.
 - `contracts.SENSITIVE`: the kit's list, keeping agent instruction files, CI and IDE settings, dropping `cordee/`.
 
-Dropped: the multiple choice quiz with its key, contracts, drift, `map` and `contract` levels, trailers, the commit
-gate, the ledger, the cockpit, CI replay.
+Dropped: the multiple choice quiz in a file with its key, contracts, drift, `map` and `contract` levels, trailers, the
+commit gate, the ledger, the cockpit, CI replay.
 
 ## 11. Approaches considered
 
@@ -309,9 +315,15 @@ Where the high question comes from:
 - B. The intent and the diff. Chosen.
 
 Where the quiz is answered:
-- A. In the conversation, open questions graded by the agent. Chosen after a trial on a real batch (decision 140).
+- A. In the conversation, graded by the agent. Chosen after a trial on a real batch (decision 140).
 - B. In `QUIZ.md`, multiple choice, in the editor or at the terminal. Tried first, then dropped: the file and its
   commands broke the flow, and a fresh reviewer cost about 50,000 tokens per batch.
+
+What form the questions take:
+- A. Open ("what do you expect from the tool here, and why?"). Tried, then dropped: the human had to guess every aspect
+  the agent would grade (decision 145).
+- B. One named aspect, answered in a few words, with multiple choice when the subject is too subtle. Chosen.
+- C. Multiple choice every time. Rejected: the human picks an answer instead of building one.
 
 ## 12. What the rope does not do
 
