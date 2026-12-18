@@ -1,6 +1,6 @@
 # The rope: Cordee 5.0's comprehension loop
 
-Version 11, 2026-12-17 (decision 146: Cordee can be taken off one repo).
+Version 12, 2026-12-18 (decision 147: an intent gap is the code's, not a miss).
 Replaces the comprehension part of `cordee-v2-architecture-spec.md` (`/debrief`, optional prediction question).
 Versions 1 and 2 were in French (`la-corde.md`).
 
@@ -158,8 +158,9 @@ Then come the zone's state as `measure` prints it, the questions, and an invitat
 The grading comes after the answers. For each one, the agent quotes the lines that settle it and names what the answer
 missed, without flattery. An answer is right when the aspect asked is there, even if a detail is missing. What the
 question did not name is never a miss: the agent tells it, and it does not count. Then comes any gap with the intent
-(or "none"). If a wrong answer exposes a mismatch on a decision the agent took alone, the agent confirms with the
-human before committing.
+(or "none"). An answer that gives what the human meant, where the code does otherwise, is right: the gap is the
+code's, and the batch is redone (`retry-batch`) or the human keeps the code as it is. If a wrong answer exposes a
+mismatch on a decision the agent took alone, the agent confirms with the human before committing.
 
 On "I don't know" or a miss, the agent offers a lesson, and does not insist. On a yes it teaches: plain words, one
 concrete example, one step at a time. It asks whether it is clear, then checks with a new question on another situation.

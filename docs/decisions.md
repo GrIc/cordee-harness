@@ -1692,3 +1692,42 @@ repos with the space bar out of a repo (`undeploy` takes a path, which does it w
 uninstall acting on the current repo (the human expects it to leave the machine); a marker in the repo (nothing is
 written there) or in the workspace (each worktree has its own, and deleting the journal would lose it); `--purge`
 without a question (the notes are not rebuilt from git).
+
+## 147. Aim at a fleet that merges alone, and grade an intent gap as the code's (2026-12-18)
+
+After decision 146's quiz, the owner set the target 5.0 heads for: several agents code, push and merge pull requests
+on main while the human does something else. Two needs follow. Comprehension of what ships climbs away from the code
+as the fleet grows: a block, then a module, a feature, the product. And trust rests on what checks the work before it
+ships, so that an agent can be let to merge.
+
+The rope as it stands clashes with that on three points: a quiz blocks each batch, so the human is the fleet's
+bottleneck; the unit is a local batch, where a fleet delivers pull requests; the dive goes down to code blocks, where a
+human who reads ten pull requests a day stays at the feature. It holds on three: questions on situations of use
+(decision 143), tension per zone, and corrections that ripen from bronze to gold (`docs/cordee-5.md` section 4).
+
+The path, agreed with the owner. None of it is built before the 30-batch review:
+- a. Before coding, the agent states the situations of use of the change, each with its expected outcome, and the
+  human validates them. They become tests, and the quiz checks the human against what they validated.
+- b. The unit moves from the batch to the pull request. The quiz comes at merge time, without blocking the agent, on a
+  sample drawn by tension.
+- c. Tension per zone becomes a level of merge autonomy. Taut: the human merges. Normal: an agent merges on green
+  checks and the go of an independent reviewer agent, and the human reads a digest. Slack: auto-merge, with a sampled
+  audit. A zone loses a level on a revert, a `retry-batch` or a bug found after merge.
+- d. Trust rests on checkers: the repo's tests, the gold rules of the packs, an independent reviewer. Look at Claude
+  Approvals before building any of it (`docs/cordee-5.md` section 3).
+- e. Measured per zone: the `retry-batch` rate, reverts after merge, intent gaps found.
+
+During the ten atlas batches, (a) is tried by hand: the agent lists the situations before coding, and the human says
+whether they are the right ones.
+
+One change now, in the grading. On decision 146's batch, the owner's answer gave what they meant and the code did
+otherwise; it was graded as a miss. The agent now tells "the human did not understand" from "the code differs from
+what the human meant". An answer that gives the intended behavior is right. The gap is the code's, named as such, and
+the batch is redone (`retry-batch`) or the human keeps the code as it is.
+
+The price: the 30-batch review judges a rope already known to be a step, not the end; until then the rope still
+blocks each batch.
+
+_Rejected:_ dropping the quiz once agents merge (comprehension would stop instead of climbing); building (a) to (e)
+now (the rope has six real batches, its review comes first); grading an intent gap as a miss (it charges the human
+with the agent's error, and teaches them to answer what the code does instead of what they want).

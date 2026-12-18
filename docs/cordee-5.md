@@ -215,8 +215,9 @@ Prose the person wrote and kept for months counts as confirmed habit: it may sta
 called for: the quiz in the human's language, what was done before the questions (decision 138), the quiz in the
 conversation, with no reviewer and no command for the human (decision 140), questions on situations of use and a lesson
 on "I don't know" (decision 143), a bypass when the human has no time (decision 144), then questions a few words
-answer (decision 145), and leaving one repo (decision 146). A refactor that keeps its behavior is allowed. The human,
-never the agent, gives the answer; a later voice add-on can follow the same rule.
+answer (decision 145), leaving one repo (decision 146), and an intent gap graded as the code's (decision 147). A
+refactor that keeps its behavior is allowed. The human, never the agent, gives the answer; a later voice add-on can
+follow the same rule. Past the 30-batch review, the rope heads for a fleet of agents that merge alone (decision 147).
 
 ## 6. Bill
 
@@ -263,7 +264,8 @@ human would be quizzed twice. Leave the old kit first, in one batch of that repo
 3. Atlas leaves 4.x: strip the old kit in one batch (section 7), with no new Cordee code, so global hooks and
    `AGENTS.md` stop invoking 4.x.
 4. Ten roped batches on atlas: real product batches with the rope as it stands, building nothing new in Cordee, on
-   Linux and on Windows. Use a step-back prompt if the order of features gets in the way.
+   Linux and on Windows. Use a step-back prompt if the order of features gets in the way. Try by hand the
+   situations of use stated before coding (decision 147, point a).
 5. Minimal rules system: plain notes (no `--insist`, `--against` or routing), one pack, `cordee lint` on the diff
    with a baseline, principles at batch start, and the seed of that one pack. Consolidation stays a prompt, run only
    once real notes exist.

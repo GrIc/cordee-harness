@@ -28,7 +28,7 @@ You run every command; the human types none. Write to them in their language.
    - Dive: show each drawn block and its caller in chat. If it is plumbing, climb to the first caller that decides
      something, say so, and ask there. End with `measure`'s zone line, and invite remarks, "I don't know" included.
 6. Grade against the code: quote lines, name misses, no flattery. Right: the aspect asked is there; tell the rest, not
-   as a miss. Name any gap with the intent; redo what they ask. A miss on a lone decision: confirm before committing.
+   as a miss. Code off their intent is its gap, not their miss: right; redo what they ask. Lone decision missed: ask.
    - On "I don't know" or a miss, offer a lesson. On a yes, teach in plain words with one example, ask if it is clear,
      then check with a new situation: right there is recorded `right`. On a no, record the first answer.
 7. Run `cordee rope record <right|wrong|idk per question> [tags] [-- their words]`. Tag only what they said; say which.
