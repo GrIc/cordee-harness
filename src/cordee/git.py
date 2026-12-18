@@ -1,4 +1,5 @@
 """git calls."""
+import os
 import subprocess
 import sys
 
@@ -17,6 +18,16 @@ def run(*args, cwd=None, check=True, allow=(0,)):
 
 def toplevel(cwd=None):
     return run("rev-parse", "--show-toplevel", cwd=cwd)
+
+
+def enclosing(folder):
+    """The repo the folder is in, None out of any."""
+    return run("rev-parse", "--show-toplevel", cwd=folder, check=False)
+
+
+def common_dir(top):
+    """The git folder that a repo and all its worktrees share."""
+    return os.path.realpath(os.path.join(top, run("rev-parse", "--git-common-dir", cwd=top)))
 
 
 def user_email():

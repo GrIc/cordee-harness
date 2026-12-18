@@ -1,6 +1,6 @@
 # The rope: Cordee 5.0's comprehension loop
 
-Version 10, 2026-12-17 (decision 145: a few words answer a question, multiple choice when the subject is too subtle).
+Version 11, 2026-12-17 (decision 146: Cordee can be taken off one repo).
 Replaces the comprehension part of `cordee-v2-architecture-spec.md` (`/debrief`, optional prediction question).
 Versions 1 and 2 were in French (`la-corde.md`).
 
@@ -198,8 +198,11 @@ Tension belongs to a person and a zone. It is computed from the local journal an
   skip puts the zone's next batch at L2, tension unchanged.
 - A bypassed batch changes nothing: no tension, no dive due, and the dive an earlier skip left due stays due. It says
   the human had no time, not what they know. At 3, 5, 8, 13... bypasses in a row in the repo, `bypass` tells the agent
-  to offer to uninstall Cordee: a rope always bypassed is of no use. An answered or skipped batch starts the count
-  again.
+  to offer to take Cordee off this repo (`cordee undeploy`): a rope always bypassed is of no use. An answered or
+  skipped batch starts the count again.
+- In a repo Cordee left (`cordee undeploy`), every `cordee rope` command says so in one line and does nothing else,
+  worktrees included. `cordee deploy`, or `cordee install` run from the repo, turns it back on, with its journal as
+  it was.
 - Across several zones, the strictest tension sets the budget.
 
 ### What the research says about `batch-lines`

@@ -9,6 +9,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from cordee import install
+from tests import helpers
 from tests.helpers import CORDEE, ROOT, repo, run
 
 SKILL = ROOT / "skills" / "rope" / "SKILL.md"
@@ -95,6 +96,70 @@ class InstallTest(unittest.TestCase):
         if WINDOWS:
             self.assertIn("restart your editor", result.stdout)
 
+    def test_uninstall_removes_what_install_made(self):
+        for sign in (".claude", ".codex", ".copilot", ".gemini/config"):
+            (self.home / sign).mkdir(parents=True)
+        run(self.repo, "install")
+        (self.home / ".codex").rmdir()
+        result = run(self.repo, "uninstall")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for folder in install.SKILL_DIRS:
+            self.assertFalse(os.path.lexists(self.home / folder / "rope"), folder)
+            self.assertTrue((self.home / folder).is_dir(), folder)
+        self.assertEqual(os.listdir(self.home / ".local" / "bin"), [])
+        self.assertTrue((ROOT / "skills" / "rope" / "SKILL.md").is_file())
+
+    def test_uninstall_keeps_the_journals_unless_purged(self):
+        (self.home / ".claude").mkdir()
+        run(self.repo, "install")
+        run(self.repo, "rope")
+        cordee_home = self.home / ".cordee"
+        result = run(self.repo, "uninstall")
+        self.assertIn(f"Kept {cordee_home}", result.stdout)
+        self.assertTrue((cordee_home / "workspaces").is_dir())
+        for answer in ("", "n\n", "oui\n"):
+            result = run(self.repo, "uninstall", "--purge", input=answer)
+            self.assertIn("[y/N]", result.stdout)
+            self.assertIn(f"Kept {cordee_home}", result.stdout, answer)
+        result = run(self.repo, "uninstall", "--purge", input="y\n")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"Deleted {cordee_home}", result.stdout)
+        self.assertFalse(cordee_home.exists())
+
+    def test_uninstall_leaves_what_is_not_ours(self):
+        skills = self.home / ".claude" / "skills"
+        skills.mkdir(parents=True)
+        (skills / "rope").mkdir()
+        bin_dir = self.home / ".local" / "bin"
+        bin_dir.mkdir(parents=True)
+        (bin_dir / "cordee").write_text("mine")
+        result = run(self.repo, "uninstall")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue((skills / "rope").is_dir())
+        self.assertEqual((bin_dir / "cordee").read_text(), "mine")
+        self.assertEqual(result.stdout.count("not ours: left as it is"), 2, result.stdout)
+
+    @unittest.skipIf(WINDOWS, "a symlink needs developer mode on Windows")
+    def test_uninstall_leaves_a_link_to_another_clone(self):
+        skills = self.home / ".claude" / "skills"
+        skills.mkdir(parents=True)
+        (skills / "rope").symlink_to(self.tmp.name)
+        result = run(self.repo, "uninstall")
+        self.assertTrue((skills / "rope").is_symlink())
+        self.assertIn("not ours: left as it is", result.stdout)
+
+    def test_uninstall_refuses_an_unknown_option(self):
+        result = run(self.repo, "uninstall", "--all")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("usage: cordee uninstall [--purge]", result.stdout)
+
+    def test_cmd_launcher_ends_on_the_line_it_runs_from(self):
+        """cordee uninstall deletes the .cmd that runs it: cmd must not read a line after it."""
+        lines = install.cmd_launcher(CORDEE).split("\r\n")
+        for line in lines:
+            if "%CORDEE%" in line:
+                self.assertTrue(line.endswith(" & exit /b"), line)
+
     def test_launchers_run_the_clone_script(self):
         cmd = install.cmd_launcher(CORDEE)
         self.assertTrue(cmd.startswith("@rem cordee launcher\r\n"))
@@ -146,6 +211,18 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual((bin_dir / "cordee.cmd").read_text(), "mine")
         self.assertIn("not ours", result.stdout)
+
+    @unittest.skipUnless(WINDOWS, "Windows only")
+    def test_uninstall_from_the_cmd_launcher(self):
+        (self.home / ".claude").mkdir()
+        run(self.repo, "install")
+        cmd = self.home / ".local" / "bin" / "cordee.cmd"
+        result = subprocess.run([str(cmd), "uninstall"], capture_output=True, text=True, cwd=self.repo,
+                                env=helpers.env(self.tmp.name))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("cannot be found", result.stdout + result.stderr)
+        self.assertFalse(cmd.exists())
+        self.assertFalse(os.path.lexists(self.home / ".claude" / "skills" / "rope"))
 
     @unittest.skipUnless(WINDOWS, "Windows only")
     def test_launcher_keeps_an_accented_path(self):

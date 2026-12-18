@@ -35,6 +35,13 @@ tells you what you missed, redoes what you want redone, then commits locally. It
 type. No time for the questions? Say so: the batch goes through, at no cost. If you commit yourself without a word, it
 counts as skipped, and the next batch there gets a closer question. `cordee rope review` sums up the last 30 batches.
 
+Cordee is on in every repo. `cordee undeploy` takes it off the repo you are in, or the one whose path you pass: the
+rope goes silent there and in its worktrees, and stays on in your other repos. Its journal stays, and the command
+prints its folder. `cordee deploy`, or `cordee install` run from the repo, turns it back on.
+
+`cordee uninstall` removes the command and the skill links that install made. It keeps `~/.cordee/`, the journals and
+the notes: `cordee uninstall --purge` deletes that folder too, once you answer `y`.
+
 A repo on Cordee 4.x stays on the `v4.3.0` tag: 5.0 is not an upgrade path. 4.x lives on the `v4` branch.
 
 ## Settings

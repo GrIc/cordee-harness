@@ -1664,3 +1664,31 @@ writes the options, so the right one may show. That is why it stays the second c
 _Rejected:_ closed yes or no questions only (luck is one in two, and they say little of what the human has in mind);
 multiple choice every time (picking an answer is easier than building one, and the owner found on decision 141's batch
 that free text shows what is really in mind); a word in the journal for the form used (no decision rests on it yet).
+
+## 146. Leave one repo with undeploy, the machine with uninstall (2026-12-17)
+
+Decision 144 offers to uninstall Cordee after several bypasses in a row, and nothing did it. The bypasses are counted
+per repo, and a human tired of the rope in one repo may want it in the others. Two pairs of commands, on the owner's
+call:
+
+- `cordee deploy [repo]` and `cordee undeploy [repo]`: the repo is the one given, else the current one. A repo is on
+  until undeployed. Its shared git folder goes in `~/.cordee/off.txt`, so its worktrees follow, the ones made later
+  included, and deleting its journal does not bring it back. Each `cordee rope` command there answers with one line.
+  A batch measured before leaving is forgotten, or it would count as a skip on return. The bypass offer names
+  `cordee undeploy`.
+- `cordee install` and `cordee uninstall`: the command and the skill links. Run from a repo, `install` deploys it too:
+  the human who installs there expects the rope there. `uninstall` removes from
+  every skill folder what links to this clone, even for an agent removed since, and leaves the rest. It keeps
+  `~/.cordee`; `--purge` deletes it after a `y` typed by the human, so an agent running it alone gets a no.
+- On Windows, each line of `cordee.cmd` that runs Python ends with `& exit /b`: cmd reads a batch file line by line,
+  and `uninstall` deletes the file under it.
+
+The price: the agent still loads the skill and runs one command per batch in an undeployed repo; a repo moved
+elsewhere is on again; commits made meanwhile show as unroped in the review after a return; a link to an older clone
+is left for the human to remove.
+
+_Rejected:_ a repo off until deployed (one more step in each new repo, for a first use that already works); picking
+repos with the space bar out of a repo (`undeploy` takes a path, which does it with no terminal code on three systems);
+uninstall acting on the current repo (the human expects it to leave the machine); a marker in the repo (nothing is
+written there) or in the workspace (each worktree has its own, and deleting the journal would lose it); `--purge`
+without a question (the notes are not rebuilt from git).

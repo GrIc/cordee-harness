@@ -73,9 +73,14 @@ class BypassTest(RepoTest):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(journal.skipped(self.ws, "a/b"))
 
-    def test_uninstalling_is_offered_at_3_5_then_8_in_a_row(self):
+    def test_undeploy_is_offered_at_3_5_then_8_in_a_row(self):
         offered = [number for number in range(1, 10) if OFFER in self.bypassed(number)]
         self.assertEqual(offered, [3, 5, 8])
+
+    def test_the_offer_names_the_command(self):
+        self.bypassed(1)
+        self.bypassed(2)
+        self.assertIn("cordee undeploy", self.bypassed(3))
 
     def test_an_answered_batch_starts_the_count_again(self):
         self.bypassed(1)

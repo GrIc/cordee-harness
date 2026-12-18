@@ -6,6 +6,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from cordee import git
+
 
 @dataclass
 class Config:
@@ -28,6 +30,29 @@ def path(toplevel):
     ws = home() / "workspaces" / slug(toplevel)
     ws.mkdir(parents=True, exist_ok=True)
     return ws
+
+
+def repos_off():
+    """The git folders of the repos Cordee left. Out of the workspaces, so deleting a journal does not bring it back."""
+    file = home() / "off.txt"
+    return file.read_text(encoding="utf-8").splitlines() if file.is_file() else []
+
+
+def is_off(top):
+    return git.common_dir(top) in repos_off()
+
+
+def turn_off(top):
+    write_off([*repos_off(), git.common_dir(top)])
+
+
+def turn_on(top):
+    write_off(folder for folder in repos_off() if folder != git.common_dir(top))
+
+
+def write_off(folders):
+    home().mkdir(parents=True, exist_ok=True)
+    (home() / "off.txt").write_text("".join(f"{folder}\n" for folder in dict.fromkeys(folders)), encoding="utf-8")
 
 
 def config(ws):

@@ -1,8 +1,11 @@
-"""Links the command and the agent skill into the home folder."""
+"""Links the command and the agent skill into the home folder, and takes them away."""
 import os
+import shutil
 import stat
 import subprocess
 from pathlib import Path
+
+from cordee import deploy, git, workspace
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 # Each skill folder, and the home folders that show an agent reading it is installed. Codex, opencode and Cursor all
@@ -31,8 +34,9 @@ def link(target, place):
 def cmd_launcher(script):
     lines = ["@rem cordee launcher", "@echo off", "setlocal", f'set "CORDEE={script}"',
              "where py >nul 2>nul && goto py", "where python >nul 2>nul && goto python",
-             'python3 -X utf8 "%CORDEE%" %*', "exit /b", ":py", 'py -3 -X utf8 "%CORDEE%" %*', "exit /b",
-             ":python", 'python -X utf8 "%CORDEE%" %*']
+             'python3 -X utf8 "%CORDEE%" %* & exit /b', ":py", 'py -3 -X utf8 "%CORDEE%" %* & exit /b',
+             ":python", 'python -X utf8 "%CORDEE%" %* & exit /b']
+    # cmd reads a batch file line by line: once cordee uninstall deleted it, a next line would not be found.
     return "\r\n".join(lines) + "\r\n"
 
 
@@ -48,7 +52,7 @@ def sh_launcher(script):
 
 def launcher(text, place, encoding):
     """Windows runs neither a shebang nor a symlink made without developer mode, so the command is a small file."""
-    if place.exists() and b"cordee launcher" not in b"\n".join(place.read_bytes().split(b"\n")[:2]):
+    if place.exists() and not is_launcher(place):
         print(f"{place} is not ours: move it away, then run cordee install again.")
         return False
     place.write_bytes(text.encode(encoding))
@@ -56,10 +60,18 @@ def launcher(text, place, encoding):
     return True
 
 
+def is_launcher(place):
+    return b"cordee launcher" in b"\n".join(place.read_bytes().split(b"\n")[:2])
+
+
+def is_junction(place):
+    return os.name == "nt" and os.lstat(place).st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+
+
 def junction(target, place):
     """A junction needs no right on Windows, where a symlink needs developer mode, and it follows the clone."""
     if os.path.lexists(place):
-        if os.lstat(place).st_reparse_tag != stat.IO_REPARSE_TAG_MOUNT_POINT:
+        if not is_junction(place):
             print(f"{place} is not ours: move it away, then run cordee install again.")
             return False
         os.rmdir(place)
@@ -90,4 +102,62 @@ def main(argv):
     if os.path.normcase(str(bin_dir)) not in map(os.path.normcase, os.environ.get("PATH", "").split(os.pathsep)):
         print(f"Add {bin_dir} to your user PATH, then restart your editor so its terminals see it." if windows
               else f"Add {bin_dir} to your PATH.")
+    top = git.enclosing(os.getcwd())
+    if top:
+        deploy.turn_on(top)
     return 0 if done else 1
+
+
+def unlink(target, place):
+    """Removes a link or junction to this clone, and leaves anything else, a link to another clone included."""
+    if not os.path.lexists(place):
+        return True
+    if not (place.is_symlink() or is_junction(place)) or os.path.realpath(place) != os.path.realpath(target):
+        print(f"{place} is not ours: left as it is.")
+        return False
+    (os.rmdir if is_junction(place) else os.unlink)(place)
+    print(f"Removed {place}")
+    return True
+
+
+def drop_launcher(place):
+    if not place.exists():
+        return True
+    if not is_launcher(place):
+        print(f"{place} is not ours: left as it is.")
+        return False
+    place.unlink()
+    print(f"Removed {place}")
+    return True
+
+
+def uninstall(argv):
+    if argv not in ([], ["--purge"]):
+        print("usage: cordee uninstall [--purge]")
+        return 1
+    home = Path.home()
+    bin_dir = home / ".local" / "bin"
+    if os.name == "nt":
+        done = all([drop_launcher(bin_dir / "cordee.cmd"), drop_launcher(bin_dir / "cordee")])
+    else:
+        done = unlink(ROOT / "bin" / "cordee", bin_dir / "cordee")
+    # Every folder, since an agent may have been removed after install.
+    for folder in SKILL_DIRS:
+        done = unlink(ROOT / "skills" / "rope", home / folder / "rope") and done
+    cordee_home = workspace.home()
+    if cordee_home.exists() and argv and agreed(f"Delete {cordee_home}, with the journals, the notes and the repos "
+                                                "Cordee left? [y/N] "):
+        shutil.rmtree(cordee_home)
+        print(f"Deleted {cordee_home}.")
+    elif cordee_home.exists():
+        print(f"Kept {cordee_home}, with the journals and the notes: delete that folder to erase them.")
+    return 0 if done else 1
+
+
+def agreed(question):
+    """Only the human says yes: an agent running the command without a terminal gets a no."""
+    try:
+        return input(question).strip().lower() in ("y", "yes")
+    except EOFError:
+        print()
+        return False

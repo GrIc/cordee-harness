@@ -228,7 +228,7 @@ def record_answers(ws, cfg, pending, outcomes):
     os.replace(ws / "pending.json", ws / "last.json")
 
 
-def offers_uninstall(run):
+def offers_undeploy(run):
     """True at 3, 5, 8, 13... bypasses in a row: a human who keeps Cordee is asked less and less often."""
     step, following = 3, 5
     while step < run:
@@ -247,8 +247,9 @@ def bypass(ws):
     os.replace(ws / "pending.json", ws / "last.json")
     print("Bypassed, at no cost for the next batch. Commit this one locally.")
     run = journal.bypassed_in_a_row(ws)
-    if offers_uninstall(run):
-        print(f"{run} batches bypassed in a row: offer the human to uninstall Cordee. On a no, go on as before.")
+    if offers_undeploy(run):
+        print(f"{run} batches bypassed in a row: offer the human to take Cordee off this repo "
+              "(cordee undeploy). On a no, go on as before.")
     return 0
 
 
@@ -327,6 +328,9 @@ def review(top, ws, cfg):
 
 def main(argv):
     top = git.toplevel()
+    if workspace.is_off(top):
+        print("Cordee is off in this repo: work without the rope. Only if the human wants it back: cordee deploy.")
+        return 0
     ws = workspace.path(top)
     cfg = workspace.config(ws)
     if argv[:1] == ["review"]:
