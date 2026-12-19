@@ -255,6 +255,8 @@ human would be quizzed twice. Leave the old kit first, in one batch of that repo
 
 ## 8. Order
 
+Stopped after step 2 by decision 148: the owner moved to agents-kit, and the steps below are not run.
+
 0. Unknit: the sandbox redesign stops (decision 135), the frame is set (decision 136), the handoff says so. Done
    2026-12-16.
 1. First roped batches on Cordee: install on this machine, then run the two small corrections of section 4.6 (enums,

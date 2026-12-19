@@ -1731,3 +1731,31 @@ blocks each batch.
 _Rejected:_ dropping the quiz once agents merge (comprehension would stop instead of climbing); building (a) to (e)
 now (the rope has six real batches, its review comes first); grading an intent gap as a miss (it charges the human
 with the agent's error, and teaches them to answer what the code does instead of what they want).
+
+## 148. Stop the rope as the owner's daily flow, agents-kit takes over (2026-12-19)
+
+`cordee rope review` on this repo, after ten batches: 9 answered, 1 skip, 2 caught by `retry-batch`, 2 unclear
+questions out of 18, a median quiz time of 16 min 45 s with 4 batches over 30 min left out. The quiz catches real
+errors, but at that price per batch it keeps the human as the bottleneck decision 147 wants to remove. The owner stops
+the rope as their daily flow before its 30-batch review, and moves to their agents-kit. `v5-alpha` stays a branch,
+unmerged. 4.x stays on `v4` for the pilots.
+
+What the ten batches taught, and goes on in agents-kit:
+- Ask about situations of use, one aspect at a time, answered in a few words (decisions 143 and 145). `intent` states
+  them before coding, as decision 147 (a) planned.
+- Show the visual first and state the agent's lone decisions upfront (decision 141). `pr-brief` does it at the pull
+  request.
+- An intent gap is the code's fault, not the human's miss (decision 147).
+- Trust rests on checks the agent runs itself (decision 147, d). `checks` sets them up in a repo, and `taste-core`
+  runs ruff and ast-grep on the lines a change adds, with a baseline: the `cordee lint` of `docs/cordee-5.md` section
+  4.4, never built here.
+
+Not carried over: the quiz, the journal and its review, the bill. Tension per zone stays an idea for merge autonomy
+(decision 147, c), to try once several agents merge.
+
+The price: nothing checks any longer that the human followed a change; they read the card, nobody asks. The rope's
+figures stop at ten batches on one repo, by its author.
+
+_Rejected:_ finishing 5.0 up to its 30-batch review (weeks of batches on a flow the owner already left); a sampled
+quiz at merge in agents-kit now (decision 147, b, waits for cards and a fleet); deleting `v5-alpha` (its code and
+decisions are a source to port from, as `v4` is).

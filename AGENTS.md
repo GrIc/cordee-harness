@@ -2,9 +2,9 @@
 
 Cordee 5.0 keeps a developer's way of working with coding agents: the rules (their corrections ripen into checks of
 personal packs), the rope (a short quiz on each batch, in the conversation, before the commit) and the bill. Specs:
-`docs/cordee-5.md` for the whole, `docs/rope.md` for the rope. Read them before any change. The rope's behavior is
-frozen again since decision 140, until its 30-batch review. Everything runs on Linux, macOS and Windows; no new
-per-agent code (decision 136).
+`docs/cordee-5.md` for the whole, `docs/rope.md` for the rope. Read them before any change. Since decision 148 the
+owner no longer uses the rope daily and agents-kit takes over: nothing new is built here. Everything runs on Linux,
+macOS and Windows; no new per-agent code (decision 136).
 
 - Python 3.10 or later, standard library only, PEP 8, 120 columns. No dependency, no network, no LLM call.
 - Code in `src/cordee/`, entry point `bin/cordee`, tests in `tests/` with `unittest`.
