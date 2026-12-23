@@ -304,7 +304,7 @@ test_next_and_brief_install_the_hooks_missing() {
   rmdir "$hooks/pre-push"
   git config core.hooksPath "$tmp/hooks"
   succeeds bash cordee/bin/cordee next
-  says "Your commit-msg hook is $tmp/hooks/commit-msg"
+  says "Your commit-msg hook is $(git rev-parse --git-path hooks)/commit-msg"
   [ ! -e "$tmp/hooks" ]
 }
 
