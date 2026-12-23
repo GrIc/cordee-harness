@@ -296,11 +296,12 @@ test_next_and_brief_install_the_hooks_missing() {
   says "Installed $hooks/post-commit."
   says "Installed $hooks/pre-push."
   says 'git config cordee.ledger false stops it.'
+  # A folder in its place: chmod a-w stops no write on Windows.
   rm "$hooks/pre-push"
-  chmod a-w "$hooks"
+  mkdir "$hooks/pre-push"
   succeeds bash cordee/bin/cordee next
   says "NOTE $hooks/pre-push cannot be written from here: the human runs bash cordee/bin/cordee install-hook."
-  chmod u+w "$hooks"
+  rmdir "$hooks/pre-push"
   git config core.hooksPath "$tmp/hooks"
   succeeds bash cordee/bin/cordee next
   says "Your commit-msg hook is $tmp/hooks/commit-msg"
