@@ -21,18 +21,24 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.10'
+      # Each suite reports its own result: a red one must not skip the next.
       - run: bash test/run
         shell: bash
       - run: bash test/quiz
         shell: bash
+        if: ${{ !cancelled() }}
       - run: bash test/brief
         shell: bash
+        if: ${{ !cancelled() }}
       - run: bash test/contracts
         shell: bash
+        if: ${{ !cancelled() }}
       - run: bash test/ledger
         shell: bash
+        if: ${{ !cancelled() }}
       - run: bash test/cockpit
         shell: bash
+        if: ${{ !cancelled() }}
   audit:
     runs-on: ubuntu-latest
     steps:
