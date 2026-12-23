@@ -1,13 +1,13 @@
 # Roadmap
 
-4.x is frozen at 4.3.0: nothing below will be built on this line. The open issues stay as known limits:
+4.3.0 is the latest version. Known limits:
 
 - [A wrong answer is fixed by ticking another box of the same question](issues/retry-same-question.md).
 - [The cockpit's tests read only logs the kit wrote](issues/real-log-excerpts.md).
 - [`cordee next` skips the review at risk none, without saying why](issues/next-skips-review-at-none.md).
 - [Hunks that only change comments count as code in the quiz](issues/comment-only-hunks.md).
 
-The zoom cursor shipped in 4.3.0. What was planned next:
+Ideas for the next versions:
 
 - A step back: the agent reads the issues, the changes and the map, and proposes this roadmap as now, next and later,
   each item saying what a user can do once it ships and what it waits on. The human asks for it, or `cordee brief`

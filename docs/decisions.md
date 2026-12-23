@@ -1208,14 +1208,13 @@ _Rejected:_ no trailer at `feedback` (CI replay and amends read it to tell a qui
 score in a git note that is never pushed (one more ref to keep local, for a number nobody else needs); dropping `n/n`
 at `gate` too (4.2 history and its readers use it, and it holds no score).
 
-## 117. 4.x is frozen at 4.3.0; 5.0 starts from a clean tree on main (2026-12-14)
+## 117. Superseded by 149.
 
-4.x asks for module contracts, a quiz at the commit and logs read from six tools: too much to keep up for one
-maintainer, and too slow for teams just starting with agents. 4.3.0 ships what was done (quiz off, feedback or gate,
-levels by impact, no score in the history) and the line stops there: branch `v4`, no fix, open issues kept as known
-limits in `cordee/roadmap.md`. The deploy and upgrade guides now take the highest `v4` tag, so a 4.x repo never
-fetches 5.0, which keeps no file in the repo and is not an upgrade path. 5.0 grows on `main` in the same repository,
-from a clean tree.
-_Rejected:_ a new repository (it loses the URL already shared); rewriting history (nothing pushed needed undoing);
-fixing the open issues first (each would reopen the line); an upgrade path to 5.0 (nothing of 4.x lives on in a 5.0
-repo).
+## 149. 4.3.0 goes back to main, 5.0 is archived (2026-12-23)
+
+5.0 started from a clean tree meant for `main` (decision 117). Its owner does not follow that track: the work stays
+readable on the branch `archive/v5-alpha`, with its decisions 118 to 148, whose numbers are not reused here. `main`
+carries 4.3.0 again, so whoever opens the repository finds the version the tags deploy. 4.x is no longer frozen: fixes
+and features go on from there, in `vX.Y.Z` versions. The deploy and upgrade guides keep taking the highest `v4` tag.
+_Rejected:_ deleting the 5.0 branch (its decisions say what its trial taught); numbering this decision 118 (the same
+number would name two decisions).

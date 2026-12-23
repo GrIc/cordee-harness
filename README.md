@@ -1,8 +1,5 @@
 # Cordee
 
-> 4.x is frozen at 4.3.0: no fix and no feature from now on, known limits are in `cordee/roadmap.md`. Cordee
-> 5.0 is built on `main` and is not an upgrade path: a repo on 4.x stays on `v4` tags.
-
 Coding agents write code faster than a team can read it. Most agent harnesses help them write even more: longer
 prompts, more autonomy, bigger changes. Cordee does the opposite: agent code enters the repository only as fast as
 a human understands it.
@@ -51,7 +48,7 @@ production breaks. A team that merges faster than it understands builds comprehe
 - Adapt to humans and learn from them, locally. Seniority is never guessed and quizzes never grade people: a
   developer's first visit to a module is spotted from local `git log` alone, and recurring *unclear* or *not what I
   wanted* flags in the local quiz journal turn into proposed rules, applied only on a human *yes*.
-- Owned by the repository, tied to no vendor. Plain Markdown, and about 1,300 lines of Python (standard library only)
+- Owned by the repository, tied to no vendor. Plain Markdown, and about 3,100 lines of Python (standard library only)
   behind three `sh` launchers, inside your repo. MIT licensed, deployable from an internal git mirror, and removable
   without losing the project's own knowledge.
 
